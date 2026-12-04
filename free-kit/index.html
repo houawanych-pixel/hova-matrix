@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Sci-Fi Kit | Hova Matrix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a Homelancer hangar tablet — calm, technical, glass over deep navy
+   IDEA: a ship-yard inspection bay: one model on the pad, a rack of everything else below
+   PICTURE: the live 3D viewer, filling the top of the screen
+   COLOUR and TYPE: deep navy glass, cyan edge light, one amber accent; Rajdhani titles, Inter body
+   LAYOUT: title row, big viewer, category tabs, scrolling card rack */
+:root{color-scheme:dark;--bg:#06101f;--glass:rgba(12,30,58,.78);--edge:#5ad8ff;--ink:#e6f3ff;--mute:#8fb3cf;--amb:#ffb547}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#0f2747 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:14px max(4vw,14px) 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(24px,4vw,36px)/1.05 Rajdhani,sans-serif;margin:0;letter-spacing:.02em}
+.src{color:var(--mute);font-size:13px}
+</style>
+<header><a href="../index.html" style="color:#5ad8ff;text-decoration:none;font:600 14px Inter;border:1px solid #5ad8ff;border-radius:20px;padding:10px 14px;min-height:44px;display:inline-flex;align-items:center">&larr; Hova Matrix</a><h1>Free sci-fi kit — inspection bay</h1><span class="src">Quaternius Ultimate Space Kit · CC0, free for commercial use, no credit needed</span></header>
+
+<style>
+.bay{position:relative;margin:6px max(4vw,14px);height:min(56vh,520px);border:1px solid rgba(90,216,255,.45);border-radius:14px;background:linear-gradient(180deg,rgba(20,50,90,.55),rgba(6,16,31,.9));overflow:hidden}
+.bay::after{content:"";position:absolute;left:50%;bottom:9%;width:60%;height:12%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(90,216,255,.28),transparent);pointer-events:none}
+model-viewer{width:100%;height:100%;--poster-color:transparent;background:transparent}
+.tag{position:absolute;left:14px;top:12px;z-index:2;background:var(--glass);border:1px solid rgba(90,216,255,.5);border-radius:10px;padding:8px 12px;max-width:70%}
+.tag b{display:block;font:700 20px/1.1 Rajdhani,sans-serif}
+.tag span{color:var(--mute);font-size:13px}
+.help{position:absolute;right:12px;bottom:10px;z-index:2;color:var(--mute);font-size:13px;background:rgba(6,16,31,.6);padding:4px 8px;border-radius:8px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--edge);font:600 15px Inter;z-index:1}
+</style>
+<section class="bay">
+  <div class="tag"><b id="name">Loading…</b><span id="use"></span></div>
+  <div class="load" id="load">Loading model…</div>
+  <model-viewer id="mv" camera-controls touch-action="none" auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg" shadow-intensity="1" exposure="1.05" interaction-prompt="none" camera-orbit="35deg 70deg auto"></model-viewer>
+  <div class="help">1 finger rotate · 2 fingers move · pinch zoom</div>
+</section>
+
+<style>
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px max(4vw,14px) 4px;scrollbar-width:none}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(90,216,255,.4);background:var(--glass);color:var(--ink);font:600 15px Inter;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--edge);color:#04213a;border-color:var(--edge)}
+.tabs button:focus-visible,.card:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.note{padding:2px max(4vw,14px) 6px;color:var(--mute);font-size:14px}
+.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:6px max(4vw,14px) 28px}
+.card{min-height:64px;text-align:left;border-radius:12px;border:1px solid rgba(90,216,255,.25);background:var(--glass);color:var(--ink);padding:10px 12px;font:600 15px Inter;cursor:pointer}
+.card small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.card[aria-current=true]{border-color:var(--amb);box-shadow:inset 0 0 0 1px var(--amb)}
+footer{padding:0 max(4vw,14px) 30px;color:var(--mute);font-size:13px}
+</style>
+<nav class="tabs" id="tabs"></nav>
+<p class="note" id="note"></p>
+<div class="rack" id="rack"></div>
+<footer>Models by Quaternius (quaternius.com), Ultimate Space Kit, CC0 public domain. Each model is a small low-poly file with its colours built in, ready to drop into Godot.</footer>
+
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<script>
+{
+const CATS = [
+  {id:"ships", label:"Ships", note:"Four small fighters — good for Hov GTA flying traffic or Homelancer starter ships.", items:[
+    ["Spaceship_BarbaraTheBee","Bee fighter"],["Spaceship_FernandoTheFlamingo","Flamingo fighter"],["Spaceship_FinnTheFrog","Frog fighter"],["Spaceship_RaeTheRedPanda","Red Panda fighter"]]},
+  {id:"rovers", label:"Rovers", note:"Ground vehicles for planet surfaces and docks.", items:[
+    ["Rover_1","Rover one"],["Rover_2","Rover two"],["Rover_Round","Round rover"]]},
+  {id:"mechs", label:"Mechs", note:"Four mechs that match the four ships.", items:[
+    ["Mech_BarbaraTheBee","Bee mech"],["Mech_FernandoTheFlamingo","Flamingo mech"],["Mech_FinnTheFrog","Frog mech"],["Mech_RaeTheRedPanda","Red Panda mech"]]},
+  {id:"aliens", label:"Aliens", note:"Alien creatures, including a flyer — enemy fillers for planet missions.", items:[
+    ["Enemy_ExtraSmall","Tiny alien"],["Enemy_Small","Small alien"],["Enemy_Large","Large alien"],["Enemy_Flying","Flying alien"]]},
+  {id:"trees", label:"Alien trees", note:"Eighteen alien plants in seven families — floating, lava, glowing, spiked, spiral, swirl and blob.", items:[
+    ["Tree_Floating_1","Floating tree 1"],["Tree_Floating_2","Floating tree 2"],["Tree_Floating_3","Floating tree 3"],
+    ["Tree_Lava_1","Lava tree 1"],["Tree_Lava_2","Lava tree 2"],["Tree_Lava_3","Lava tree 3"],
+    ["Tree_Light_1","Glow tree 1"],["Tree_Light_2","Glow tree 2"],["Tree_Spikes_1","Spike tree 1"],["Tree_Spikes_2","Spike tree 2"],
+    ["Tree_Spiral_1","Spiral tree 1"],["Tree_Spiral_2","Spiral tree 2"],["Tree_Spiral_3","Spiral tree 3"],
+    ["Tree_Swirl_1","Swirl tree 1"],["Tree_Swirl_2","Swirl tree 2"],["Tree_Blob_1","Blob tree 1"],["Tree_Blob_2","Blob tree 2"],["Tree_Blob_3","Blob tree 3"]]},
+  {id:"base", label:"Planet base", note:"Colony buildings for outposts on alien planets.", items:[
+    ["Base_Large","Large base"],["GeodesicDome","Geodesic dome"],["House_Cylinder","Cylinder house"],["House_Long","Long house"],
+    ["House_Single","Single house"],["Building_L","L building"],["SolarPanel_Ground","Solar panel"],["Roof_Radar","Roof radar"]]},
+];
+const mv = document.getElementById("mv"), rack = document.getElementById("rack"), tabs = document.getElementById("tabs");
+const nameEl = document.getElementById("name"), useEl = document.getElementById("use"), noteEl = document.getElementById("note"), loadEl = document.getElementById("load");
+const blobs = {};
+let cat = CATS[0], cur = "";
+
+async function show(file, label){
+  cur = file;
+  nameEl.textContent = label;
+  useEl.textContent = cat.label;
+  loadEl.style.display = "grid";
+  for (const b of rack.querySelectorAll(".card")) b.setAttribute("aria-current", b.dataset.f === file);
+  try {
+    if (cur !== file) return;
+    mv.src = "m/" + file + ".gltf";
+  } catch (e) { loadEl.textContent = "Couldn't load this model."; }
+}
+mv.addEventListener("load", () => { loadEl.style.display = "none"; });
+mv.addEventListener("error", () => { loadEl.textContent = "Couldn't load this model."; });
+
+function pick(c){
+  cat = c;
+  for (const b of tabs.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.id === c.id);
+  noteEl.textContent = c.note;
+  rack.innerHTML = "";
+  c.items.forEach(([f, l], i) => {
+    const b = document.createElement("button");
+    b.className = "card"; b.dataset.f = f;
+    const t = document.createElement("span"); t.textContent = l;
+    const s = document.createElement("small"); s.textContent = c.label + " · " + (i + 1) + " of " + c.items.length;
+    b.append(t, s);
+    b.addEventListener("click", () => show(f, l));
+    rack.append(b);
+  });
+  show(c.items[0][0], c.items[0][1]);
+}
+CATS.forEach(c => {
+  const b = document.createElement("button");
+  b.textContent = c.label + " (" + c.items.length + ")"; b.dataset.id = c.id;
+  b.addEventListener("click", () => pick(c));
+  tabs.append(b);
+});
+pick(CATS[0]);
+}
+</script>
+</body>
+</html>
