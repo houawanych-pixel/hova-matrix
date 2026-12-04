@@ -7,7 +7,9 @@ Hov GTA is built on the open-source Godot game Defy (github.com/openfw-game/defy
 - v0.1 Kenney city (downtown, commercial, suburbs, industrial, park), traffic, Homelancer touch controls, radar and live map
 - v0.2 FIGHT button with real Mixamo punch/kick clips retargeted onto the player
 - v0.3 RUN · JUMP · FIGHT in one row, full screen button
-- v0.6 HUD scales to screen height (thumb-sized on phones)
+- v0.4 HUD scales to screen height (thumb-sized on phones)
+- v0.5 wall climbing, tap-to-web-zip, hold SWING to web-swing
+- v0.6 Spider-Man game style swinging (ported from wyddy7/minecraft-spider-man-rust, MIT licence), map close fix
 
 To rebuild the project:
 
