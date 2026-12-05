@@ -1,0 +1,4 @@
+Hov City (Midtown) building shapes and heights: NYC Open Data, Building Footprints dataset
+(City of New York), https://data.cityofnewyork.us/ - free public data.
+Decoded from the packed copy in github.com/anchitjaincfa/manhattan-3d (data only; no code used).
+Facade, roof, sidewalk and road textures: made for Hov GTA.
