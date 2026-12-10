@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.12)</title>
+<title>I Odin – Point and Know (prototype v0.12.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -39,7 +39,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.12. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.12.1. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -164,13 +164,23 @@ async function seeAsk(content, max_tokens) {   // tries each model in turn; move
   }
   throw last || Error("no answer");
 }
+// the brain only takes requests under 60,000 characters, so shrink the picture until it fits
+function fitJpeg(c) {
+  for (const [size, q] of [[384, .7], [320, .6], [288, .55], [256, .5], [224, .45]]) {
+    const k = Math.min(1, size / Math.max(c.width, c.height)), t = document.createElement("canvas");
+    t.width = Math.max(1, Math.round(c.width * k)); t.height = Math.max(1, Math.round(c.height * k));
+    t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+    const u = t.toDataURL("image/jpeg", q); if (u.length < 42000) return u;
+  }
+  return null;
+}
 function cropOf(b) {   // the picked object, a little padded, small JPEG (the worker takes small requests)
   const pad = 0.15, x0 = Math.max(0, (b.x - b.w * pad - view.ox) / view.s), y0 = Math.max(0, (b.y - b.h * pad - view.oy) / view.s);
   const x1 = Math.min(video.videoWidth, (b.x + b.w * (1 + pad) - view.ox) / view.s), y1 = Math.min(video.videoHeight, (b.y + b.h * (1 + pad) - view.oy) / view.s);
-  const w = x1 - x0, h = y1 - y0, k = Math.min(1, 384 / Math.max(w, h)), c = document.createElement("canvas");
+  const w = x1 - x0, h = y1 - y0, k = Math.min(1, 512 / Math.max(w, h)), c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   c.getContext("2d").drawImage(video, x0, y0, w, h, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.7);
+  return fitJpeg(c);
 }
 function showInfo(text) {
   const el = $("info"); el.textContent = text; el.style.display = "block";
@@ -211,6 +221,7 @@ async function more(question) {
   if (!target && !question) { say("Point at something first.", true); return; }
   if (brainBusy) return;
   const guess = target ? target.label : "", img = target ? cropOf(target.b) : cropOf({ x: 0, y: 0, w: cv.width, h: cv.height });
+  if (!img) { showInfo("Picture too big to send. Move a little closer."); return; }
   const ask = question
     ? `The person is pointing their phone camera at this${guess ? ` (a quick detector guessed "${guess}")` : ""} and asks: "${question}". Answer in under 30 words, plain and direct. Only talk about prices or where to buy if they asked.`
     : `A weak quick detector guessed "${guess}", but it is often wrong, so ignore it if it does not fit. Read any printed words, labels or signs on the object (for example "FLAMMABLE", "INCUBATOR", "EYEWASH") and trust them. Say exactly what the main object is (brand and model if you can read or recognise it), then one short useful fact about it. Reply as: Name. Fact. Under 25 words. No prices, no shopping, no opening phrase. Then on a last line write SHAPE: and the one basic 3D shape that best fits it: box, cylinder, bottle, sphere, cone or flat.`;
@@ -222,7 +233,8 @@ async function more(question) {
     if (!question && target) { selected = target; fixSelected(nameOf(t), sm ? sm[1].toLowerCase() : ""); }   // the brain's name replaces the quick guess
     showInfo(t); say(t, true);
   } catch (e) {
-    showInfo("The brain didn't answer (" + e.message + ").");
+    showInfo("The brain didn't answer (" + e.message + "). Trying again in a few seconds.");
+    setTimeout(() => { describedKey = ""; }, 4000);   // let it try that thing again
     say("The brain didn't answer.", true);
   } finally { brainBusy = false; }
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.16.2)</title>
+<title>I Odin – AR (prototype v0.16.3)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -159,6 +159,16 @@ async function start() {
   } catch (e) { status("Could not start AR: " + (e.message || e) + "."); }
 }
 
+// the brain only takes requests under 60,000 characters, so shrink the picture until it fits
+function fitJpeg(c) {
+  for (const [size, q] of [[384, .7], [320, .6], [288, .55], [256, .5], [224, .45]]) {
+    const k = Math.min(1, size / Math.max(c.width, c.height)), t = document.createElement("canvas");
+    t.width = Math.max(1, Math.round(c.width * k)); t.height = Math.max(1, Math.round(c.height * k));
+    t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+    const u = t.toDataURL("image/jpeg", q); if (u.length < 42000) return u;
+  }
+  return null;
+}
 function readCamera(view) {
   const tex = glBinding.getCameraImage(view.camera), W = view.camera.width, H = view.camera.height;
   const prev = gl.getParameter(gl.FRAMEBUFFER_BINDING), fb = gl.createFramebuffer();
@@ -169,10 +179,9 @@ function readCamera(view) {
   const c = document.createElement("canvas"); c.width = W; c.height = H; const id = new ImageData(W, H);
   for (let y = 0; y < H; y++) id.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
   c.getContext("2d").putImageData(id, 0, 0);
-  const s = document.createElement("canvas"), cw = W / 2, ch = H / 2, k = Math.min(1, 384 / Math.max(cw, ch));
-  s.width = Math.round(cw * k); s.height = Math.round(ch * k);
-  s.getContext("2d").drawImage(c, W / 4, H / 4, cw, ch, 0, 0, s.width, s.height);
-  return s.toDataURL("image/jpeg", 0.7);
+  const s = document.createElement("canvas"); s.width = W / 2; s.height = H / 2;
+  s.getContext("2d").drawImage(c, W / 4, H / 4, W / 2, H / 2, 0, 0, s.width, s.height);
+  return fitJpeg(s);
 }
 const grab = () => glBinding ? new Promise(res => { wantGrab = { resolve: res }; setTimeout(() => { if (wantGrab) { wantGrab = null; res(null); } }, 1500); }) : Promise.resolve(null);
 
