@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.12)</title>
+<title>I Odin – AR (prototype v0.13.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -28,8 +28,11 @@
 <body>
 <div id="start">
   <h1>I ODIN · AR</h1>
-  <p>Aim the circle at a thing and tap <b>Mark</b>. A 3D shape gets planted on it at its real size, and stays there while you walk around it. Your My Echo Vision brain names it.</p>
+  <p>Aim the circle at a thing and tap <b>Mark</b>. A 3D shape gets planted on it at its real size, and stays there while you walk around it. Your My Echo Vision brain names it. Tap <b>Place</b> to stand your characters in the room.</p>
   <button class="main" id="go">Start AR</button>
+  <label class="ghost" style="padding:12px 18px;border-radius:14px;font-size:15px;cursor:pointer">Add my own character
+    <input id="own" type="file" accept="video/*,image/*,.glb,.gltf" multiple style="display:none"></label>
+  <div id="ownList" style="font-size:13px;color:#aab6c2"></div>
   <button class="ghost" onclick="location.href='./'">Back to I Odin</button>
   <div id="status"></div>
 </div>
@@ -37,8 +40,10 @@
   <div id="hint">Move the phone slowly so it can map the room</div>
   <div id="ring"></div>
   <div id="info"></div>
+  <div id="pick" style="display:none;position:absolute;left:12px;right:12px;bottom:110px;max-height:55%;overflow:auto;padding:10px;border-radius:14px;background:rgba(0,0,0,.6)"></div>
   <div id="bar">
     <button id="bMark" class="main">Mark</button>
+    <button id="bPlace">Place</button>
     <button id="bTalk">Talk</button>
     <button id="bBig">Bigger</button>
     <button id="bSmall">Smaller</button>
@@ -46,6 +51,7 @@
     <button id="bExit">Exit</button>
   </div>
 </div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 const $ = id => document.getElementById(id);
 const status = t => $("status").textContent = t;
@@ -101,7 +107,7 @@ function shapeFromName(n) {
 
 let THREE, renderer, scene, camera, reticle, session, refSpace, hitSource, gl, glBinding = null;
 const marks = [];          // { group, anchor, anchorPos, shape, name, size:[w,h,d], center, yaw }
-let lastHit = null, wantGrab = null, hasCamera = false, floorY = Infinity;
+let clock = null, lastHit = null, wantGrab = null, hasCamera = false, floorY = Infinity;
 
 $("go").onclick = start;
 async function start() {
@@ -109,12 +115,12 @@ async function start() {
     if (!navigator.xr) throw Error("this browser has no AR. Use Chrome on Android");
     if (!(await navigator.xr.isSessionSupported("immersive-ar"))) throw Error("this phone can't do AR in Chrome. It needs Google Play Services for AR (free in the Play Store)");
     status("Loading 3D…");
-    THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+    THREE = await import("three");
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
     renderer.xr.enabled = true; document.body.appendChild(renderer.domElement);
     gl = renderer.getContext();
-    scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 50);
+    clock = new THREE.Clock(); scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 50);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1));
     reticle = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.08, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd4b478 }));
     reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
@@ -245,6 +251,7 @@ function setBase(m) {
 }
 // build (or rebuild) a mark's shape at its centre, turned to face where you stood
 function placeGroup(m) {
+  if (m.kind === "char") return;
   if (m.group) scene.remove(m.group);
   m.group = buildShape(m.shape, m.size, m.name, m === marks[marks.length - 1]); m.group.matrixAutoUpdate = false;
   m.group.matrix.makeTranslation(m.center.x, m.center.y, m.center.z).multiply(new THREE.Matrix4().makeRotationY(m.yaw));
@@ -254,6 +261,7 @@ function placeGroup(m) {
 // anchored marks: move by how much the anchor moved since it was made (keeps position + facing stable)
 function followAnchors(frame) {
   for (const m of marks) {
+    if (m.kind === "char") continue;
     if (!m.anchor || !frame.trackedAnchors || !frame.trackedAnchors.has(m.anchor)) continue;
     const pose = frame.getPose(m.anchor.anchorSpace, refSpace); if (!pose) continue;
     const a = pose.transform.position, dx = a.x - m.anchorPos.x, dy = a.y - m.anchorPos.y, dz = a.z - m.anchorPos.z;
@@ -261,11 +269,80 @@ function followAnchors(frame) {
   }
 }
 
-function scale(k) { const m = marks[marks.length - 1]; if (!m) return; m.size = m.size.map(v => v * k); setBase(m); placeGroup(m); }
+function scale(k) { const m = marks[marks.length - 1]; if (!m) return; if (m.kind === "char") { m.k *= k; m.group.scale.setScalar(m.k); return; } m.size = m.size.map(v => v * k); setBase(m); placeGroup(m); }
 $("bBig").onclick = () => scale(1.15);
 $("bSmall").onclick = () => scale(1 / 1.15);
-$("bUndo").onclick = () => { const m = marks.pop(); if (m) { scene.remove(m.group); try { m.anchor && m.anchor.delete(); } catch {} } if (marks.length) placeGroup(marks[marks.length - 1]); };
+$("bUndo").onclick = () => { const m = marks.pop(); if (m) { scene.remove(m.group); try { m.anchor && m.anchor.delete(); } catch {} if (m.video) { m.video.pause(); m.video.src = ""; } } if (marks.length) placeGroup(marks[marks.length - 1]); };
 $("bExit").onclick = () => session && session.end();
+
+
+// ---------- place characters: My Echo Vision video characters (green screen keyed out) and 3D models ----------
+const EV = "https://myechovision.com/app/assets/";
+const CAST = [
+  { name: "Nova", video: "nova-idle-1.mp4" }, { name: "Rina", video: "rina-idle.mp4" }, { name: "Judy Lee", video: "judy-normal.mp4" },
+  { name: "Aurora", video: "aurora-idle.mp4" }, { name: "Hova (video)", video: "hl-hova-idle.mp4" }, { name: "Kara", video: "ds-kara-idle.mp4" },
+  { name: "Sera", video: "ds-sera-idle.mp4" }, { name: "Mina", video: "hl-mina-idle.mp4" }, { name: "Kasumi", video: "km-kasumi-idle.mp4" },
+  { name: "Hova (3D)", model: "rigs/hova.glb" }, { name: "Judy (3D)", model: "rigs/judy.glb" }, { name: "Tack (3D)", model: "rigs/tack.glb" }, { name: "Unity President (3D)", model: "rigs/unity-president.glb" }];
+$("bPlace").onclick = () => {
+  const el = $("pick"); if (el.style.display === "block") { el.style.display = "none"; return; }
+  el.innerHTML = '<div style="font-size:13px;color:#cfd8e0;margin:0 4px 8px">Aim the ring at the floor, then pick who to place:</div>';
+  for (const c of CAST) { const b = document.createElement("button"); b.textContent = c.name; b.style.cssText = "margin:4px;padding:10px 12px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)"; b.onclick = () => { el.style.display = "none"; placeChar(c); }; el.appendChild(b); }
+  const up = document.createElement("label"); up.textContent = "+ Upload my own"; up.style.cssText = "display:inline-block;margin:4px;padding:10px 12px;font-size:14px;border-radius:10px;background:rgba(212,180,120,.55);color:#14110a;cursor:pointer";
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "video/*,image/*,.glb,.gltf"; inp.style.display = "none";
+  inp.onchange = () => { addOwn(inp.files); $("bPlace").onclick(); $("bPlace").onclick(); }; up.appendChild(inp); el.appendChild(up);
+  el.style.display = "block";
+};
+
+// ---------- your own characters: a green-screen video, a picture (PNG with see-through background) or a 3D .glb ----------
+function addOwn(files) {
+  for (const f of files) {
+    const url = URL.createObjectURL(f), n = f.name.replace(/\.[^.]+$/, "").slice(0, 24);
+    if (/\.(glb|gltf)$/i.test(f.name)) CAST.unshift({ name: n + " (3D)", modelUrl: url });
+    else if (f.type.startsWith("video")) CAST.unshift({ name: n, videoUrl: url });
+    else if (f.type.startsWith("image")) CAST.unshift({ name: n, imageUrl: url });
+  }
+  const own = CAST.filter(c => c.modelUrl || c.videoUrl || c.imageUrl).map(c => c.name);
+  const el = $("ownList"); if (el) el.textContent = own.length ? "Ready to place: " + own.join(", ") : "";
+}
+$("own").onchange = e => addOwn(e.target.files);
+
+const KEY_VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }";
+const KEY_FS = `uniform sampler2D map; varying vec2 vUv;
+void main(){ vec4 c = texture2D(map, vUv); float m = max(c.r, c.b); float g = c.g - m;
+  float a = (1.0 - smoothstep(0.06, 0.22, g)) * c.a; if (a < 0.02) discard;
+  c.g = min(c.g, m + 0.04);   /* take the green tint off the edges */
+  gl_FragColor = vec4(c.rgb, a); }`;
+async function placeChar(c) {
+  if (!lastHit) { say("Aim the ring at the floor first."); return; }
+  const hp = lastHit.getPose(refSpace).transform.position, y = isFinite(floorY) ? Math.min(floorY, hp.y) : hp.y;
+  const cam = new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
+  const m = { kind: "char", name: c.name, k: 1, group: new THREE.Group() };
+  m.group.position.set(hp.x, y, hp.z); m.group.rotation.y = Math.atan2(cam.x - hp.x, cam.z - hp.z);
+  try {
+    if (c.imageUrl) {
+      const tex = await new THREE.TextureLoader().loadAsync(c.imageUrl); tex.colorSpace = THREE.SRGBColorSpace;
+      const H = 1.65, W = H * tex.image.width / tex.image.height;
+      m.group.add(new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2, 0), new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, vertexShader: KEY_VS, fragmentShader: KEY_FS, transparent: true, side: THREE.DoubleSide })));
+      m.billboard = true;
+    } else if (c.video || c.videoUrl) {
+      const v = document.createElement("video"); v.crossOrigin = "anonymous"; v.loop = true; v.muted = true; v.playsInline = true; v.src = c.videoUrl || EV + c.video;
+      await v.play().catch(() => {});
+      await new Promise(r => v.readyState >= 1 ? r() : v.addEventListener("loadedmetadata", r, { once: true }));
+      const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
+      const H = 1.65, W = H * (v.videoWidth || 2) / (v.videoHeight || 3);
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2, 0), new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, vertexShader: KEY_VS, fragmentShader: KEY_FS, transparent: true, side: THREE.DoubleSide }));
+      m.group.add(plane); m.video = v; m.billboard = true;
+    } else {
+      info("Loading " + c.name + "…");
+      const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+      const g = await new GLTFLoader().loadAsync(c.modelUrl || EV + c.model), model = g.scene;
+      const b = new THREE.Box3().setFromObject(model), h = (b.max.y - b.min.y) || 1, k = 1.75 / h;
+      model.scale.setScalar(k); model.position.y = -b.min.y * k; m.group.add(model);
+      if (g.animations.length) { m.mixer = new THREE.AnimationMixer(model); m.mixer.clipAction(g.animations.find(a => /idle|stand|breath/i.test(a.name)) || g.animations[0]).play(); }
+    }
+  } catch (e) { info("Couldn't load " + c.name + " (" + (e.message || e) + ")."); return; }
+  scene.add(m.group); marks.push(m); info(c.name + " placed. Walk around."); say(c.name + " is here.");
+}
 
 // ---------- talk: "that's a barrel" fixes the last shape; anything else is a question for the brain ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -303,6 +380,9 @@ function frameLoop(t, frame) {
   if (hits.length) { const pose = hits[0].getPose(refSpace); reticle.visible = true; reticle.matrix.fromArray(pose.transform.matrix); lastHit = hits[0]; floorY = Math.min(floorY, pose.transform.position.y); $("hint").textContent = marks.length ? "Walk around it. Mark something else, or Talk" : "Aim at a thing and tap Mark"; }
   else { reticle.visible = false; lastHit = null; }
   followAnchors(frame);
+  { const cp = new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
+    for (const m of marks) if (m.kind === "char" && m.billboard) m.group.rotation.y = Math.atan2(cp.x - m.group.position.x, cp.z - m.group.position.z); }
+  const dt = clock.getDelta(); for (const m of marks) if (m.mixer) m.mixer.update(dt);
   if (wantGrab && glBinding) { const pose = frame.getViewerPose(refSpace), view = pose && pose.views[0]; if (view && view.camera) { const w = wantGrab; wantGrab = null; try { w.resolve(readCamera(view)); } catch { w.resolve(null); } } }
   renderer.render(scene, camera);
 }
