@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.7)</title>
+<title>I Odin – Point and Know (prototype v0.8)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -22,6 +22,12 @@
   #bar button{padding:10px 14px;font-size:14px;border-radius:12px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.25)}
   #bar button.on{background:rgba(212,180,120,.55);color:#14110a;border-color:#d4b478}
   #hint{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:13px;color:#dfe7ef;background:rgba(0,0,0,.35);padding:6px 12px;border-radius:999px;white-space:nowrap}
+  #bar{flex-wrap:wrap}
+  @media (orientation:landscape){
+    #bar{left:auto;top:0;flex-direction:column;justify-content:center;flex-wrap:nowrap;padding:10px calc(10px + env(safe-area-inset-right)) 10px 10px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.55))}
+    #bar button{padding:8px 12px;font-size:13px}
+    #info{right:110px !important;bottom:14px !important}
+  }
   #zone{position:absolute;inset:0;pointer-events:none;border:0 solid transparent;transition:border-color .15s}
 </style>
 </head>
@@ -33,7 +39,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.7. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.8. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -45,6 +51,7 @@
     <button id="bTalk">Talk</button>
     <button id="bMore">More</button>
     <button id="bBrain">Brain</button>
+    <button id="bWear">Wear</button>
     <button id="bFlip">Flip</button>
   </div>
 </div>
@@ -66,6 +73,7 @@ video.playsInline = true; video.muted = true; video.autoplay = true;
 
 let hands = null, detector = null, stream = null, facing = "environment";
 let voiceOn = true, blind = false;
+let lastSpeakEnd = 0, wear = false, wakeLock = null, describedKey = "", dwellKey = "", dwellSince = 0;
 let dets = [], selected = null, lastSpoken = "", lastSpokenAt = 0, candidate = null, candidateSince = 0;
 let tapPoint = null, frame = 0, view = { s: 1, ox: 0, oy: 0 }, lastZone = "green", lastZoneAt = 0, lastScene = 0;
 
@@ -175,7 +183,7 @@ async function more(question) {
   const target = selected;
   if (!target && !question) { say("Point at something first.", true); return; }
   if (brainBusy) return;
-  const guess = target ? target.label : "", img = target ? cropOf(target.b) : cropOf({ x: 0, y: 0, w: W, h: H });
+  const guess = target ? target.label : "", img = target ? cropOf(target.b) : cropOf({ x: 0, y: 0, w: cv.width, h: cv.height });
   const ask = question
     ? `The person is pointing their phone camera at this${guess ? ` (a quick detector guessed "${guess}")` : ""} and asks: "${question}". Answer in under 30 words, plain and direct. Only talk about prices or where to buy if they asked.`
     : `A quick detector thinks this is a "${guess}". Say exactly what the main object is (brand and model if you can read or recognise it), then one short useful fact about it. Reply as: Name. Fact. Under 25 words. No prices, no shopping, no opening phrase.`;
@@ -224,7 +232,45 @@ function heard(text) {
 }
 $("bBrain").onclick = changeBrain;
 $("bTalk").onclick = talk;
+$("bWear").onclick = () => setWear(!wear);
 $("info") && ($("info").onclick = () => $("info").style.display = "none");
+
+
+// --- Wear mode: phone mounted on glasses or a head strap. Hands-free: it listens all the time,
+// and when you look at one thing for 2 seconds the brain names it. Screen stays awake.
+let wearRec = null;
+async function setWear(on) {
+  wear = on; $("bWear").classList.toggle("on", on);
+  if (on) {
+    try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+    if (!SR) { say("Wear mode on, but this browser can't listen. Try Chrome.", true); }
+    else { say("Wear mode on. Look at something, or just talk to me.", true); startWearListen(); }
+  } else {
+    try { wakeLock?.release(); } catch {} wakeLock = null;
+    if (wearRec) { const r = wearRec; wearRec = null; try { r.stop(); } catch {} }
+    say("Wear mode off.", true);
+  }
+}
+function startWearListen() {
+  if (!wear || wearRec || !SR) return;
+  const rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = e => {
+    const res = e.results[e.results.length - 1]; if (!res.isFinal) return;
+    // ignore what it hears while it is talking (or just after) - that's its own voice
+    if (speechSynthesis.speaking || performance.now() - lastSpeakEnd < 700) return;
+    const t = res[0].transcript.trim(); if (t.length > 1) heard(t);
+  };
+  rec.onend = () => { wearRec = null; if (wear) setTimeout(startWearListen, 300); };
+  rec.onerror = e => { if (e.error === "not-allowed") { showInfo("Allow the microphone for Wear mode."); wear = false; $("bWear").classList.remove("on"); } };
+  wearRec = rec; try { rec.start(); } catch { wearRec = null; }
+}
+document.addEventListener("visibilitychange", async () => { if (wear && document.visibilityState === "visible") { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} } });
+function wearDwell(now) {   // called each frame
+  if (!wear || !selected || brainBusy) { if (!selected) dwellKey = ""; return; }
+  const b = selected.b, key = selected.label + "@" + Math.round((b.x + b.w / 2) / (cv.width / 6)) + "," + Math.round((b.y + b.h / 2) / (cv.height / 6));
+  if (key !== dwellKey) { dwellKey = key; dwellSince = now; return; }
+  if (now - dwellSince > 2000 && describedKey !== key) { describedKey = key; more(); }
+}
 
 // --- speech ------------------------------------------------------------
 function say(text, force) {
@@ -233,7 +279,7 @@ function say(text, force) {
   if (!force && text === lastSpoken && now - lastSpokenAt < 6000) return;
   lastSpoken = text; lastSpokenAt = now;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; speechSynthesis.speak(u);
+  const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.onend = u.onerror = () => { lastSpeakEnd = performance.now(); }; speechSynthesis.speak(u);
 }
 let actx = null;
 function tone(freq, ms, n = 1) {
@@ -316,6 +362,7 @@ function loop() {
   if (pick && (!candidate || candidate.label !== pick.label)) { candidate = pick; candidateSince = now; }
   if (!pick) candidate = null;
   if (candidate && pick && now - candidateSince > 350) selected = Object.assign(pick, { at: now });
+  wearDwell(now);
   if (selected && now - selected.at > 1500) selected = null;
 
   // everything it can see, faint, so you know it is working
