@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.11.1)</title>
+<title>I Odin – AR (prototype v0.11.2)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -143,8 +143,18 @@ function readCamera(view) {
 }
 const grab = () => glBinding ? new Promise(res => { wantGrab = { resolve: res }; setTimeout(() => { if (wantGrab) { wantGrab = null; res(null); } }, 1500); }) : Promise.resolve(null);
 
+// Tesla-style colours, outlines only: plain grey for ordinary things, colour only for what matters
+const DANGER = /flammable|chemical|hazard|toxic|corrosive|fire\b|explosive|gas cylinder|propane|acid|poison|biohazard|radioactive|danger|warning|high voltage|oxidi[sz]er/i;
+const PEOPLE = /^(person|people|man|woman|boy|girl|child|kid)$/i;
+function kindColor(name, raw, picked) {
+  if (DANGER.test(name || "")) return [255, 70, 60];        // red: danger
+  if (PEOPLE.test(raw || "") || PEOPLE.test(name || "")) return [255, 205, 60];   // yellow: people
+  if (picked) return [120, 220, 255];                        // blue: what you're pointing at
+  return [210, 215, 220];                                    // grey: everything else
+}
+
 // ---------- build a wireframe shape (lines + faint see-through fill) ----------
-function buildShape(shape, [w, h, d], name) {
+function buildShape(shape, [w, h, d], name, picked) {
   const g = new THREE.Group(), pts = [];
   const line = (a, b) => pts.push(new THREE.Vector3(...a), new THREE.Vector3(...b));
   const ring = (r, y, n = 32, rz = r) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; line([Math.cos(a) * r, y, Math.sin(a) * rz], [Math.cos(b) * r, y, Math.sin(b) * rz]); } };
@@ -172,7 +182,7 @@ function buildShape(shape, [w, h, d], name) {
     for (let i = 0; i < 4; i++) { line(c[i], c[(i + 1) % 4]); line(u[i], u[(i + 1) % 4]); line(c[i], u[i]); }
     fill = new THREE.Mesh(new THREE.BoxGeometry(x * 2, h, z * 2).translate(0, h / 2, 0), fillMat);
   }
-  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x78dcff })));
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(...kindColor(name, "", picked).map(v => v / 255)) })));
   fill.geometry.dispose();   // outlines only, no colour fill
   if (name) {   // floating name tag
     const c = document.createElement("canvas"); c.width = 512; c.height = 96; const x = c.getContext("2d");
@@ -195,6 +205,7 @@ async function mark() {
   m.hitPos = p; m.camPos = camPos;
   try { if (lastHit.createAnchor) { m.anchor = await lastHit.createAnchor(); m.anchorPos = p.clone(); } } catch {}
   setBase(m); marks.push(m); placeGroup(m);
+  if (marks.length > 1) placeGroup(marks[marks.length - 2]);
   info("Looking…"); say("Got it. Looking.");
   const img = await grab();
   try {
@@ -224,7 +235,7 @@ function setBase(m) {
 // build (or rebuild) a mark's shape at its centre, turned to face where you stood
 function placeGroup(m) {
   if (m.group) scene.remove(m.group);
-  m.group = buildShape(m.shape, m.size, m.name); m.group.matrixAutoUpdate = false;
+  m.group = buildShape(m.shape, m.size, m.name, m === marks[marks.length - 1]); m.group.matrixAutoUpdate = false;
   m.group.matrix.makeTranslation(m.center.x, m.center.y, m.center.z).multiply(new THREE.Matrix4().makeRotationY(m.yaw));
   scene.add(m.group);
 }
@@ -242,7 +253,7 @@ function followAnchors(frame) {
 function scale(k) { const m = marks[marks.length - 1]; if (!m) return; m.size = m.size.map(v => v * k); setBase(m); placeGroup(m); }
 $("bBig").onclick = () => scale(1.15);
 $("bSmall").onclick = () => scale(1 / 1.15);
-$("bUndo").onclick = () => { const m = marks.pop(); if (m) { scene.remove(m.group); try { m.anchor && m.anchor.delete(); } catch {} } };
+$("bUndo").onclick = () => { const m = marks.pop(); if (m) { scene.remove(m.group); try { m.anchor && m.anchor.delete(); } catch {} } if (marks.length) placeGroup(marks[marks.length - 1]); };
 $("bExit").onclick = () => session && session.end();
 
 // ---------- talk: "that's a barrel" fixes the last shape; anything else is a question for the brain ----------
