@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.9.1)</title>
+<title>I Odin – Point and Know (prototype v0.10)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -39,7 +39,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.9.1. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.10. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -167,15 +167,26 @@ function fixedLabel(raw, b) {
   const now = performance.now(); fixes = fixes.filter(f => now - f.at < 30000);
   let best = null, bi = 0.25;
   for (const f of fixes) { const v = iou(f.b, b); if (f.raw === raw && v > bi) { best = f; bi = v; } }
-  if (!best) return raw;
-  best.b = b; best.at = now; return best.label;
+  if (!best) { fixedLabel.shape = ""; return raw; }
+  best.b = b; best.at = now; fixedLabel.shape = best.shape || ""; return best.label;
 }
-function fixSelected(name) {
+// which basic 3D shape fits a thing, from its name (the brain's SHAPE line wins when it gives one)
+function shapeFromName(n) {
+  n = String(n).toLowerCase();
+  if (/bottle|jug|flask|vase/.test(n)) return "bottle";
+  if (/barrel|drum|can\b|cup|mug|jar|bucket|pipe|tank|cylinder|candle|glass|pot\b|column|pillar|bin\b/.test(n)) return "cylinder";
+  if (/ball|globe|sphere|orange|apple|head/.test(n)) return "sphere";
+  if (/cone|funnel|traffic/.test(n)) return "cone";
+  if (/sign|poster|paper|screen|tv|monitor|picture|painting|door|board|label|phone|tablet|book/.test(n)) return "flat";
+  return "box";
+}
+function fixSelected(name, shape) {
   if (!selected || !name) return;
+  shape = shape || shapeFromName(name);
   const raw = selected.raw || selected.label;
   fixes = fixes.filter(f => !(f.raw === raw && iou(f.b, selected.b) > 0.25));
-  fixes.push({ raw, b: selected.b, label: name, at: performance.now() });
-  selected.label = name;
+  fixes.push({ raw, b: selected.b, label: name, shape, at: performance.now() });
+  selected.label = name; selected.shape = shape;
 }
 const nameOf = t => String(t).split(/[.!\n]/)[0].replace(/^(it'?s|this is|that'?s)\s+(an?|the)\s+/i, "").trim().slice(0, 40);
 
@@ -186,16 +197,18 @@ async function more(question) {
   const guess = target ? target.label : "", img = target ? cropOf(target.b) : cropOf({ x: 0, y: 0, w: cv.width, h: cv.height });
   const ask = question
     ? `The person is pointing their phone camera at this${guess ? ` (a quick detector guessed "${guess}")` : ""} and asks: "${question}". Answer in under 30 words, plain and direct. Only talk about prices or where to buy if they asked.`
-    : `A weak quick detector guessed "${guess}", but it is often wrong, so ignore it if it does not fit. Read any printed words, labels or signs on the object (for example "FLAMMABLE", "INCUBATOR", "EYEWASH") and trust them. Say exactly what the main object is (brand and model if you can read or recognise it), then one short useful fact about it. Reply as: Name. Fact. Under 25 words. No prices, no shopping, no opening phrase.`;
+    : `A weak quick detector guessed "${guess}", but it is often wrong, so ignore it if it does not fit. Read any printed words, labels or signs on the object (for example "FLAMMABLE", "INCUBATOR", "EYEWASH") and trust them. Say exactly what the main object is (brand and model if you can read or recognise it), then one short useful fact about it. Reply as: Name. Fact. Under 25 words. No prices, no shopping, no opening phrase. Then on a last line write SHAPE: and the one basic 3D shape that best fits it: box, cylinder, bottle, sphere, cone or flat.`;
   brainBusy = true; showInfo("Looking closer…");
   try {
     const model = await pickVisionModel();
     const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       model, temperature: 0.2, max_tokens: 160, messages: [{ role: "user", content: [{ type: "text", text: ask }, { type: "image_url", image_url: { url: img } }] }] }) });
     if (!r.ok) throw Error("brain " + r.status);
-    const t = String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    let t = String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
     if (!t) throw Error("empty");
-    if (!question && target) { selected = target; fixSelected(nameOf(t)); }   // the brain's name replaces the quick guess
+    const sm = t.match(/SHAPE:\s*(box|cylinder|bottle|sphere|cone|flat)/i);
+    t = t.replace(/\n?\s*SHAPE:.*$/is, "").trim();
+    if (!question && target) { selected = target; fixSelected(nameOf(t), sm ? sm[1].toLowerCase() : ""); }   // the brain's name replaces the quick guess
     showInfo(t); say(t, true);
   } catch (e) {
     showInfo("The brain didn't answer (" + e.message + ").");
@@ -285,6 +298,43 @@ function wearDwell(now) {   // called each frame
   if (now - dwellSince > (wear ? 2000 : 1200) && describedKey !== key && selected.label === selected.raw) { describedKey = key; more(); }
 }
 
+
+// --- 3D wireframes: map the thing out with basic geometry (box, cylinder, bottle = cylinder + cone neck, sphere, cone, flat panel)
+function wire(shape, b, dpr) {
+  const L = (x1, y1, x2, y2) => { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); };
+  const E = (cx, cy, rx, ry, back) => { ctx.save(); if (back) ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, back ? Math.PI : 0, back ? 2 * Math.PI : Math.PI); ctx.stroke(); ctx.restore(); ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI); ctx.stroke(); };
+  const ring = (cx, cy, rx, ry) => { ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, 2 * Math.PI); ctx.stroke(); };
+  const cx = b.x + b.w / 2, rx = b.w / 2, ry = Math.min(b.w * 0.14, b.h * 0.12);
+  ctx.lineWidth = 3 * dpr; ctx.lineJoin = "round";
+  if (shape === "cylinder") {
+    ring(cx, b.y + ry, rx, ry); E(cx, b.y + b.h - ry, rx, ry, true);
+    ctx.beginPath(); L(b.x, b.y + ry, b.x, b.y + b.h - ry); L(b.x + b.w, b.y + ry, b.x + b.w, b.y + b.h - ry); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = .45; E(cx, b.y + b.h / 3, rx, ry); E(cx, b.y + 2 * b.h / 3, rx, ry); ctx.restore();   // barrel ribs
+  } else if (shape === "bottle") {
+    const bodyTop = b.y + b.h * 0.45, neckTop = b.y + b.h * 0.12, nr = rx * 0.28, nry = ry * 0.28;
+    E(cx, b.y + b.h - ry, rx, ry, true); E(cx, bodyTop, rx, ry);
+    ctx.beginPath(); L(b.x, bodyTop, b.x, b.y + b.h - ry); L(b.x + b.w, bodyTop, b.x + b.w, b.y + b.h - ry);
+    L(b.x, bodyTop, cx - nr, neckTop + nry); L(b.x + b.w, bodyTop, cx + nr, neckTop + nry);        // cone shoulder
+    L(cx - nr, neckTop + nry, cx - nr, b.y + nry); L(cx + nr, neckTop + nry, cx + nr, b.y + nry); ctx.stroke();   // neck / cap
+    ring(cx, b.y + nry, nr, nry); E(cx, neckTop + nry, nr, nry);
+  } else if (shape === "sphere") {
+    const r = Math.min(b.w, b.h) / 2, cy = b.y + b.h / 2;
+    ring(cx, cy, r, r); E(cx, cy, r, r * 0.3, true); ctx.save(); ctx.globalAlpha = .5; ring(cx, cy, r * 0.3, r); ctx.restore();
+  } else if (shape === "cone") {
+    E(cx, b.y + b.h - ry, rx, ry, true);
+    ctx.beginPath(); L(b.x, b.y + b.h - ry, cx, b.y); L(b.x + b.w, b.y + b.h - ry, cx, b.y); ctx.stroke();
+  } else if (shape === "flat") {
+    const d = Math.min(b.w, b.h) * 0.05;
+    ctx.beginPath(); ctx.rect(b.x, b.y, b.w - d, b.h - d); ctx.stroke();
+    ctx.beginPath(); L(b.x + b.w - d, b.y, b.x + b.w, b.y + d); L(b.x + b.w, b.y + d, b.x + b.w, b.y + b.h); L(b.x + b.w, b.y + b.h, b.x + d, b.y + b.h); L(b.x + d, b.y + b.h, b.x, b.y + b.h - d); L(b.x + b.w - d, b.y + b.h - d, b.x + b.w, b.y + b.h); ctx.stroke();
+  } else {   // box: front face + back face offset up-right, joined at the corners
+    const d = Math.min(b.w, b.h) * 0.18, fw = b.w - d, fh = b.h - d, fx = b.x, fy = b.y + d;
+    ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.stroke();
+    ctx.beginPath(); L(fx, fy, fx + d, b.y); L(fx + d, b.y, fx + fw + d, b.y); L(fx + fw + d, b.y, fx + fw + d, b.y + fh); L(fx + fw, fy, fx + fw + d, b.y); L(fx + fw, fy + fh, fx + fw + d, b.y + fh); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = .4; ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.beginPath(); L(fx + d, b.y, fx + d, b.y + fh); L(fx + d, b.y + fh, fx + fw + d, b.y + fh); L(fx, fy + fh, fx + d, b.y + fh); ctx.stroke(); ctx.restore();
+  }
+}
+
 // --- speech ------------------------------------------------------------
 function say(text, force) {
   if (!voiceOn || !("speechSynthesis" in window)) return;
@@ -352,7 +402,7 @@ function loop() {
 
   // which object is being pointed at (or tapped)?
   let pick = null;
-  const boxes = dets.map(d => { const raw = nice(d.categories[0].categoryName), b = boxOf(d); return { d, b, raw, label: fixedLabel(raw, b), score: d.categories[0].score }; });
+  const boxes = dets.map(d => { const raw = nice(d.categories[0].categoryName), b = boxOf(d); return { d, b, raw, label: fixedLabel(raw, b), shape: fixedLabel.shape, score: d.categories[0].score }; });
   if (tip && ray) {
     // a pointing CONE (triangle) from the fingertip: anything inside it counts, the best-aimed and nearest wins
     const HALF = 9 * Math.PI / 180; let best = 1e9;
@@ -376,7 +426,7 @@ function loop() {
     const m = Math.min(W, H), side = m * 0.4;
     const p = tip && ray ? { x: tip.x + ray.x * m * 0.3, y: tip.y + ray.y * m * 0.3 } : (tapPoint && now - tapPoint.t < 4000 ? tapPoint : { x: W / 2, y: H / 2 });
     const b = { x: Math.max(0, Math.min(W - side, p.x - side / 2)), y: Math.max(0, Math.min(H - side, p.y - side / 2)), w: side, h: side };
-    pick = { b, raw: "something", label: fixedLabel("something", b), score: 0, spot: true };
+    pick = { b, raw: "something", label: fixedLabel("something", b), shape: fixedLabel.shape, score: 0, spot: true };
   }
   // hold the pick steady for a moment before it counts (no flicker)
   if (pick && (!candidate || candidate.label !== pick.label)) { candidate = pick; candidateSince = now; }
@@ -410,7 +460,8 @@ function loop() {
   if (selected) {
     const b = selected.b, dpr = devicePixelRatio;
     ctx.save(); ctx.lineWidth = 4 * dpr; ctx.strokeStyle = "rgba(120,220,255,.95)"; ctx.shadowColor = "#78dcff"; ctx.shadowBlur = 18 * dpr;
-    roundRect(b.x, b.y, b.w, b.h, 14 * dpr); ctx.stroke(); ctx.restore();
+    if (selected.shape) wire(selected.shape, b, dpr); else { roundRect(b.x, b.y, b.w, b.h, 14 * dpr); ctx.stroke(); }
+    ctx.restore();
     // card sits beside the object, on the object's own side, never across the middle
     const cw = 190 * dpr, ch = 58 * dpr, onRight = b.x + b.w / 2 > W / 2;
     let cx = onRight ? b.x + b.w + 10 * dpr : b.x - cw - 10 * dpr;
