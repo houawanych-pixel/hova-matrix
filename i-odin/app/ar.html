@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.11.2)</title>
+<title>I Odin – AR (prototype v0.12)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -55,20 +55,31 @@ window.addEventListener("error", e => status("Error: " + e.message));
 const DEFAULT_BRAIN = "https://echo-brain.houawan-ych.workers.dev";
 let BRAIN = DEFAULT_BRAIN; try { BRAIN = localStorage.getItem("iodin-brain") || DEFAULT_BRAIN; } catch {}
 let brainModel = null;
-async function visionModel() {
+// eyes, in order: Meta's Llama first, Google's Gemini as the backup when Llama is busy or out of free uses
+async function visionModels() {
   if (brainModel) return brainModel;
   const r = await fetch(BRAIN + "/models"); if (!r.ok) throw Error("brain " + r.status);
-  const ids = ((await r.json()).data || []).map(m => m.id);
-  for (const re of [/llama-4-scout/i, /llama-4-maverick/i, /scout|maverick/i, /vision|vl|llava|pixtral|gemma-3|gpt-4o|grok-4/i]) { const h = ids.find(i => re.test(i)); if (h) return brainModel = h; }
-  throw Error("no seeing model");
+  const ids = ((await r.json()).data || []).map(m => m.id), out = [];
+  for (const re of [/llama-4-maverick/i, /llama-4-scout/i, /scout|maverick/i, /gemini/i, /vision|vl|llava|pixtral|gemma-3|gpt-4o|grok-4/i]) for (const h of ids.filter(i => re.test(i))) if (!out.includes(h)) out.push(h);
+  if (!out.length) throw Error("no seeing model");
+  return brainModel = out;
+}
+async function seeAsk(content, max_tokens) {   // tries each model in turn; moves on when one is out of uses or fails
+  let last = null;
+  for (const model of await visionModels()) {
+    try {
+      const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, temperature: 0.2, max_tokens, messages: [{ role: "user", content }] }) });
+      if (!r.ok) { last = Error("brain " + r.status); continue; }
+      const t = String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+      if (t) return t; last = Error("empty");
+    } catch (e) { last = e; }
+  }
+  throw last || Error("no answer");
 }
 async function askBrain(text, img) {
-  const model = await visionModel();
   const content = [{ type: "text", text }]; if (img) content.push({ type: "image_url", image_url: { url: img } });
-  const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model, temperature: 0.2, max_tokens: 200, messages: [{ role: "user", content }] }) });
-  if (!r.ok) throw Error("brain " + r.status);
-  return String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  return seeAsk(content, 200);
 }
 
 // ---------- voice ----------
