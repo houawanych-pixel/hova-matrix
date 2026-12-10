@@ -33,7 +33,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.4. Runs on your phone; the camera never leaves the device.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.4.1. Runs on your phone; the camera never leaves the device.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -168,18 +168,22 @@ function loop() {
     const r = detector.detectForVideo(video, now);
     dets = r.detections.filter(d => d.categories[0]);
   }
-  let tip = null, ray = null;
+  let tip = null, ray = null, fingerPts = null;
   if (video.readyState >= 2) {
     const h = hands.detectForVideo(video, now);
     if (h.landmarks && h.landmarks.length) {
       const L = h.landmarks[0], vw = video.videoWidth, vh = video.videoHeight;
       const P = i => toScreen(L[i].x * vw, L[i].y * vh);
-      const wrist = P(0), base = P(5), mid = P(6), t8 = P(8);
+      const wrist = P(0), base = P(5), mid = P(6), dip = P(7), t8 = P(8);
       const extended = Math.hypot(t8.x - wrist.x, t8.y - wrist.y) > Math.hypot(mid.x - wrist.x, mid.y - wrist.y) * 1.15;
       if (extended) {
-        tip = t8; const dx = t8.x - base.x, dy = t8.y - base.y, len = Math.hypot(dx, dy) || 1;
-        ray = { x: dx / len, y: dy / len };
-      }
+        // aim along the fingertip itself (last two joints), not the whole hand, so the triangle follows exactly where the finger points
+        const ux = (t8.x - dip.x) * 0.6 + (t8.x - mid.x) * 0.4, uy = (t8.y - dip.y) * 0.6 + (t8.y - mid.y) * 0.4, len = Math.hypot(ux, uy) || 1;
+        const nr = { x: ux / len, y: uy / len };
+        ray = window._ray ? { x: window._ray.x * 0.6 + nr.x * 0.4, y: window._ray.y * 0.6 + nr.y * 0.4 } : nr;   // smooth the shake
+        const rl = Math.hypot(ray.x, ray.y) || 1; ray = { x: ray.x / rl, y: ray.y / rl }; window._ray = ray;
+        tip = t8; fingerPts = [base, mid, dip, t8];
+      } else window._ray = null;
     }
   }
 
@@ -188,7 +192,7 @@ function loop() {
   const boxes = dets.map(d => ({ d, b: boxOf(d), label: nice(d.categories[0].categoryName), score: d.categories[0].score }));
   if (tip && ray) {
     // a pointing CONE (triangle) from the fingertip: anything inside it counts, the best-aimed and nearest wins
-    const HALF = 14 * Math.PI / 180; let best = 1e9;
+    const HALF = 9 * Math.PI / 180; let best = 1e9;
     for (const o of boxes) {
       if (o.label === "person" && inRect(tip, o.b)) continue;       // ignore the arm that is pointing
       const cx = Math.max(o.b.x, Math.min(tip.x + ray.x * 1e4, o.b.x + o.b.w)), cy = Math.max(o.b.y, Math.min(tip.y + ray.y * 1e4, o.b.y + o.b.h));
@@ -219,13 +223,15 @@ function loop() {
   if (frame % 15 === 0) $("hint").textContent = boxes.length ? "Sees: " + [...new Set(boxes.map(o => o.label))].slice(0, 4).join(", ") : "Aim the circle at something, point at it, or tap it";
   // draw the pointing cone (a see-through triangle from the fingertip)
   if (tip && ray) {
-    const HALF = 14 * Math.PI / 180, L = Math.max(W, H) * 0.9, a = Math.atan2(ray.y, ray.x);
+    const HALF = 9 * Math.PI / 180, L = Math.max(W, H) * 0.9, a = Math.atan2(ray.y, ray.x);
     ctx.save();
     ctx.fillStyle = "rgba(212,180,120,.18)"; ctx.strokeStyle = "rgba(212,180,120,.7)"; ctx.lineWidth = 2 * devicePixelRatio;
     ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
     ctx.lineTo(tip.x + Math.cos(a - HALF) * L, tip.y + Math.sin(a - HALF) * L);
     ctx.lineTo(tip.x + Math.cos(a + HALF) * L, tip.y + Math.sin(a + HALF) * L);
     ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    if (fingerPts) { ctx.save(); ctx.strokeStyle = "rgba(212,180,120,.95)"; ctx.lineWidth = 5 * devicePixelRatio; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(fingerPts[0].x, fingerPts[0].y); for (const q of fingerPts.slice(1)) ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.restore(); }
     ctx.fillStyle = "#d4b478"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 7 * devicePixelRatio, 0, 7); ctx.fill();
   }
 
