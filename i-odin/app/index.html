@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.10.1)</title>
+<title>I Odin – Point and Know (prototype v0.10.2)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -39,7 +39,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.10.1. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.10.2. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -244,6 +244,7 @@ function parseFix(t) {   // returns the corrected name, "" for a bare "no", or n
   return null;
 }
 function heard(text) {
+  window._heardAt = performance.now();
   const t = text.trim(); showInfo("You: " + t);
   if (!selected && held) selected = held;
   if (!selected && lastSel && performance.now() - lastSel.at < 8000) selected = Object.assign({}, lastSel);
@@ -295,7 +296,10 @@ function wearDwell(now) {   // called each frame
   if (!selected || brainBusy) { if (!selected) dwellKey = ""; return; }
   const b = selected.b, key = selected.label + "@" + Math.round((b.x + b.w / 2) / (cv.width / 6)) + "," + Math.round((b.y + b.h / 2) / (cv.height / 6));
   if (key !== dwellKey) { dwellKey = key; dwellSince = now; return; }
-  if (now - dwellSince > (wear ? 2000 : 1200) && describedKey !== key && selected.label === selected.raw) { describedKey = key; more(); }
+  const pointing = now - (window._pointAt || 0) < 600;
+  if (/^(person|people|man|woman|boy|girl|child)$/i.test(selected.raw) && !pointing) return;   // looking at someone you're talking to: leave them alone
+  if (now - (window._heardAt || 0) < 8000 && !pointing) return;                                // you're in a conversation: don't interrupt
+  if (now - dwellSince > (pointing ? 1200 : 5000) && describedKey !== key && selected.label === selected.raw) { describedKey = key; more(); }
 }
 
 
@@ -381,7 +385,7 @@ function loop() {
     const r = detector.detectForVideo(video, now);
     dets = r.detections.filter(d => d.categories[0]);
   }
-  let tip = null, ray = null, fingerPts = null;
+  let tip = null, ray = null, fingerPts = null; window._pointing = false;
   if (video.readyState >= 2) {
     const h = hands.detectForVideo(video, now);
     if (h.landmarks && h.landmarks.length) {
@@ -395,7 +399,7 @@ function loop() {
         const nr = { x: ux / len, y: uy / len };
         ray = window._ray ? { x: window._ray.x * 0.6 + nr.x * 0.4, y: window._ray.y * 0.6 + nr.y * 0.4 } : nr;   // smooth the shake
         const rl = Math.hypot(ray.x, ray.y) || 1; ray = { x: ray.x / rl, y: ray.y / rl }; window._ray = ray;
-        tip = t8; fingerPts = [base, mid, dip, t8];
+        tip = t8; fingerPts = [base, mid, dip, t8]; window._pointing = true; window._pointAt = performance.now();
       } else window._ray = null;
     }
   }
@@ -440,7 +444,10 @@ function loop() {
   ctx.font = `${12 * devicePixelRatio}px system-ui`;
   for (const o of boxes) { if (selected && o.label === selected.label) continue; ctx.save(); wire(o.shape || shapeFromName(o.raw), o.b, devicePixelRatio); ctx.restore(); if (o.label !== o.raw) ctx.fillText(o.label, o.b.x + 6 * devicePixelRatio, o.b.y + 16 * devicePixelRatio); }
   ctx.restore();
-  if (!tip) { ctx.save(); ctx.strokeStyle = "rgba(212,180,120,.9)"; ctx.lineWidth = 2.5 * devicePixelRatio; ctx.beginPath(); ctx.arc(W / 2, H / 2, 22 * devicePixelRatio, 0, 7); ctx.stroke(); ctx.restore(); }
+  // the focus circle: centre of the screen, but it jumps to whatever you point at and glides there
+  { const tgt = tip && selected ? { x: selected.b.x + selected.b.w / 2, y: selected.b.y + selected.b.h / 2 } : { x: W / 2, y: H / 2 };
+    const f = window._focus || (window._focus = { x: tgt.x, y: tgt.y }); f.x += (tgt.x - f.x) * 0.25; f.y += (tgt.y - f.y) * 0.25;
+    ctx.save(); ctx.strokeStyle = "rgba(212,180,120,.9)"; ctx.lineWidth = 2.5 * devicePixelRatio; ctx.beginPath(); ctx.arc(f.x, f.y, 22 * devicePixelRatio, 0, 7); ctx.stroke(); ctx.restore(); }
   if (frame % 15 === 0) $("hint").textContent = boxes.length ? "Point at something and hold still" : "Aim the circle at something, point at it, or tap it";
   // draw the pointing cone: wide at the fingertip, narrowing to a sharp point on the target (like an arrowhead)
   if (tip && ray) {
