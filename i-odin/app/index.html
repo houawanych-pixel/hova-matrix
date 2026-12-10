@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.3)</title>
+<title>I Odin – Point and Know (prototype v0.6)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -33,7 +33,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.5.1. Runs on your phone; the camera never leaves the device.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.6. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -46,6 +46,7 @@
     <button id="bFlip">Flip</button>
   </div>
 </div>
+<div id="info" style="display:none;position:fixed;left:12px;right:12px;bottom:96px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.5);color:#fff;font:16px/1.35 system-ui;z-index:20"></div>
 <script>
 window.onerror=function(m){var s=document.getElementById("status");if(s)s.textContent="Error: "+m;};
 window.addEventListener("unhandledrejection",function(e){var s=document.getElementById("status");if(s)s.textContent="Error: "+(e.reason&&e.reason.message||e.reason);});
@@ -116,11 +117,50 @@ cv.addEventListener("pointerdown", e => {
   if (selected && selected.card && inRect(tapPoint, selected.card)) { tapPoint = null; more(); }
 });
 
-function more() {
-  if (!selected) { say("Point at something first.", true); return; }
-  say("Searching for " + selected.label + ".", true);
-  window.open("https://www.google.com/search?q=" + encodeURIComponent("what is " + selected.label), "_blank");
+// --- brain: the My Echo Vision brain looks at what you picked and names it exactly ------------
+// It goes through the Echo Vision worker, so no key is ever in this page.
+const BRAIN = "https://echo-brain.houawan-ych.workers.dev";
+let brainModel = null, brainBusy = false;
+async function pickVisionModel() {
+  if (brainModel) return brainModel;
+  const r = await fetch(BRAIN + "/models"); if (!r.ok) throw Error("brain " + r.status);
+  const ids = ((await r.json()).data || []).map(m => m.id);
+  for (const re of [/llama-4-scout/i, /llama-4-maverick/i, /scout|maverick/i, /vision|vl|llava|pixtral|gemma-3|gpt-4o|grok-.*vision|grok-4/i]) { const h = ids.find(i => re.test(i)); if (h) return brainModel = h; }
+  throw Error("no seeing model");
 }
+function cropOf(b) {   // the picked object, a little padded, small JPEG (the worker takes small requests)
+  const pad = 0.15, x0 = Math.max(0, (b.x - b.w * pad - view.ox) / view.s), y0 = Math.max(0, (b.y - b.h * pad - view.oy) / view.s);
+  const x1 = Math.min(video.videoWidth, (b.x + b.w * (1 + pad) - view.ox) / view.s), y1 = Math.min(video.videoHeight, (b.y + b.h * (1 + pad) - view.oy) / view.s);
+  const w = x1 - x0, h = y1 - y0, k = Math.min(1, 384 / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  c.getContext("2d").drawImage(video, x0, y0, w, h, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.7);
+}
+function showInfo(text) {
+  const el = $("info"); el.textContent = text; el.style.display = "block";
+  clearTimeout(showInfo.t); showInfo.t = setTimeout(() => el.style.display = "none", 15000);
+}
+async function more() {
+  if (!selected) { say("Point at something first.", true); return; }
+  if (brainBusy) return;
+  const guess = selected.label, img = cropOf(selected.b);
+  brainBusy = true; showInfo("Looking closer…");
+  try {
+    const model = await pickVisionModel();
+    const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      model, temperature: 0.2, max_tokens: 120, messages: [{ role: "user", content: [
+        { type: "text", text: `A quick detector thinks this is a "${guess}". Say exactly what the main object is (brand and model if you can read or recognise it), then one short useful fact about it. Reply as: Name. Fact. Under 25 words. No prices, no shopping, no opening phrase.` },
+        { type: "image_url", image_url: { url: img } }] }] }) });
+    if (!r.ok) throw Error("brain " + r.status);
+    const t = String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    if (!t) throw Error("empty");
+    showInfo(t); say(t, true);
+  } catch (e) {
+    showInfo("The brain didn't answer (" + e.message + "). Opening a search instead.");
+    window.open("https://www.google.com/search?q=" + encodeURIComponent("what is " + guess), "_blank");
+  } finally { brainBusy = false; }
+}
+$("info") && ($("info").onclick = () => $("info").style.display = "none");
 
 // --- speech ------------------------------------------------------------
 function say(text, force) {
@@ -248,7 +288,7 @@ function loop() {
     selected.card = { x: cx, y: cy, w: cw, h: ch };
     ctx.fillStyle = "rgba(0,0,0,.5)"; roundRect(cx, cy, cw, ch, 12 * dpr); ctx.fill();
     ctx.fillStyle = "#fff"; ctx.font = `${17 * dpr}px system-ui`; ctx.fillText(selected.label, cx + 14 * dpr, cy + 25 * dpr);
-    ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.font = `${12 * dpr}px system-ui`; ctx.fillText(Math.round(selected.score * 100) + "% sure · tap for more", cx + 14 * dpr, cy + 45 * dpr);
+    ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.font = `${12 * dpr}px system-ui`; ctx.fillText(Math.round(selected.score * 100) + "% sure · tap to ask the brain", cx + 14 * dpr, cy + 45 * dpr);
     if (!blind) say(selected.label);
   }
 
