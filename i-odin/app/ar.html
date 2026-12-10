@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.16.1)</title>
+<title>I Odin – AR (prototype v0.16.2)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -432,7 +432,9 @@ async function charSay(c, text) {
   }
   say(text);
 }
+let lastTalked = null;
 async function talkToChar(c, t) {
+  lastTalked = { m: c, at: performance.now() };
   try {
     const model = await pickChatModel();
     const sys = c.persona + `\nYou are standing in the same room as the person, seen through their phone. Stay in character. Reply in 1 to 3 short spoken sentences, no stage directions, no emojis.`;
@@ -444,7 +446,7 @@ async function talkToChar(c, t) {
     const a = String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").replace(/\*[^*]*\*/g, "").trim();
     if (!a) throw Error("empty");
     c.history.push({ role: "user", content: t }, { role: "assistant", content: a });
-    await charSay(c, a);
+    await charSay(c, a); lastTalked = { m: c, at: performance.now() };
   } catch (e) { info(c.name + " couldn't answer (" + e.message + ")."); }
 }
 
@@ -541,7 +543,18 @@ async function heard(t) {
   if (/\b(come (here|over|to me|closer)|over here|walk (to|over to) me)\b/i.test(rest)) { comeHere(who); return; }
   { const a = actionFromWords(who, rest); if (a && doAction(who, a)) { info(who.name + ": " + a); return; } }
   if (/\b(go (over )?there|walk (over )?there|stand (over )?there|move there)\b/i.test(rest)) { goThere(who); return; }
-  { const top = marks[marks.length - 1]; if (named || !eyeOpen || (top && top.kind === "char")) { if (who) return talkToChar(who, t); } }
+  { const top = marks[marks.length - 1]; if (named || !eyeOpen || (top && top.kind === "char")) { if (who) {
+    // several characters and no name said: keep talking with whoever you were just talking to (within 20 s);
+    // otherwise the last one you spoke with asks who you mean
+    const chars = marks.filter(m => m.kind === "char");
+    if (!named && chars.length > 1) {
+      const recent = lastTalked && performance.now() - lastTalked.at < 20000 && marks.includes(lastTalked.m) ? lastTalked.m : null;
+      if (recent) return talkToChar(recent, t);
+      const asker = (lastTalked && marks.includes(lastTalked.m) && lastTalked.m) || who;
+      return charSay(asker, "Who are you talking to?");
+    }
+    return talkToChar(who, t);
+  } } }
   const x = t.trim().replace(/[.!]+$/, ""), m = marks[marks.length - 1];
   const IS = "(?:it'?s|that'?s|this is|that is|it is)";
   let name = null;
