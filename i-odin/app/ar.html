@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>I Odin – AR (prototype v0.11)</title>
+<style>
+  html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+  #start h1{margin:0;font-weight:500;letter-spacing:.18em;font-size:26px}
+  #start p{margin:0;max-width:340px;color:#aab6c2;line-height:1.5;font-size:15px}
+  button{font:inherit;border:0;border-radius:14px;padding:14px 22px;font-size:17px;cursor:pointer}
+  .main{background:#d4b478;color:#14110a;font-weight:600;min-width:220px}
+  .ghost{background:rgba(255,255,255,.12);color:#fff}
+  #status{color:#8fa1b3;font-size:13px;min-height:18px;max-width:340px}
+  #ov{display:none;position:fixed;inset:0;pointer-events:none}
+  #ov *{pointer-events:auto}
+  #hint{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:13px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
+  #ring{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border:2.5px solid rgba(212,180,120,.9);border-radius:50%;pointer-events:none}
+  #bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 10px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55))}
+  #bar button{padding:10px 14px;font-size:14px;border-radius:12px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  #bar button.main{background:rgba(212,180,120,.85);color:#14110a;border-color:#d4b478}
+  #bar button.on{background:rgba(212,180,120,.55);color:#14110a}
+  #info{display:none;position:absolute;left:12px;right:12px;bottom:110px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.5);font:16px/1.35 system-ui}
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>I ODIN · AR</h1>
+  <p>Aim the circle at a thing and tap <b>Mark</b>. A 3D shape gets planted on it at its real size, and stays there while you walk around it. Your My Echo Vision brain names it.</p>
+  <button class="main" id="go">Start AR</button>
+  <button class="ghost" onclick="location.href='./'">Back to I Odin</button>
+  <div id="status"></div>
+</div>
+<div id="ov">
+  <div id="hint">Move the phone slowly so it can map the room</div>
+  <div id="ring"></div>
+  <div id="info"></div>
+  <div id="bar">
+    <button id="bMark" class="main">Mark</button>
+    <button id="bTalk">Talk</button>
+    <button id="bBig">Bigger</button>
+    <button id="bSmall">Smaller</button>
+    <button id="bUndo">Undo</button>
+    <button id="bExit">Exit</button>
+  </div>
+</div>
+<script type="module">
+const $ = id => document.getElementById(id);
+const status = t => $("status").textContent = t;
+window.addEventListener("error", e => status("Error: " + e.message));
+
+// ---------- brain (same free My Echo Vision brain as the main app; the Brain setting carries over) ----------
+const DEFAULT_BRAIN = "https://echo-brain.houawan-ych.workers.dev";
+let BRAIN = DEFAULT_BRAIN; try { BRAIN = localStorage.getItem("iodin-brain") || DEFAULT_BRAIN; } catch {}
+let brainModel = null;
+async function visionModel() {
+  if (brainModel) return brainModel;
+  const r = await fetch(BRAIN + "/models"); if (!r.ok) throw Error("brain " + r.status);
+  const ids = ((await r.json()).data || []).map(m => m.id);
+  for (const re of [/llama-4-scout/i, /llama-4-maverick/i, /scout|maverick/i, /vision|vl|llava|pixtral|gemma-3|gpt-4o|grok-4/i]) { const h = ids.find(i => re.test(i)); if (h) return brainModel = h; }
+  throw Error("no seeing model");
+}
+async function askBrain(text, img) {
+  const model = await visionModel();
+  const content = [{ type: "text", text }]; if (img) content.push({ type: "image_url", image_url: { url: img } });
+  const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model, temperature: 0.2, max_tokens: 200, messages: [{ role: "user", content }] }) });
+  if (!r.ok) throw Error("brain " + r.status);
+  return String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+}
+
+// ---------- voice ----------
+let lastSpeakEnd = 0;
+function say(t) { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1.05; u.onend = () => lastSpeakEnd = performance.now(); speechSynthesis.speak(u); }
+function info(t) { const el = $("info"); el.textContent = t; el.style.display = "block"; clearTimeout(info.t); info.t = setTimeout(() => el.style.display = "none", 12000); }
+
+// ---------- shapes: real-size default for each kind (metres: width, height, depth) ----------
+const SIZES = { box: [0.9, 1.1, 0.5], cylinder: [0.58, 0.88, 0.58], bottle: [0.09, 0.3, 0.09], sphere: [0.25, 0.25, 0.25], cone: [0.35, 0.7, 0.35], flat: [0.4, 0.3, 0.02] };
+function shapeFromName(n) {
+  n = String(n).toLowerCase();
+  if (/bottle|jug|flask|vase/.test(n)) return "bottle";
+  if (/barrel|drum|can\b|cup|mug|jar|bucket|pipe|tank|cylinder|candle|glass|pot\b|column|pillar|bin\b/.test(n)) return "cylinder";
+  if (/ball|globe|sphere|orange|apple|head/.test(n)) return "sphere";
+  if (/cone|funnel|traffic/.test(n)) return "cone";
+  if (/sign|poster|paper|screen|tv|monitor|picture|painting|door|board|label|phone|tablet|book/.test(n)) return "flat";
+  return "box";
+}
+
+let THREE, renderer, scene, camera, reticle, session, refSpace, hitSource, gl, glBinding = null;
+const marks = [];          // { group, anchor, anchorPos, shape, name, size:[w,h,d], center, yaw }
+let lastHit = null, wantGrab = null, hasCamera = false, floorY = Infinity;
+
+$("go").onclick = start;
+async function start() {
+  try {
+    if (!navigator.xr) throw Error("this browser has no AR. Use Chrome on Android");
+    if (!(await navigator.xr.isSessionSupported("immersive-ar"))) throw Error("this phone can't do AR in Chrome. It needs Google Play Services for AR (free in the Play Store)");
+    status("Loading 3D…");
+    THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
+    renderer.xr.enabled = true; document.body.appendChild(renderer.domElement);
+    gl = renderer.getContext();
+    scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 50);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1));
+    reticle = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.08, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd4b478 }));
+    reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
+
+    session = await navigator.xr.requestSession("immersive-ar", {
+      requiredFeatures: ["hit-test"],
+      optionalFeatures: ["dom-overlay", "anchors", "camera-access", "local-floor"],
+      domOverlay: { root: $("ov") } });
+    hasCamera = session.enabledFeatures ? session.enabledFeatures.includes("camera-access") : false;
+    renderer.xr.setReferenceSpaceType("local");
+    await renderer.xr.setSession(session);
+    refSpace = renderer.xr.getReferenceSpace();
+    const viewer = await session.requestReferenceSpace("viewer");
+    hitSource = await session.requestHitTestSource({ space: viewer, entityTypes: ["plane", "point"] }).catch(() => session.requestHitTestSource({ space: viewer }));
+    if (hasCamera && window.XRWebGLBinding) { try { glBinding = new XRWebGLBinding(session, gl); } catch { glBinding = null; } }
+    session.addEventListener("end", () => location.reload());
+    $("start").style.display = "none"; $("ov").style.display = "block";
+    say("AR on. Move the phone slowly, then aim at something and tap Mark.");
+    renderer.setAnimationLoop(frameLoop);
+  } catch (e) { status("Could not start AR: " + (e.message || e) + "."); }
+}
+
+function readCamera(view) {
+  const tex = glBinding.getCameraImage(view.camera), W = view.camera.width, H = view.camera.height;
+  const prev = gl.getParameter(gl.FRAMEBUFFER_BINDING), fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, prev); gl.deleteFramebuffer(fb);
+  // middle half of the picture (where the circle aims), flipped right way up, small JPEG
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const id = new ImageData(W, H);
+  for (let y = 0; y < H; y++) id.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+  c.getContext("2d").putImageData(id, 0, 0);
+  const s = document.createElement("canvas"), cw = W / 2, ch = H / 2, k = Math.min(1, 384 / Math.max(cw, ch));
+  s.width = Math.round(cw * k); s.height = Math.round(ch * k);
+  s.getContext("2d").drawImage(c, W / 4, H / 4, cw, ch, 0, 0, s.width, s.height);
+  return s.toDataURL("image/jpeg", 0.7);
+}
+const grab = () => glBinding ? new Promise(res => { wantGrab = { resolve: res }; setTimeout(() => { if (wantGrab) { wantGrab = null; res(null); } }, 1500); }) : Promise.resolve(null);
+
+// ---------- build a wireframe shape (lines + faint see-through fill) ----------
+function buildShape(shape, [w, h, d], name) {
+  const g = new THREE.Group(), pts = [];
+  const line = (a, b) => pts.push(new THREE.Vector3(...a), new THREE.Vector3(...b));
+  const ring = (r, y, n = 32, rz = r) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; line([Math.cos(a) * r, y, Math.sin(a) * rz], [Math.cos(b) * r, y, Math.sin(b) * rz]); } };
+  const sides = (r, y0, y1, n = 8, rz = r) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; line([Math.cos(a) * r, y0, Math.sin(a) * rz], [Math.cos(a) * r, y1, Math.sin(a) * rz]); } };
+  let fill;
+  const fillMat = new THREE.MeshBasicMaterial({ color: 0x78dcff, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+  if (shape === "cylinder") {
+    const r = w / 2; ring(r, 0); ring(r, h); ring(r, h / 3); ring(r, 2 * h / 3); sides(r, 0, h);
+    fill = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 32, 1, true).translate(0, h / 2, 0), fillMat);
+  } else if (shape === "bottle") {
+    const r = w / 2, nr = r * 0.32, body = h * 0.55, neck0 = h * 0.82;
+    ring(r, 0); ring(r, body); sides(r, 0, body); ring(nr, neck0); ring(nr, h); sides(nr, neck0, h, 6);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; line([Math.cos(a) * r, body, Math.sin(a) * r], [Math.cos(a) * nr, neck0, Math.sin(a) * nr]); }
+    fill = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(r, 0), new THREE.Vector2(r, body), new THREE.Vector2(nr, neck0), new THREE.Vector2(nr, h)], 32), fillMat);
+  } else if (shape === "sphere") {
+    const r = Math.max(w, h) / 2; for (let i = 0; i < 3; i++) { const q = []; }
+    ring(r, r); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI; for (let j = 0; j < 32; j++) { const b0 = j / 32 * Math.PI * 2, b1 = (j + 1) / 32 * Math.PI * 2; line([Math.cos(a) * Math.cos(b0) * r, r + Math.sin(b0) * r, Math.sin(a) * Math.cos(b0) * r], [Math.cos(a) * Math.cos(b1) * r, r + Math.sin(b1) * r, Math.sin(a) * Math.cos(b1) * r]); } }
+    fill = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16).translate(0, r, 0), fillMat);
+  } else if (shape === "cone") {
+    const r = w / 2; ring(r, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; line([Math.cos(a) * r, 0, Math.sin(a) * r], [0, h, 0]); }
+    fill = new THREE.Mesh(new THREE.ConeGeometry(r, h, 32, 1, true).translate(0, h / 2, 0), fillMat);
+  } else {   // box and flat
+    const x = w / 2, z = (shape === "flat" ? Math.max(d, 0.02) : d) / 2;
+    const c = [[-x, 0, -z], [x, 0, -z], [x, 0, z], [-x, 0, z]], u = c.map(p => [p[0], h, p[2]]);
+    for (let i = 0; i < 4; i++) { line(c[i], c[(i + 1) % 4]); line(u[i], u[(i + 1) % 4]); line(c[i], u[i]); }
+    fill = new THREE.Mesh(new THREE.BoxGeometry(x * 2, h, z * 2).translate(0, h / 2, 0), fillMat);
+  }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x78dcff })));
+  g.add(fill);
+  if (name) {   // floating name tag
+    const c = document.createElement("canvas"); c.width = 512; c.height = 96; const x = c.getContext("2d");
+    x.fillStyle = "rgba(0,0,0,.55)"; x.beginPath(); x.roundRect(0, 0, 512, 96, 28); x.fill();
+    x.fillStyle = "#fff"; x.font = "44px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(name.slice(0, 22), 256, 50);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+    const sw = 0.35; sp.scale.set(sw, sw * 96 / 512, 1); sp.position.set(0, h + 0.12, 0); g.add(sp);
+  }
+  return g;
+}
+
+$("bMark").onclick = mark;
+async function mark() {
+  if (!lastHit) { say("I can't find a surface there yet. Move the phone slowly."); return; }
+  const hitPose = lastHit.getPose(refSpace), camPos = new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
+  const p = new THREE.Vector3(...["x", "y", "z"].map(k => hitPose.transform.position[k]));
+  const yaw = Math.atan2(camPos.x - p.x, camPos.z - p.z);   // front of the shape faces you
+  floorY = Math.min(floorY, p.y);
+  const m = { shape: "box", name: "", size: SIZES.box.slice(), yaw };
+  m.hitPos = p; m.camPos = camPos;
+  try { if (lastHit.createAnchor) { m.anchor = await lastHit.createAnchor(); m.anchorPos = p.clone(); } } catch {}
+  setBase(m); marks.push(m); placeGroup(m);
+  info("Looking…"); say("Got it. Looking.");
+  const img = await grab();
+  try {
+    const t = await askBrain(`${img ? "This is what the phone camera sees; the object is in the middle." : "No picture is available."} Read any printed words, labels or signs and trust them. Reply ONLY with JSON: {"name":"short exact name","fact":"one short useful fact","shape":"box|cylinder|bottle|sphere|cone|flat","width_m":0,"height_m":0,"depth_m":0} using a realistic real-world size for this kind of thing.`, img);
+    const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+    m.name = String(j.name || "").slice(0, 40); m.shape = /^(box|cylinder|bottle|sphere|cone|flat)$/.test(j.shape) ? j.shape : shapeFromName(m.name);
+    const num = v => Math.max(0.03, Math.min(5, +v || 0));
+    if (+j.height_m) m.size = [num(j.width_m || j.height_m), num(j.height_m), num(j.depth_m || j.width_m || 0.05)];
+    else m.size = SIZES[m.shape].slice();
+    setBase(m); placeGroup(m);
+    const line = m.name + (j.fact ? ". " + j.fact : ""); info(line); say(line);
+  } catch (e) {
+    info(img ? "The brain didn't answer (" + e.message + "). Tap Talk and tell me what it is." : "This phone didn't give me a picture. Tap Talk and tell me what it is, like \"that's a barrel\".");
+    say("Tell me what it is.");
+  }
+}
+function setBase(m) {
+  // stand it on the floor when the aimed spot is lower than its height, otherwise centre it on the spot
+  const p = m.hitPos, h = m.size[1];
+  const onFloor = isFinite(floorY) && p.y - floorY < h * 0.9;
+  const baseY = onFloor ? floorY : p.y - h / 2;
+  // push the centre back half its depth, away from you, so the front face sits where you aimed
+  const back = new THREE.Vector3(p.x - m.camPos.x, 0, p.z - m.camPos.z).normalize().multiplyScalar(m.size[2] / 2);
+  const c = new THREE.Vector3(p.x + back.x, baseY, p.z + back.z);
+  m.center = c;
+}
+// build (or rebuild) a mark's shape at its centre, turned to face where you stood
+function placeGroup(m) {
+  if (m.group) scene.remove(m.group);
+  m.group = buildShape(m.shape, m.size, m.name); m.group.matrixAutoUpdate = false;
+  m.group.matrix.makeTranslation(m.center.x, m.center.y, m.center.z).multiply(new THREE.Matrix4().makeRotationY(m.yaw));
+  scene.add(m.group);
+}
+
+// anchored marks: move by how much the anchor moved since it was made (keeps position + facing stable)
+function followAnchors(frame) {
+  for (const m of marks) {
+    if (!m.anchor || !frame.trackedAnchors || !frame.trackedAnchors.has(m.anchor)) continue;
+    const pose = frame.getPose(m.anchor.anchorSpace, refSpace); if (!pose) continue;
+    const a = pose.transform.position, dx = a.x - m.anchorPos.x, dy = a.y - m.anchorPos.y, dz = a.z - m.anchorPos.z;
+    m.group.matrix.makeTranslation(m.center.x + dx, m.center.y + dy, m.center.z + dz).multiply(new THREE.Matrix4().makeRotationY(m.yaw));
+  }
+}
+
+function scale(k) { const m = marks[marks.length - 1]; if (!m) return; m.size = m.size.map(v => v * k); setBase(m); placeGroup(m); }
+$("bBig").onclick = () => scale(1.15);
+$("bSmall").onclick = () => scale(1 / 1.15);
+$("bUndo").onclick = () => { const m = marks.pop(); if (m) { scene.remove(m.group); try { m.anchor && m.anchor.delete(); } catch {} } };
+$("bExit").onclick = () => session && session.end();
+
+// ---------- talk: "that's a barrel" fixes the last shape; anything else is a question for the brain ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+$("bTalk").onclick = () => {
+  if (!SR) { say("This browser can't listen."); return; }
+  speechSynthesis.cancel();
+  const rec = new SR(); rec.lang = "en-US"; $("bTalk").classList.add("on"); info("Listening…");
+  rec.onresult = e => heard(e.results[0][0].transcript); rec.onend = () => $("bTalk").classList.remove("on");
+  rec.onerror = e => info(e.error === "not-allowed" ? "Allow the microphone." : "Didn't catch that.");
+  rec.start();
+};
+async function heard(t) {
+  info("You: " + t);
+  const x = t.trim().replace(/[.!]+$/, ""), m = marks[marks.length - 1];
+  const IS = "(?:it'?s|that'?s|this is|that is|it is)";
+  let name = null;
+  if (!/\?$/.test(x) && !/^(what|where|how|who|why|when|which|can|could|does|do|is|are|tell|show|find|read)\b/i.test(x)) {
+    let r = x.match(new RegExp(IS + "\\s+not\\s+(?:an?|the)?\\s*[\\w ]+?[,.!]?\\s+" + IS + "\\s+(?:an?|the)?\\s*(.+)$", "i"))
+      || x.match(new RegExp("^(?:no+|nope|wrong)\\b[,.!]?\\s*(?:" + IS + "\\s+)?(?:an?|the)?\\s*(.+)$", "i"))
+      || x.match(new RegExp("^" + IS + "\\s+(?:an?|the)?\\s*(.+)$", "i"));
+    if (r) name = r[1]; else if (x.split(/\s+/).length <= 3) name = x;
+  }
+  if (name && m) {
+    m.name = name; m.shape = shapeFromName(name); m.size = SIZES[m.shape].slice(); setBase(m); placeGroup(m);
+    say("Got it. " + name + "."); info("Got it: " + name); return;
+  }
+  const img = await grab();
+  try { const a = await askBrain(`The person is looking at this through their phone${m && m.name ? ` (they marked a "${m.name}")` : ""} and asks: "${t}". Answer in under 30 words. Only talk about prices or where to buy if they asked.`, img); info(a); say(a); }
+  catch (e) { info("The brain didn't answer (" + e.message + ")."); }
+}
+// final frame loop: reticle + anchors + camera grab + draw
+function frameLoop(t, frame) {
+  if (!frame) return;
+  const hits = hitSource ? frame.getHitTestResults(hitSource) : [];
+  if (hits.length) { const pose = hits[0].getPose(refSpace); reticle.visible = true; reticle.matrix.fromArray(pose.transform.matrix); lastHit = hits[0]; floorY = Math.min(floorY, pose.transform.position.y); $("hint").textContent = marks.length ? "Walk around it. Mark something else, or Talk" : "Aim at a thing and tap Mark"; }
+  else { reticle.visible = false; lastHit = null; }
+  followAnchors(frame);
+  if (wantGrab && glBinding) { const pose = frame.getViewerPose(refSpace), view = pose && pose.views[0]; if (view && view.camera) { const w = wantGrab; wantGrab = null; try { w.resolve(readCamera(view)); } catch { w.resolve(null); } } }
+  renderer.render(scene, camera);
+}
+</script>
+</body>
+</html>

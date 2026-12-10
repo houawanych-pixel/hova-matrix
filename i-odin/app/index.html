@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.10.2)</title>
+<title>I Odin – Point and Know (prototype v0.11)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -39,7 +39,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.10.2. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.11. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -52,6 +52,7 @@
     <button id="bMore">More</button>
     <button id="bBrain">Brain</button>
     <button id="bWear">Wear</button>
+    <button id="bAR" onclick="location.href='ar.html'">AR</button>
     <button id="bFlip">Flip</button>
   </div>
 </div>
