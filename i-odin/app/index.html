@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>I Odin – Point and Know (prototype v0.1)</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
+  #start h1{margin:0;font-weight:500;letter-spacing:.18em;font-size:28px}
+  #start p{margin:0;max-width:340px;color:#aab6c2;line-height:1.5;font-size:15px}
+  .eye{width:110px;height:110px;border-radius:50%;border:3px solid #d4b478;display:flex;align-items:center;justify-content:center}
+  .eye::after{content:"";width:34px;height:34px;border-radius:50%;background:#d4b478;box-shadow:0 0 30px #d4b478}
+  button{font:inherit;border:0;border-radius:14px;padding:14px 22px;font-size:17px;cursor:pointer}
+  .main{background:#d4b478;color:#14110a;font-weight:600;min-width:220px}
+  .ghost{background:rgba(255,255,255,.12);color:#fff}
+  #status{color:#8fa1b3;font-size:13px;min-height:18px}
+  #stage{position:fixed;inset:0;display:none}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  #bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55))}
+  #bar button{padding:10px 14px;font-size:14px;border-radius:12px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  #bar button.on{background:rgba(212,180,120,.55);color:#14110a;border-color:#d4b478}
+  #hint{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:13px;color:#dfe7ef;background:rgba(0,0,0,.35);padding:6px 12px;border-radius:999px;white-space:nowrap}
+  #zone{position:absolute;inset:0;pointer-events:none;border:0 solid transparent;transition:border-color .15s}
+</style>
+</head>
+<body>
+<div id="start">
+  <div class="eye"></div>
+  <h1>I ODIN</h1>
+  <p>Point at something. I Odin outlines it, names it and tells you about it.</p>
+  <button class="main" id="go">Start</button>
+  <button class="ghost" id="goBlind">Start in Blind-Assist mode</button>
+  <div id="status"></div>
+  <p style="font-size:12px;color:#66727e">Prototype v0.1. Runs on your phone; the camera never leaves the device.</p>
+</div>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="zone"></div>
+  <div id="hint">Point your finger at something, or tap it</div>
+  <div id="bar">
+    <button id="bVoice" class="on">Voice</button>
+    <button id="bBlind">Blind-Assist</button>
+    <button id="bMore">More</button>
+    <button id="bFlip">Flip</button>
+  </div>
+</div>
+<script type="module">
+import { FilesetResolver, HandLandmarker, ObjectDetector } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const video = document.createElement("video");
+video.playsInline = true; video.muted = true; video.autoplay = true;
+
+let hands = null, detector = null, stream = null, facing = "environment";
+let voiceOn = true, blind = false;
+let dets = [], selected = null, lastSpoken = "", lastSpokenAt = 0, candidate = null, candidateSince = 0;
+let tapPoint = null, frame = 0, view = { s: 1, ox: 0, oy: 0 }, lastZone = "green", lastZoneAt = 0, lastScene = 0;
+
+// --- start -------------------------------------------------------------
+$("go").onclick = () => start(false);
+$("goBlind").onclick = () => start(true);
+
+async function start(blindMode) {
+  blind = blindMode; $("bBlind").classList.toggle("on", blind);
+  $("status").textContent = "Opening camera…";
+  try {
+    await openCamera();
+    $("status").textContent = "Loading vision (first time takes a few seconds)…";
+    const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    [hands, detector] = await Promise.all([
+      HandLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: "GPU" },
+        runningMode: "VIDEO", numHands: 1 }),
+      ObjectDetector.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite", delegate: "GPU" },
+        runningMode: "VIDEO", scoreThreshold: 0.4, maxResults: 6 })
+    ]);
+    $("start").style.display = "none"; $("stage").style.display = "block";
+    say(blind ? "Blind assist on. I will tell you what is ahead." : "I Odin ready. Point at something.", true);
+    requestAnimationFrame(loop);
+  } catch (e) {
+    $("status").textContent = "Could not start: " + (e && e.message ? e.message : e) + ". Allow camera access and try again.";
+  }
+}
+
+async function openCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  video.srcObject = stream; await video.play();
+}
+
+// --- controls ----------------------------------------------------------
+$("bVoice").onclick = e => { voiceOn = !voiceOn; e.target.classList.toggle("on", voiceOn); if (!voiceOn) speechSynthesis.cancel(); };
+$("bBlind").onclick = e => { blind = !blind; e.target.classList.toggle("on", blind); say(blind ? "Blind assist on." : "Blind assist off.", true); };
+$("bMore").onclick = () => more();
+$("bFlip").onclick = async () => { facing = facing === "environment" ? "user" : "environment"; await openCamera(); };
+cv.addEventListener("pointerdown", e => {
+  const r = cv.getBoundingClientRect();
+  tapPoint = { x: (e.clientX - r.left) * devicePixelRatio, y: (e.clientY - r.top) * devicePixelRatio, t: performance.now() };
+  // tapping the card asks for more
+  if (selected && selected.card && inRect(tapPoint, selected.card)) { tapPoint = null; more(); }
+});
+
+function more() {
+  if (!selected) { say("Point at something first.", true); return; }
+  say("Searching for " + selected.label + ".", true);
+  window.open("https://www.google.com/search?q=" + encodeURIComponent(selected.label), "_blank");
+}
+
+// --- speech ------------------------------------------------------------
+function say(text, force) {
+  if (!voiceOn || !("speechSynthesis" in window)) return;
+  const now = performance.now();
+  if (!force && text === lastSpoken && now - lastSpokenAt < 6000) return;
+  lastSpoken = text; lastSpokenAt = now;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; speechSynthesis.speak(u);
+}
+let actx = null;
+function tone(freq, ms, n = 1) {
+  try {
+    actx = actx || new AudioContext();
+    for (let i = 0; i < n; i++) {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * (ms / 1000) * 1.6;
+      o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
+    }
+  } catch (_) {}
+  if (navigator.vibrate) navigator.vibrate(n > 1 ? [80, 60, 80] : 60);
+}
+
+// --- geometry ----------------------------------------------------------
+function resize() {
+  const w = innerWidth * devicePixelRatio, h = innerHeight * devicePixelRatio;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const s = Math.max(w / vw, h / vh);           // "cover" the screen
+  view = { s, ox: (w - vw * s) / 2, oy: (h - vh * s) / 2 };
+}
+const toScreen = (x, y) => ({ x: view.ox + x * view.s, y: view.oy + y * view.s });
+const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+function boxOf(d) { const b = d.boundingBox, a = toScreen(b.originX, b.originY); return { x: a.x, y: a.y, w: b.width * view.s, h: b.height * view.s }; }
+const nice = s => s.replace(/_/g, " ");
+
+// --- main loop ---------------------------------------------------------
+function loop() {
+  resize();
+  const now = performance.now(), W = cv.width, H = cv.height;
+  ctx.drawImage(video, view.ox, view.oy, (video.videoWidth || 1280) * view.s, (video.videoHeight || 720) * view.s);
+
+  frame++;
+  if (frame % 3 === 0 && video.readyState >= 2) {
+    const r = detector.detectForVideo(video, now);
+    dets = r.detections.filter(d => d.categories[0]);
+  }
+  let tip = null, ray = null;
+  if (video.readyState >= 2) {
+    const h = hands.detectForVideo(video, now);
+    if (h.landmarks && h.landmarks.length) {
+      const L = h.landmarks[0], vw = video.videoWidth, vh = video.videoHeight;
+      const P = i => toScreen(L[i].x * vw, L[i].y * vh);
+      const wrist = P(0), base = P(5), mid = P(6), t8 = P(8);
+      const extended = Math.hypot(t8.x - wrist.x, t8.y - wrist.y) > Math.hypot(mid.x - wrist.x, mid.y - wrist.y) * 1.15;
+      if (extended) {
+        tip = t8; const dx = t8.x - base.x, dy = t8.y - base.y, len = Math.hypot(dx, dy) || 1;
+        ray = { x: dx / len, y: dy / len };
+      }
+    }
+  }
+
+  // which object is being pointed at (or tapped)?
+  let pick = null;
+  const boxes = dets.map(d => ({ d, b: boxOf(d), label: nice(d.categories[0].categoryName), score: d.categories[0].score }));
+  if (tip && ray) {
+    let best = 1e9;
+    for (const o of boxes) {
+      if (o.label === "person" && inRect(tip, o.b)) continue;       // ignore the arm that is pointing
+      for (let t = 0; t < Math.max(W, H); t += 12) {
+        const p = { x: tip.x + ray.x * t, y: tip.y + ray.y * t };
+        if (inRect(p, o.b)) { if (t < best) { best = t; pick = o; } break; }
+      }
+    }
+  } else if (tapPoint && now - tapPoint.t < 4000) {
+    pick = boxes.find(o => inRect(tapPoint, o.b)) || null;
+  }
+  // hold the pick steady for a moment before it counts (no flicker)
+  if (pick && (!candidate || candidate.label !== pick.label)) { candidate = pick; candidateSince = now; }
+  if (!pick) candidate = null;
+  if (candidate && pick && now - candidateSince > 350) selected = Object.assign(pick, { at: now });
+  if (selected && now - selected.at > 1500) selected = null;
+
+  // draw the pointing ray
+  if (tip && ray) {
+    ctx.save(); ctx.setLineDash([10 * devicePixelRatio, 10 * devicePixelRatio]); ctx.lineWidth = 3 * devicePixelRatio;
+    ctx.strokeStyle = "rgba(212,180,120,.85)"; ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+    ctx.lineTo(tip.x + ray.x * 2000, tip.y + ray.y * 2000); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = "#d4b478"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 7 * devicePixelRatio, 0, 7); ctx.fill();
+  }
+
+  // outline + card for the selected object
+  if (selected) {
+    const b = selected.b, dpr = devicePixelRatio;
+    ctx.save(); ctx.lineWidth = 4 * dpr; ctx.strokeStyle = "rgba(120,220,255,.95)"; ctx.shadowColor = "#78dcff"; ctx.shadowBlur = 18 * dpr;
+    roundRect(b.x, b.y, b.w, b.h, 14 * dpr); ctx.stroke(); ctx.restore();
+    // card sits beside the object, on the object's own side, never across the middle
+    const cw = 190 * dpr, ch = 58 * dpr, onRight = b.x + b.w / 2 > W / 2;
+    let cx = onRight ? b.x + b.w + 10 * dpr : b.x - cw - 10 * dpr;
+    cx = Math.max(8 * dpr, Math.min(W - cw - 8 * dpr, cx));
+    const cy = Math.max(60 * dpr, Math.min(H - ch - 90 * dpr, b.y));
+    selected.card = { x: cx, y: cy, w: cw, h: ch };
+    ctx.fillStyle = "rgba(0,0,0,.5)"; roundRect(cx, cy, cw, ch, 12 * dpr); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = `${17 * dpr}px system-ui`; ctx.fillText(selected.label, cx + 14 * dpr, cy + 25 * dpr);
+    ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.font = `${12 * dpr}px system-ui`; ctx.fillText(Math.round(selected.score * 100) + "% sure · tap for more", cx + 14 * dpr, cy + 45 * dpr);
+    if (!blind) say(selected.label);
+  }
+
+  // blind-assist: safety zones + describe what is ahead
+  if (blind) {
+    let zone = "green", near = null;
+    for (const o of boxes) {
+      const cxn = (o.b.x + o.b.w / 2) / W, area = (o.b.w * o.b.h) / (W * H);
+      if (cxn > 0.25 && cxn < 0.75 && o.b.y + o.b.h > H * 0.35) {   // in the path ahead
+        const z = area > 0.30 ? "red" : area > 0.12 ? "yellow" : "green";
+        if (z === "red" || (z === "yellow" && zone !== "red")) { zone = z; near = o; }
+      }
+    }
+    const col = { green: "rgba(60,200,120,.0)", yellow: "rgba(255,200,40,.6)", red: "rgba(255,60,60,.75)" }[zone];
+    $("zone").style.borderWidth = zone === "green" ? "0" : (zone === "red" ? 18 : 10) + "px";
+    $("zone").style.borderColor = col;
+    if (zone !== lastZone || (zone !== "green" && now - lastZoneAt > 3000)) {
+      if (zone === "red") { tone(880, 120, 2); say("Stop. " + (near ? near.label : "obstacle") + " ahead.", true); }
+      else if (zone === "yellow") { tone(600, 120); say("Caution. " + (near ? near.label : "something") + " close.", true); }
+      else if (lastZone !== "green") tone(420, 90);
+      lastZone = zone; lastZoneAt = now;
+    }
+    if (selected) say(selected.label + (selected.b.x + selected.b.w / 2 > W / 2 ? ", to your right." : ", to your left."));
+    else if (zone === "green" && now - lastScene > 8000 && boxes.length) {
+      lastScene = now;
+      const names = [...new Set(boxes.map(o => o.label))].slice(0, 3);
+      say("Ahead: " + names.join(", ") + ".");
+    }
+  } else { $("zone").style.borderWidth = "0"; }
+
+  requestAnimationFrame(loop);
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+</script>
+</body>
+</html>
