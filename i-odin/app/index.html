@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.1)</title>
+<title>I Odin – Point and Know (prototype v0.2)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -30,10 +30,10 @@
   <div class="eye"></div>
   <h1>I ODIN</h1>
   <p>Point at something. I Odin outlines it, names it and tells you about it.</p>
-  <button class="main" id="go">Start</button>
-  <button class="ghost" id="goBlind">Start in Blind-Assist mode</button>
+  <button class="main" id="go" onclick="iodinTap(false)">Start</button>
+  <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.1. Runs on your phone; the camera never leaves the device.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.2. Runs on your phone; the camera never leaves the device.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -46,8 +46,15 @@
     <button id="bFlip">Flip</button>
   </div>
 </div>
+<script>
+window.onerror=function(m){var s=document.getElementById("status");if(s)s.textContent="Error: "+m;};
+window.addEventListener("unhandledrejection",function(e){var s=document.getElementById("status");if(s)s.textContent="Error: "+(e.reason&&e.reason.message||e.reason);});
+function iodinTap(b){var s=document.getElementById("status");
+ if(!window.iodinStart){s.textContent="Still loading the vision code... if this stays, open the link in Chrome (not inside another app).";return;}
+ window.iodinStart(b);}
+</script>
 <script type="module">
-import { FilesetResolver, HandLandmarker, ObjectDetector } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+let FilesetResolver, HandLandmarker, ObjectDetector;
 
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
@@ -60,14 +67,17 @@ let dets = [], selected = null, lastSpoken = "", lastSpokenAt = 0, candidate = n
 let tapPoint = null, frame = 0, view = { s: 1, ox: 0, oy: 0 }, lastZone = "green", lastZoneAt = 0, lastScene = 0;
 
 // --- start -------------------------------------------------------------
-$("go").onclick = () => start(false);
-$("goBlind").onclick = () => start(true);
+window.iodinStart = start;
+$("status").textContent = "Ready. Tap Start.";
 
 async function start(blindMode) {
   blind = blindMode; $("bBlind").classList.toggle("on", blind);
-  $("status").textContent = "Opening camera…";
+  $("status").textContent = "Opening camera… (tap Allow if your phone asks)";
   try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("this browser can't use the camera here. Open the link in Chrome");
     await openCamera();
+    $("status").textContent = "Camera on. Loading vision…";
+    ({ FilesetResolver, HandLandmarker, ObjectDetector } = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"));
     $("status").textContent = "Loading vision (first time takes a few seconds)…";
     const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
     [hands, detector] = await Promise.all([
