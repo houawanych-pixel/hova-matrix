@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.6.1)</title>
+<title>I Odin – Point and Know (prototype v0.7)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -33,7 +33,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.6.1. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.7. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -42,6 +42,7 @@
   <div id="bar">
     <button id="bVoice" class="on">Voice</button>
     <button id="bBlind">Blind-Assist</button>
+    <button id="bTalk">Talk</button>
     <button id="bMore">More</button>
     <button id="bBrain">Brain</button>
     <button id="bFlip">Flip</button>
@@ -151,27 +152,78 @@ function showInfo(text) {
   const el = $("info"); el.textContent = text; el.style.display = "block";
   clearTimeout(showInfo.t); showInfo.t = setTimeout(() => el.style.display = "none", 15000);
 }
-async function more() {
-  if (!selected) { say("Point at something first.", true); return; }
+// --- corrections: "no, that's a file cabinet" sticks to that object while it stays in view ------
+let fixes = [];
+function iou(a, b) { const x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), i = x * y; return i / (a.w * a.h + b.w * b.h - i || 1); }
+function fixedLabel(raw, b) {
+  const now = performance.now(); fixes = fixes.filter(f => now - f.at < 30000);
+  let best = null, bi = 0.25;
+  for (const f of fixes) { const v = iou(f.b, b); if (f.raw === raw && v > bi) { best = f; bi = v; } }
+  if (!best) return raw;
+  best.b = b; best.at = now; return best.label;
+}
+function fixSelected(name) {
+  if (!selected || !name) return;
+  const raw = selected.raw || selected.label;
+  fixes = fixes.filter(f => !(f.raw === raw && iou(f.b, selected.b) > 0.25));
+  fixes.push({ raw, b: selected.b, label: name, at: performance.now() });
+  selected.label = name;
+}
+const nameOf = t => String(t).split(/[.!\n]/)[0].replace(/^(it'?s|this is|that'?s)\s+(an?|the)\s+/i, "").trim().slice(0, 40);
+
+async function more(question) {
+  const target = selected;
+  if (!target && !question) { say("Point at something first.", true); return; }
   if (brainBusy) return;
-  const guess = selected.label, img = cropOf(selected.b);
+  const guess = target ? target.label : "", img = target ? cropOf(target.b) : cropOf({ x: 0, y: 0, w: W, h: H });
+  const ask = question
+    ? `The person is pointing their phone camera at this${guess ? ` (a quick detector guessed "${guess}")` : ""} and asks: "${question}". Answer in under 30 words, plain and direct. Only talk about prices or where to buy if they asked.`
+    : `A quick detector thinks this is a "${guess}". Say exactly what the main object is (brand and model if you can read or recognise it), then one short useful fact about it. Reply as: Name. Fact. Under 25 words. No prices, no shopping, no opening phrase.`;
   brainBusy = true; showInfo("Looking closer…");
   try {
     const model = await pickVisionModel();
     const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      model, temperature: 0.2, max_tokens: 120, messages: [{ role: "user", content: [
-        { type: "text", text: `A quick detector thinks this is a "${guess}". Say exactly what the main object is (brand and model if you can read or recognise it), then one short useful fact about it. Reply as: Name. Fact. Under 25 words. No prices, no shopping, no opening phrase.` },
-        { type: "image_url", image_url: { url: img } }] }] }) });
+      model, temperature: 0.2, max_tokens: 160, messages: [{ role: "user", content: [{ type: "text", text: ask }, { type: "image_url", image_url: { url: img } }] }] }) });
     if (!r.ok) throw Error("brain " + r.status);
     const t = String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
     if (!t) throw Error("empty");
+    if (!question && target) { selected = target; fixSelected(nameOf(t)); }   // the brain's name replaces the quick guess
     showInfo(t); say(t, true);
   } catch (e) {
-    showInfo("The brain didn't answer (" + e.message + "). Opening a search instead.");
-    window.open("https://www.google.com/search?q=" + encodeURIComponent("what is " + guess), "_blank");
+    showInfo("The brain didn't answer (" + e.message + ").");
+    say("The brain didn't answer.", true);
   } finally { brainBusy = false; }
 }
+
+// --- talk back: tap Talk, then say "no, that's a file cabinet" or ask anything about it -----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let held = null;      // the object you were pointing at when you tapped Talk
+function talk() {
+  if (!SR) { say("This browser can't listen. Try Chrome.", true); return; }
+  held = selected ? Object.assign({}, selected) : null;
+  speechSynthesis.cancel();
+  const rec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 1;
+  $("bTalk").classList.add("on"); showInfo("Listening…");
+  rec.onresult = e => heard(e.results[0][0].transcript);
+  rec.onerror = e => { showInfo(e.error === "not-allowed" ? "Allow the microphone to talk to I Odin." : "Didn't catch that."); };
+  rec.onend = () => $("bTalk").classList.remove("on");
+  rec.start();
+}
+function heard(text) {
+  const t = text.trim(); showInfo("You: " + t);
+  if (held && !selected) selected = held;
+  const m = t.match(/^(?:no|nope|wrong|not (?:a|an|the) \w+)[,.!]?\s*(?:it'?s|that'?s|this is|it is|that is)?\s*(?:an?|the)?\s*(.*)$/i);
+  if (m) {
+    const name = m[1].replace(/[.!?]+$/, "").trim();
+    if (!selected) { say("Point at it first, then tell me.", true); return; }
+    if (name && !/^(not|wrong)/i.test(name)) { fixSelected(name); say("Got it. " + name + ".", true); showInfo("Got it: " + name); }
+    else { say("Okay, let me look closer.", true); more(); }
+    return;
+  }
+  more(t);
+}
 $("bBrain").onclick = changeBrain;
+$("bTalk").onclick = talk;
 $("info") && ($("info").onclick = () => $("info").style.display = "none");
 
 // --- speech ------------------------------------------------------------
@@ -241,7 +293,7 @@ function loop() {
 
   // which object is being pointed at (or tapped)?
   let pick = null;
-  const boxes = dets.map(d => ({ d, b: boxOf(d), label: nice(d.categories[0].categoryName), score: d.categories[0].score }));
+  const boxes = dets.map(d => { const raw = nice(d.categories[0].categoryName), b = boxOf(d); return { d, b, raw, label: fixedLabel(raw, b), score: d.categories[0].score }; });
   if (tip && ray) {
     // a pointing CONE (triangle) from the fingertip: anything inside it counts, the best-aimed and nearest wins
     const HALF = 9 * Math.PI / 180; let best = 1e9;
