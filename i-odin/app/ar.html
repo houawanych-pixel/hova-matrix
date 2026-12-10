@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.15.1)</title>
+<title>I Odin – AR (prototype v0.16)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -47,6 +47,9 @@
     <div style="margin:8px 0 4px;color:#cfd8e0">Voice: <span id="cvoice"></span></div>
     <label style="display:inline-block;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.15);cursor:pointer;margin-bottom:6px">Add a walking clip (green screen, walking toward camera)<input id="cwfile" type="file" accept="video/*" style="display:none"></label><br>
     <label style="display:inline-block;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.15);cursor:pointer">Use a voice sample (5–10 s of clear speech)<input id="cvfile" type="file" accept="audio/*,video/*" style="display:none"></label>
+    <div style="margin:10px 0 4px;color:#cfd8e0">Actions (tap to play, or just say it):</div>
+    <div id="cacts"></div>
+    <label style="display:inline-block;margin-top:6px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.15);cursor:pointer">+ Add an action clip (green screen, e.g. a dance)<input id="cafile" type="file" accept="video/*" style="display:none"></label>
     <div style="margin-top:10px"><button id="csave" style="padding:10px 16px;font-size:14px;border-radius:10px;background:#d4b478;color:#14110a">Save</button>
     <button id="cclose" style="padding:10px 16px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.15);color:#fff">Close</button></div>
   </div>
@@ -296,6 +299,9 @@ const CAST = [{"name": "Nova", "video": "nova-idle-1.mp4", "persona": "Warm, cal
 // walking clips (walking toward the camera) from My Echo Vision
 const WALK = {"Nova": "nova-walk-full.mp4", "Rina": "rina-walk-full.mp4", "Judy Lee": "judy-walk-full.mp4", "Aurora": "aurora-walk.mp4", "Hova": "hl-hova-walk.mp4", "Kara Venn": "ds-kara-walk.mp4", "Sera Vale": "ds-sera-walk.mp4", "Mina Sato": "hl-mina-walk.mp4"};
 for (const c of CAST) if (WALK[c.name]) c.walk = WALK[c.name];
+// action clips (dances, moods, waves) from My Echo Vision; play once, then back to idle
+const ACTS = {"Nova": {"Stretch": "nova-idle-2.mp4", "Happy": "nova-happy.mp4", "Sad": "nova-sad.mp4", "Angry": "nova-angry-1.mp4", "Surprised": "nova-surprised.mp4"}, "Rina": {"Happy": "rina-happy.mp4", "Laugh": "rina-laugh.mp4", "Excited": "rina-excited.mp4", "Sad": "rina-sad.mp4", "Angry": "rina-angry.mp4", "Surprised": "rina-surprised.mp4", "Shy": "rina-shy.mp4"}, "Judy Lee": {"Say hello": "judy-hello.mp4", "Giggle": "judy-happy.mp4", "Look around": "judy-look.mp4", "No means never": "judy-no.mp4", "Bow": "judy-yes.mp4", "Happy": "judy-happy.mp4", "Sad": "judy-sad.mp4", "Surprised": "judy-surprised.mp4", "Angry": "judy-angry.mp4", "No": "judy-shake.mp4", "Yes": "judy-yes.mp4"}, "Aurora": {"Wave": "aurora-wave.mp4"}, "Hova": {"Happy": "hl-hova-happy.mp4", "Sad": "hl-hova-sad.mp4", "Angry": "hl-hova-angry.mp4", "Surprised": "hl-hova-surprised.mp4", "Scared": "hl-hova-scared.mp4", "Laugh": "hl-hova-laugh.mp4", "Thinking": "hl-hova-thinking.mp4", "Briefing": "hl-hova-briefing.mp4"}, "Kara Venn": {"Sad": "ds-kara-sad.mp4", "Angry": "ds-kara-angry.mp4", "Surprised": "ds-kara-surprised.mp4", "Scared": "ds-kara-scared.mp4", "Laugh": "ds-kara-laugh.mp4", "Orders": "ds-kara-orders.mp4", "Wave": "ds-kara-wave.mp4", "Betrayed": "ds-kara-betrayed.mp4", "Dance": "ds-kara-dance.mp4"}, "Sera Vale": {"Happy": "ds-sera-happy.mp4", "Smile": "ds-sera-smile.mp4", "Sad": "ds-sera-sad.mp4", "Angry": "ds-sera-angry.mp4", "Surprised": "ds-sera-surprised.mp4", "Scared": "ds-sera-scared.mp4", "Laugh": "ds-sera-laugh.mp4", "Guilty": "ds-sera-guilty.mp4"}, "Mina Sato": {"Happy": "hl-mina-happy.mp4", "Sad": "hl-mina-sad.mp4", "Angry": "hl-mina-angry.mp4", "Surprised": "hl-mina-surprised.mp4", "Scared": "hl-mina-scared.mp4", "Laugh": "hl-mina-laugh.mp4", "Thinking": "hl-mina-thinking.mp4", "Support call": "hl-mina-support.mp4", "Greeting": "hl-mina-greeting.mp4"}, "Kasumi": {}};
+for (const c of CAST) c.actions = Object.fromEntries(Object.entries(ACTS[c.name] || ACTS[c.name.replace(/ \(.*\)$/, "")] || {}).map(([l, f]) => [l, EV + f]));
 $("bPlace").onclick = () => {
   const el = $("pick"); if (el.style.display === "block") { el.style.display = "none"; return; }
   el.innerHTML = '<div style="font-size:13px;color:#cfd8e0;margin:0 4px 8px">Aim the ring at the floor, then pick who to place:</div>';
@@ -345,7 +351,7 @@ async function placeChar(c) {
       const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
       const H = 1.65, W = H * (v.videoWidth || 2) / (v.videoHeight || 3);
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2, 0), new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, fade: { value: 1 } }, vertexShader: KEY_VS, fragmentShader: KEY_FS, transparent: true, side: THREE.DoubleSide }));
-      m.group.add(plane); m.video = v; m.billboard = true; m.plane = plane; m.H = H; m.idleSrc = v.src; m.walkSrc = c.walk ? EV + c.walk : (c.walkUrl || null);
+      m.group.add(plane); m.video = v; m.billboard = true; m.plane = plane; m.H = H; m.idleSrc = v.src; m.walkSrc = c.walk ? EV + c.walk : (c.walkUrl || null); m.actions = Object.assign({}, c.actions || {});
     } else {
       info("Loading " + c.name + "…");
       const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
@@ -389,10 +395,15 @@ $("bChar").onclick = () => {
   const c = lastChar(); if (!c) { say("Place a character first."); return; }
   $("cname").textContent = c.name; $("cpersona").value = c.persona;
   $("cvoice").textContent = c.voiceBlob ? "your sample" : c.voice ? "cloned from My Echo Vision" : "phone voice";
-  $("cpanel").style.display = "block";
+  renderActions(c); $("cpanel").style.display = "block";
 };
 $("cvfile").onchange = e => { const c = lastChar(), f = e.target.files[0]; if (c && f) { c.voiceBlob = f; c.voice = "own:" + f.name; $("cvoice").textContent = "your sample"; } };
 $("cwfile").onchange = e => { const c = lastChar(), f = e.target.files[0]; if (c && f) { c.walkSrc = URL.createObjectURL(f); say("Walking clip added."); } };
+$("cafile").onchange = e => {
+  const c = lastChar(), f = e.target.files[0]; if (!c || !f) return;
+  const label = (prompt("Name this action (what you'll say to trigger it):", f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")) || "").trim();
+  if (!label) return; c.actions = c.actions || {}; c.actions[label] = URL.createObjectURL(f); renderActions(c); say(label + " added.");
+};
 $("cclose").onclick = () => $("cpanel").style.display = "none";
 $("csave").onclick = () => {
   const c = lastChar(); if (!c) return; c.persona = $("cpersona").value.trim() || c.persona; c.history = [];
@@ -439,9 +450,10 @@ async function talkToChar(c, t) {
 
 
 // ---------- walking: "come here" walks them to you; "go over there" walks them to where the ring points ----------
-function setClip(m, src) {
-  if (!m.video || !src || m.video.dataset.src === src) return;
-  const v = m.video; v.dataset.src = src; v.src = src; v.play().catch(() => {});
+function setClip(m, src, once) {
+  if (!m.video || !src || (m.video.dataset.src === src && !once)) return;
+  const v = m.video; v.dataset.src = src; v.loop = !once; v.src = src; v.play().catch(() => {});
+  v.onended = once ? () => { v.onended = null; setClip(m, m.idleSrc); } : null;
   v.addEventListener("loadedmetadata", () => { const W = m.H * (v.videoWidth || 2) / (v.videoHeight || 3); m.plane.geometry.dispose(); m.plane.geometry = new THREE.PlaneGeometry(W, m.H).translate(0, m.H / 2, 0); }, { once: true });
 }
 function walkTo(m, x, z) {
@@ -482,6 +494,29 @@ function stepWalkers(dt) {
   }
 }
 
+
+// ---------- actions: "dance", "wave", "laugh"… plays that clip once (green screen keyed out), then back to idle ----------
+function doAction(m, label) {
+  const src = m && m.actions && m.actions[label]; if (!src || !m.video) return false;
+  m.walkTarget = null; setClip(m, src, true); return true;
+}
+function actionFromWords(m, t) {
+  if (!m || !m.actions) return null;
+  const words = t.toLowerCase().trim();
+  const asks = /^(please\s+)?(do|show|give|go)\b|\b(can|could|will|would) you\b|\blet'?s\b|\bplease\b/.test(words) || words.split(/\s+/).length <= 3;
+  if (!asks) return null;
+  for (const l of Object.keys(m.actions)) {
+    const k = l.toLowerCase(), stem = k.replace(/(e|ing)$/, "");
+    if (new RegExp("\\b(" + k + "|" + stem + "(e|es|ing|s)?)\\b").test(words)) return l;
+  }
+  return null;
+}
+function renderActions(c) {
+  const box = $("cacts"); box.innerHTML = "";
+  for (const l of Object.keys(c.actions || {})) { const b = document.createElement("button"); b.textContent = l; b.style.cssText = "margin:3px;padding:7px 10px;font-size:13px;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25)"; b.onclick = () => { doAction(c, l); $("cpanel").style.display = "none"; }; box.appendChild(b); }
+  if (!box.children.length) box.textContent = "No actions yet.";
+}
+
 // ---------- talk: "that's a barrel" fixes the last shape; anything else is a question for the brain ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 $("bTalk").onclick = () => {
@@ -495,6 +530,7 @@ $("bTalk").onclick = () => {
 async function heard(t) {
   info("You: " + t);
   if (/\b(come (here|over|to me|closer)|over here|walk (to|over to) me)\b/i.test(t)) { comeHere(); return; }
+  { const c = lastChar(), a = actionFromWords(c, t); if (a && doAction(c, a)) { info(c.name + ": " + a); return; } }
   if (/\b(go (over )?there|walk (over )?there|stand (over )?there|move there)\b/i.test(t)) { goThere(); return; }
   { const top = marks[marks.length - 1]; if (!eyeOpen || (top && top.kind === "char")) { const c = lastChar(); if (c) return talkToChar(c, t); } }
   const x = t.trim().replace(/[.!]+$/, ""), m = marks[marks.length - 1];
