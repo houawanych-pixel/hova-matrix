@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.6)</title>
+<title>I Odin – Point and Know (prototype v0.6.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -33,7 +33,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.6. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.6.1. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -43,6 +43,7 @@
     <button id="bVoice" class="on">Voice</button>
     <button id="bBlind">Blind-Assist</button>
     <button id="bMore">More</button>
+    <button id="bBrain">Brain</button>
     <button id="bFlip">Flip</button>
   </div>
 </div>
@@ -119,8 +120,18 @@ cv.addEventListener("pointerdown", e => {
 
 // --- brain: the My Echo Vision brain looks at what you picked and names it exactly ------------
 // It goes through the Echo Vision worker, so no key is ever in this page.
-const BRAIN = "https://echo-brain.houawan-ych.workers.dev";
+const DEFAULT_BRAIN = "https://echo-brain.houawan-ych.workers.dev";   // free My Echo Vision brain
+let BRAIN = DEFAULT_BRAIN;
+try { BRAIN = localStorage.getItem("iodin-brain") || DEFAULT_BRAIN; } catch {}
 let brainModel = null, brainBusy = false;
+function changeBrain() {
+  const a = prompt("Brain address. Leave empty for the free My Echo Vision brain.\nOr paste your own server's address (OpenAI-style, e.g. a Cloudflare worker or your computer). No keys here.", BRAIN === DEFAULT_BRAIN ? "" : BRAIN);
+  if (a === null) return;
+  const v = a.trim().replace(/\/+$/, "");
+  BRAIN = v || DEFAULT_BRAIN; brainModel = null;
+  try { v ? localStorage.setItem("iodin-brain", v) : localStorage.removeItem("iodin-brain"); } catch {}
+  say(v ? "Brain changed." : "Using the My Echo Vision brain.", true);
+}
 async function pickVisionModel() {
   if (brainModel) return brainModel;
   const r = await fetch(BRAIN + "/models"); if (!r.ok) throw Error("brain " + r.status);
@@ -160,6 +171,7 @@ async function more() {
     window.open("https://www.google.com/search?q=" + encodeURIComponent("what is " + guess), "_blank");
   } finally { brainBusy = false; }
 }
+$("bBrain").onclick = changeBrain;
 $("info") && ($("info").onclick = () => $("info").style.display = "none");
 
 // --- speech ------------------------------------------------------------
