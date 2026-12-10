@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.16)</title>
+<title>I Odin – AR (prototype v0.16.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -527,12 +527,21 @@ $("bTalk").onclick = () => {
   rec.onerror = e => info(e.error === "not-allowed" ? "Allow the microphone." : "Didn't catch that.");
   rec.start();
 };
+// say a name ("Nova, come here", "Kara, dance") to talk to that one; otherwise the last one placed answers
+function charFromWords(t) {
+  const w = " " + t.toLowerCase().replace(/[^a-z0-9 ]/g, " ") + " ";
+  for (let i = marks.length - 1; i >= 0; i--) { const m = marks[i]; if (m.kind !== "char") continue;
+    const first = m.name.toLowerCase().replace(/\s*\(.*\)$/, "").split(/\s+/)[0]; if (first && w.includes(" " + first + " ")) return m; }
+  return null;
+}
 async function heard(t) {
   info("You: " + t);
-  if (/\b(come (here|over|to me|closer)|over here|walk (to|over to) me)\b/i.test(t)) { comeHere(); return; }
-  { const c = lastChar(), a = actionFromWords(c, t); if (a && doAction(c, a)) { info(c.name + ": " + a); return; } }
-  if (/\b(go (over )?there|walk (over )?there|stand (over )?there|move there)\b/i.test(t)) { goThere(); return; }
-  { const top = marks[marks.length - 1]; if (!eyeOpen || (top && top.kind === "char")) { const c = lastChar(); if (c) return talkToChar(c, t); } }
+  const named = charFromWords(t), who = named || lastChar();
+  const rest = named ? t.replace(new RegExp(named.name.split(/\s+/)[0] + "[,!.]?", "i"), "").trim() : t;
+  if (/\b(come (here|over|to me|closer)|over here|walk (to|over to) me)\b/i.test(rest)) { comeHere(who); return; }
+  { const a = actionFromWords(who, rest); if (a && doAction(who, a)) { info(who.name + ": " + a); return; } }
+  if (/\b(go (over )?there|walk (over )?there|stand (over )?there|move there)\b/i.test(rest)) { goThere(who); return; }
+  { const top = marks[marks.length - 1]; if (named || !eyeOpen || (top && top.kind === "char")) { if (who) return talkToChar(who, t); } }
   const x = t.trim().replace(/[.!]+$/, ""), m = marks[marks.length - 1];
   const IS = "(?:it'?s|that'?s|this is|that is|it is)";
   let name = null;
