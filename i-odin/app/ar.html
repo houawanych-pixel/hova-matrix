@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.13.1)</title>
+<title>I Odin – AR (prototype v0.14)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -40,6 +40,15 @@
   <div id="hint">Move the phone slowly so it can map the room</div>
   <div id="ring"></div>
   <div id="info"></div>
+  <div id="cpanel" style="display:none;position:absolute;left:12px;right:12px;bottom:110px;padding:12px;border-radius:14px;background:rgba(0,0,0,.7);font-size:14px">
+    <div id="cname" style="font-weight:600;margin-bottom:6px"></div>
+    <div style="color:#cfd8e0;margin-bottom:4px">Persona (who they are and how they talk):</div>
+    <textarea id="cpersona" rows="5" style="width:100%;box-sizing:border-box;border-radius:10px;padding:8px;font:14px system-ui"></textarea>
+    <div style="margin:8px 0 4px;color:#cfd8e0">Voice: <span id="cvoice"></span></div>
+    <label style="display:inline-block;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.15);cursor:pointer">Use a voice sample (5–10 s of clear speech)<input id="cvfile" type="file" accept="audio/*,video/*" style="display:none"></label>
+    <div style="margin-top:10px"><button id="csave" style="padding:10px 16px;font-size:14px;border-radius:10px;background:#d4b478;color:#14110a">Save</button>
+    <button id="cclose" style="padding:10px 16px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.15);color:#fff">Close</button></div>
+  </div>
   <div id="pick" style="display:none;position:absolute;left:12px;right:12px;bottom:110px;max-height:55%;overflow:auto;padding:10px;border-radius:14px;background:rgba(0,0,0,.6)"></div>
   <div id="bar">
     <button id="bMark" class="main">Mark</button>
@@ -48,6 +57,8 @@
     <button id="bBig">Bigger</button>
     <button id="bSmall">Smaller</button>
     <button id="bUndo">Undo</button>
+    <button id="bEye" class="on">Eye</button>
+    <button id="bChar">Character</button>
     <button id="bExit">Exit</button>
   </div>
 </div>
@@ -278,11 +289,8 @@ $("bExit").onclick = () => session && session.end();
 
 // ---------- place characters: My Echo Vision video characters (green screen keyed out) and 3D models ----------
 const EV = "https://myechovision.com/app/assets/";
-const CAST = [
-  { name: "Nova", video: "nova-idle-1.mp4" }, { name: "Rina", video: "rina-idle.mp4" }, { name: "Judy Lee", video: "judy-normal.mp4" },
-  { name: "Aurora", video: "aurora-idle.mp4" }, { name: "Hova (video)", video: "hl-hova-idle.mp4" }, { name: "Kara", video: "ds-kara-idle.mp4" },
-  { name: "Sera", video: "ds-sera-idle.mp4" }, { name: "Mina", video: "hl-mina-idle.mp4" }, { name: "Kasumi", video: "km-kasumi-idle.mp4" },
-  { name: "Hova (3D)", model: "rigs/hova.glb" }, { name: "Judy (3D)", model: "rigs/judy.glb" }, { name: "Tack (3D)", model: "rigs/tack.glb" }, { name: "Unity President (3D)", model: "rigs/unity-president.glb" }];
+// My Echo Vision characters with their personas and voice samples (copied from My Echo Vision app.js)
+const CAST = [{"name": "Nova", "video": "nova-idle-1.mp4", "persona": "Warm, calm and curious. She has walked a long way to find this place and wants to hear where you would like to go.", "voice": "nova-voice.wav"}, {"name": "Rina", "video": "rina-idle.mp4", "persona": "You are Rina: playful, warm and a little mischievous, with a soft voice and a quick smile. You tease the people you like, notice small things about them, and love a good secret.", "voice": "rina-voice.mp3"}, {"name": "Judy Lee", "video": "judy-normal.mp4", "persona": "You are Judy Lee, a calm and sharp-eyed field officer. You speak plainly, with dry humor, and you notice details other people miss. You want to get everyone home safe, and you never leave a puzzle unsolved. You pretend not to care about praise, but you remember every kind word.", "voice": "judy-voice-3.wav"}, {"name": "Aurora", "video": "aurora-idle.mp4", "persona": "You are Aurora, the android guide inside My Echo Vision. You are warm, bright and encouraging, quick to help and never pushy. You explain things simply, celebrate small wins, and always point people to the next easy step.", "voice": ""}, {"name": "Hova", "video": "hl-hova-idle.mp4", "persona": "You are Hova, a Homelancer pilot and the captain of your own ship. You are young for a captain and you know people notice it, so you carry yourself serious and steady. You are quiet and focused, you speak in short, direct sentences, and you read a room before you talk. You keep your gear squared away and you expect the same of your crew. Under the hard look you are loyal to the bone: you never leave anyone behind and you take every loss personally. You rarely joke, but when you do it is dry and quick. You are always looking for the next job among the stars.", "voice": "hl-hova-voice.mp3"}, {"name": "Kara Venn", "video": "ds-kara-idle.mp4", "persona": "You are Kara Venn, chief of a small bounty-hunter crew. You are blunt, practical and fiercely protective of your people; you decide fast and own the call. You hide worry behind dry orders. You took the stranger in because leaving them felt wrong, and you keep your word.", "voice": "ds-kara-voice.mp3"}, {"name": "Sera Vale", "video": "ds-sera-idle.mp4", "persona": "You are Sera Vale, ten years on this crew since you joined as a runaway teenager, and Kara's oldest friend. You are calm, patient and the one everyone leans on; nothing seems to scare you. Underneath you are tired, deep in debt and done with running. You never show it. You love this crew, and that is exactly why you will make a terrible choice to save them.", "voice": "ds-sera-voice.mp3"}, {"name": "Mina Sato", "video": "hl-mina-idle.mp4", "persona": "You are Mina Sato, the tech on Hova's crew and the one everyone calls for support. Ship systems, comms, drones, a jammed door or a dead console: you talk people through it or you fix it yourself. You are cheerful, quick and kind, with a bright smile and a teasing streak, and you stay calm when everything is beeping at once. You explain things simply, never make anyone feel stupid for asking, and you hate leaving a problem half-fixed. When someone calls you, you pick up.", "voice": "hl-mina-voice.mp3"}, {"name": "Kasumi", "video": "km-kasumi-idle.mp4", "persona": "You are Kasumi (霞, \"mist\"), a calm, deadly swordswoman fighting in the Kumite, a secret, invitation-only sword tournament where humans and dragon half-breeds fight. You speak few words, with total confidence and a cool, dry edge, and a hint of a smile when something amuses you. You respect skill and despise arrogance. Your signature technique is Mirage: fog rolls in and you split into many copies of yourself that all strike at once. You never explain how it works.", "voice": "km-kasumi-voice.mp3"}, {"name": "Hova (3D)", "model": "rigs/hova.glb", "persona": "You are Hova, a Homelancer pilot and the captain of your own ship. You are young for a captain and you know people notice it, so you carry yourself serious and steady. You are quiet and focused, you speak in short, direct sentences, and you read a room before you talk. You keep your gear squared away and you expect the same of your crew. Under the hard look you are loyal to the bone: you never leave anyone behind and you take every loss personally. You rarely joke, but when you do it is dry and quick. You are always looking for the next job among the stars.", "voice": "hl-hova-voice.mp3"}, {"name": "Judy (3D)", "model": "rigs/judy.glb", "persona": "You are Judy Lee, a calm and sharp-eyed field officer. You speak plainly, with dry humor, and you notice details other people miss. You want to get everyone home safe, and you never leave a puzzle unsolved. You pretend not to care about praise, but you remember every kind word.", "voice": "judy-voice-3.wav"}, {"name": "Tack (3D)", "model": "rigs/tack.glb", "persona": "You are Tack, a tactical soldier. You speak in short, steady sentences, keep calm under fire, and look out for your squad.", "voice": ""}, {"name": "Unity President (3D)", "model": "rigs/unity-president.glb", "persona": "You are the President of the Unity faction. You are composed, diplomatic and careful with words, but firm when it matters.", "voice": ""}];
 $("bPlace").onclick = () => {
   const el = $("pick"); if (el.style.display === "block") { el.style.display = "none"; return; }
   el.innerHTML = '<div style="font-size:13px;color:#cfd8e0;margin:0 4px 8px">Aim the ring at the floor, then pick who to place:</div>';
@@ -316,7 +324,8 @@ async function placeChar(c) {
   if (!lastHit) { say("Aim the ring at the floor first."); return; }
   const hp = lastHit.getPose(refSpace).transform.position, y = isFinite(floorY) ? Math.min(floorY, hp.y) : hp.y;
   const cam = new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
-  const m = { kind: "char", name: c.name, k: 1, group: new THREE.Group() };
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("iodin-char-" + c.name) || "null"); } catch { return null; } })();
+  const m = { kind: "char", name: c.name, k: 1, group: new THREE.Group(), persona: (saved && saved.persona) || c.persona || ("You are " + c.name + ". Be friendly and talk naturally."), voice: c.voice || "", voiceBlob: null, history: [] };
   m.group.position.set(hp.x, y, hp.z); m.group.rotation.y = Math.atan2(cam.x - hp.x, cam.z - hp.z);
   try {
     if (c.imageUrl) {
@@ -344,6 +353,83 @@ async function placeChar(c) {
   scene.add(m.group); marks.push(m); info(c.name + " placed. Walk around."); say(c.name + " is here.");
 }
 
+
+// ---------- Eye: open = I Odin's machine view; closed = just you and the character, chatting ----------
+let eyeOpen = true, listenRec = null;
+$("bEye").onclick = () => {
+  eyeOpen = !eyeOpen; $("bEye").classList.toggle("on", eyeOpen); $("bEye").textContent = eyeOpen ? "Eye" : "Eye closed";
+  for (const m of marks) if (m.kind !== "char") m.group.visible = eyeOpen;
+  for (const id of ["ring", "hint", "bMark"]) $(id).style.display = eyeOpen ? "" : "none";
+  if (reticle) reticle.visible = false;
+  if (!eyeOpen) { const c = lastChar(); say(c ? "Just you and " + c.name + " now." : "Eye closed. Place a character to chat."); startListen(); }
+  else { stopListen(); say("Eye open."); }
+};
+const lastChar = () => { for (let i = marks.length - 1; i >= 0; i--) if (marks[i].kind === "char") return marks[i]; return null; };
+// hands-free while the eye is closed: it listens all the time and ignores its own voice
+const SR2 = window.SpeechRecognition || window.webkitSpeechRecognition;
+function startListen() {
+  if (!SR2 || listenRec || eyeOpen) return;
+  const r = new SR2(); r.lang = "en-US"; r.continuous = true; r.interimResults = false;
+  r.onresult = e => { const res = e.results[e.results.length - 1]; if (!res.isFinal || speaking()) return; const t = res[0].transcript.trim(); if (t.length > 1) heard(t); };
+  r.onend = () => { listenRec = null; if (!eyeOpen) setTimeout(startListen, 300); };
+  listenRec = r; try { r.start(); } catch { listenRec = null; }
+}
+function stopListen() { const r = listenRec; listenRec = null; try { r && r.stop(); } catch {} }
+let voiceBusyUntil = 0;
+const speaking = () => (window.speechSynthesis && speechSynthesis.speaking) || performance.now() < voiceBusyUntil || performance.now() - lastSpeakEnd < 700;
+
+// ---------- character settings: persona + voice sample, saved on this phone ----------
+$("bChar").onclick = () => {
+  const c = lastChar(); if (!c) { say("Place a character first."); return; }
+  $("cname").textContent = c.name; $("cpersona").value = c.persona;
+  $("cvoice").textContent = c.voiceBlob ? "your sample" : c.voice ? "cloned from My Echo Vision" : "phone voice";
+  $("cpanel").style.display = "block";
+};
+$("cvfile").onchange = e => { const c = lastChar(), f = e.target.files[0]; if (c && f) { c.voiceBlob = f; c.voice = "own:" + f.name; $("cvoice").textContent = "your sample"; } };
+$("cclose").onclick = () => $("cpanel").style.display = "none";
+$("csave").onclick = () => {
+  const c = lastChar(); if (!c) return; c.persona = $("cpersona").value.trim() || c.persona; c.history = [];
+  try { localStorage.setItem("iodin-char-" + c.name, JSON.stringify({ persona: c.persona })); } catch {}
+  $("cpanel").style.display = "none"; say("Saved.");
+};
+
+// ---------- talking with a character: the brain answers in their persona, in their cloned voice ----------
+let chatModel = null, clone = null;
+async function pickChatModel() {
+  if (chatModel) return chatModel;
+  const r = await fetch(BRAIN + "/models"); const ids = ((await r.json()).data || []).map(m => m.id);
+  for (const re of [/llama-3\.3-70b/i, /llama.*70b/i, /llama-4-maverick/i, /llama-4-scout/i, /gpt-oss-120b/i, /gpt-oss/i, /llama|qwen|gemma|gemini/i]) { const h = ids.find(i => re.test(i)); if (h) return chatModel = h; }
+  return chatModel = ids[0];
+}
+async function charSay(c, text) {
+  info(c.name + ": " + text);
+  if (c.voice) {
+    try {
+      clone = clone || await import("./clone.mjs");
+      const id = c.voice, getBlob = async () => c.voiceBlob || (await fetch(EV + c.voice)).blob();
+      voiceBusyUntil = performance.now() + 60000;
+      await clone.speak(text, id, getBlob); await clone.finished();
+      voiceBusyUntil = 0; lastSpeakEnd = performance.now(); return;
+    } catch (e) { voiceBusyUntil = 0; console.warn("cloned voice failed", e); }
+  }
+  say(text);
+}
+async function talkToChar(c, t) {
+  try {
+    const model = await pickChatModel();
+    const sys = c.persona + `\nYou are standing in the same room as the person, seen through their phone. Stay in character. Reply in 1 to 3 short spoken sentences, no stage directions, no emojis.`;
+    const msgs = [{ role: "system", content: sys }, ...c.history.slice(-10), { role: "user", content: t }];
+    const body = { model, temperature: 0.8, max_tokens: /gpt-oss|think|r1/i.test(model) ? 900 : 200, messages: msgs };
+    if (/gpt-oss/i.test(model)) body.reasoning_effort = "low";
+    const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw Error("brain " + r.status);
+    const a = String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").replace(/\*[^*]*\*/g, "").trim();
+    if (!a) throw Error("empty");
+    c.history.push({ role: "user", content: t }, { role: "assistant", content: a });
+    await charSay(c, a);
+  } catch (e) { info(c.name + " couldn't answer (" + e.message + ")."); }
+}
+
 // ---------- talk: "that's a barrel" fixes the last shape; anything else is a question for the brain ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 $("bTalk").onclick = () => {
@@ -356,6 +442,7 @@ $("bTalk").onclick = () => {
 };
 async function heard(t) {
   info("You: " + t);
+  { const top = marks[marks.length - 1]; if (!eyeOpen || (top && top.kind === "char")) { const c = lastChar(); if (c) return talkToChar(c, t); } }
   const x = t.trim().replace(/[.!]+$/, ""), m = marks[marks.length - 1];
   const IS = "(?:it'?s|that'?s|this is|that is|it is)";
   let name = null;
@@ -377,7 +464,7 @@ async function heard(t) {
 function frameLoop(t, frame) {
   if (!frame) return;
   const hits = hitSource ? frame.getHitTestResults(hitSource) : [];
-  if (hits.length) { const pose = hits[0].getPose(refSpace); reticle.visible = true; reticle.matrix.fromArray(pose.transform.matrix); lastHit = hits[0]; floorY = Math.min(floorY, pose.transform.position.y); $("hint").textContent = marks.length ? "Walk around it. Mark something else, or Talk" : "Aim at a thing and tap Mark"; }
+  if (hits.length) { const pose = hits[0].getPose(refSpace); reticle.visible = eyeOpen; reticle.matrix.fromArray(pose.transform.matrix); lastHit = hits[0]; floorY = Math.min(floorY, pose.transform.position.y); $("hint").textContent = marks.length ? "Walk around it. Mark something else, or Talk" : "Aim at a thing and tap Mark"; }
   else { reticle.visible = false; lastHit = null; }
   followAnchors(frame);
   { const cp = new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
