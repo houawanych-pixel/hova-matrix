@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.16.3)</title>
+<title>I Odin – AR (prototype v0.16.4)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -463,8 +463,10 @@ async function talkToChar(c, t) {
 // ---------- walking: "come here" walks them to you; "go over there" walks them to where the ring points ----------
 function setClip(m, src, once) {
   if (!m.video || !src || (m.video.dataset.src === src && !once)) return;
-  const v = m.video; v.dataset.src = src; v.loop = !once; v.src = src; v.play().catch(() => {});
-  v.onended = once ? () => { v.onended = null; setClip(m, m.idleSrc); } : null;
+  const v = m.video; v.dataset.src = src; v.loop = !once; v.muted = !once; v.volume = 1; v.src = src;   // action clips (laugh, smile, talk) play with their sound; idle and walk stay quiet
+  v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+  if (once) { voiceBusyUntil = performance.now() + 15000; v.addEventListener("loadedmetadata", () => { voiceBusyUntil = performance.now() + (v.duration || 10) * 1000 + 500; }, { once: true }); }   // the mic ignores the clip's own sound
+  v.onended = once ? () => { v.onended = null; voiceBusyUntil = 0; lastSpeakEnd = performance.now(); setClip(m, m.idleSrc); } : null;
   v.addEventListener("loadedmetadata", () => { const W = m.H * (v.videoWidth || 2) / (v.videoHeight || 3); m.plane.geometry.dispose(); m.plane.geometry = new THREE.PlaneGeometry(W, m.H).translate(0, m.H / 2, 0); }, { once: true });
 }
 function walkTo(m, x, z) {
