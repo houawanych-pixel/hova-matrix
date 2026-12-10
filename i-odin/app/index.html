@@ -33,7 +33,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.4.1. Runs on your phone; the camera never leaves the device.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.5. Runs on your phone; the camera never leaves the device.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -221,15 +221,15 @@ function loop() {
   ctx.restore();
   if (!tip) { ctx.save(); ctx.strokeStyle = "rgba(212,180,120,.9)"; ctx.lineWidth = 2.5 * devicePixelRatio; ctx.beginPath(); ctx.arc(W / 2, H / 2, 22 * devicePixelRatio, 0, 7); ctx.stroke(); ctx.restore(); }
   if (frame % 15 === 0) $("hint").textContent = boxes.length ? "Sees: " + [...new Set(boxes.map(o => o.label))].slice(0, 4).join(", ") : "Aim the circle at something, point at it, or tap it";
-  // draw the pointing cone (a see-through triangle from the fingertip)
+  // draw the pointing cone: wide at the fingertip, narrowing to a sharp point on the target (like an arrowhead)
   if (tip && ray) {
-    const HALF = 9 * Math.PI / 180, L = Math.max(W, H) * 0.9, a = Math.atan2(ray.y, ray.x);
+    let L = Math.max(W, H) * 0.45;
+    if (pick) { const px = pick.b.x + pick.b.w / 2 - tip.x, py = pick.b.y + pick.b.h / 2 - tip.y; L = Math.max(40 * devicePixelRatio, px * ray.x + py * ray.y); }
+    const half = 14 * devicePixelRatio, nx = -ray.y, ny = ray.x;   // base = about a fingertip wide
     ctx.save();
-    ctx.fillStyle = "rgba(212,180,120,.18)"; ctx.strokeStyle = "rgba(212,180,120,.7)"; ctx.lineWidth = 2 * devicePixelRatio;
-    ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
-    ctx.lineTo(tip.x + Math.cos(a - HALF) * L, tip.y + Math.sin(a - HALF) * L);
-    ctx.lineTo(tip.x + Math.cos(a + HALF) * L, tip.y + Math.sin(a + HALF) * L);
-    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = "rgba(212,180,120,.3)"; ctx.strokeStyle = "rgba(212,180,120,.8)"; ctx.lineWidth = 2 * devicePixelRatio;
+    ctx.beginPath(); ctx.moveTo(tip.x + nx * half, tip.y + ny * half); ctx.lineTo(tip.x - nx * half, tip.y - ny * half);
+    ctx.lineTo(tip.x + ray.x * L, tip.y + ray.y * L); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     if (fingerPts) { ctx.save(); ctx.strokeStyle = "rgba(212,180,120,.95)"; ctx.lineWidth = 5 * devicePixelRatio; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(fingerPts[0].x, fingerPts[0].y); for (const q of fingerPts.slice(1)) ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.restore(); }
     ctx.fillStyle = "#d4b478"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 7 * devicePixelRatio, 0, 7); ctx.fill();
