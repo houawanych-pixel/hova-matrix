@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.11)</title>
+<title>I Odin – AR (prototype v0.11.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -173,7 +173,7 @@ function buildShape(shape, [w, h, d], name) {
     fill = new THREE.Mesh(new THREE.BoxGeometry(x * 2, h, z * 2).translate(0, h / 2, 0), fillMat);
   }
   g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x78dcff })));
-  g.add(fill);
+  fill.geometry.dispose();   // outlines only, no colour fill
   if (name) {   // floating name tag
     const c = document.createElement("canvas"); c.width = 512; c.height = 96; const x = c.getContext("2d");
     x.fillStyle = "rgba(0,0,0,.55)"; x.beginPath(); x.roundRect(0, 0, 512, 96, 28); x.fill();
