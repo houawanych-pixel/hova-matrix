@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.9)</title>
+<title>I Odin – Point and Know (prototype v0.9.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -39,7 +39,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.9. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.9.1. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -370,6 +370,13 @@ function loop() {
     const c = { x: W / 2, y: H / 2 };
     const under = boxes.filter(o => inRect(c, o.b)).sort((a, b) => a.b.w * a.b.h - b.b.w * b.b.h);
     pick = under[0] || null;                                        // the smallest box under the circle
+  }
+  // nothing the quick detector knows (barrels, cabinets, signs…): pick the spot you're aiming at anyway, so the brain can look
+  if (!pick) {
+    const m = Math.min(W, H), side = m * 0.4;
+    const p = tip && ray ? { x: tip.x + ray.x * m * 0.3, y: tip.y + ray.y * m * 0.3 } : (tapPoint && now - tapPoint.t < 4000 ? tapPoint : { x: W / 2, y: H / 2 });
+    const b = { x: Math.max(0, Math.min(W - side, p.x - side / 2)), y: Math.max(0, Math.min(H - side, p.y - side / 2)), w: side, h: side };
+    pick = { b, raw: "something", label: fixedLabel("something", b), score: 0, spot: true };
   }
   // hold the pick steady for a moment before it counts (no flicker)
   if (pick && (!candidate || candidate.label !== pick.label)) { candidate = pick; candidateSince = now; }
