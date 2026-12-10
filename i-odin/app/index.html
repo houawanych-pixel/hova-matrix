@@ -33,7 +33,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.3. Runs on your phone; the camera never leaves the device.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.4. Runs on your phone; the camera never leaves the device.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -187,13 +187,15 @@ function loop() {
   let pick = null;
   const boxes = dets.map(d => ({ d, b: boxOf(d), label: nice(d.categories[0].categoryName), score: d.categories[0].score }));
   if (tip && ray) {
-    let best = 1e9;
+    // a pointing CONE (triangle) from the fingertip: anything inside it counts, the best-aimed and nearest wins
+    const HALF = 14 * Math.PI / 180; let best = 1e9;
     for (const o of boxes) {
       if (o.label === "person" && inRect(tip, o.b)) continue;       // ignore the arm that is pointing
-      for (let t = 0; t < Math.max(W, H); t += 12) {
-        const p = { x: tip.x + ray.x * t, y: tip.y + ray.y * t };
-        if (inRect(p, o.b)) { if (t < best) { best = t; pick = o; } break; }
-      }
+      const cx = Math.max(o.b.x, Math.min(tip.x + ray.x * 1e4, o.b.x + o.b.w)), cy = Math.max(o.b.y, Math.min(tip.y + ray.y * 1e4, o.b.y + o.b.h));
+      const mx = o.b.x + o.b.w / 2 - tip.x, my = o.b.y + o.b.h / 2 - tip.y, d = Math.hypot(mx, my) || 1;
+      const ang = Math.acos(Math.max(-1, Math.min(1, (mx * ray.x + my * ray.y) / d)));
+      const reach = Math.atan2(Math.min(o.b.w, o.b.h) / 2, d);    // big / close things are easier to hit
+      if (ang - reach <= HALF) { const sc = (ang - reach) * 1000 + d * 0.05; if (sc < best) { best = sc; pick = o; } }
     }
   } else if (tapPoint && now - tapPoint.t < 4000) {
     pick = boxes.find(o => inRect(tapPoint, o.b)) || null;
@@ -215,11 +217,15 @@ function loop() {
   ctx.restore();
   if (!tip) { ctx.save(); ctx.strokeStyle = "rgba(212,180,120,.9)"; ctx.lineWidth = 2.5 * devicePixelRatio; ctx.beginPath(); ctx.arc(W / 2, H / 2, 22 * devicePixelRatio, 0, 7); ctx.stroke(); ctx.restore(); }
   if (frame % 15 === 0) $("hint").textContent = boxes.length ? "Sees: " + [...new Set(boxes.map(o => o.label))].slice(0, 4).join(", ") : "Aim the circle at something, point at it, or tap it";
-  // draw the pointing ray
+  // draw the pointing cone (a see-through triangle from the fingertip)
   if (tip && ray) {
-    ctx.save(); ctx.setLineDash([10 * devicePixelRatio, 10 * devicePixelRatio]); ctx.lineWidth = 3 * devicePixelRatio;
-    ctx.strokeStyle = "rgba(212,180,120,.85)"; ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
-    ctx.lineTo(tip.x + ray.x * 2000, tip.y + ray.y * 2000); ctx.stroke(); ctx.restore();
+    const HALF = 14 * Math.PI / 180, L = Math.max(W, H) * 0.9, a = Math.atan2(ray.y, ray.x);
+    ctx.save();
+    ctx.fillStyle = "rgba(212,180,120,.18)"; ctx.strokeStyle = "rgba(212,180,120,.7)"; ctx.lineWidth = 2 * devicePixelRatio;
+    ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+    ctx.lineTo(tip.x + Math.cos(a - HALF) * L, tip.y + Math.sin(a - HALF) * L);
+    ctx.lineTo(tip.x + Math.cos(a + HALF) * L, tip.y + Math.sin(a + HALF) * L);
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     ctx.fillStyle = "#d4b478"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 7 * devicePixelRatio, 0, 7); ctx.fill();
   }
 
