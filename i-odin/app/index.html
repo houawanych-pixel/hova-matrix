@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>I Odin – Point and Know (prototype v0.10)</title>
+<title>I Odin – Point and Know (prototype v0.10.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1b2530 0,#05070a 70%)}
@@ -39,7 +39,7 @@
   <button class="main" id="go" onclick="iodinTap(false)">Start</button>
   <button class="ghost" id="goBlind" onclick="iodinTap(true)">Start in Blind-Assist mode</button>
   <div id="status"></div>
-  <p style="font-size:12px;color:#66727e">Prototype v0.10. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
+  <p style="font-size:12px;color:#66727e">Prototype v0.10.1. Runs on your phone. Only when you tap to ask the brain does one small picture of that thing get sent.</p>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -438,7 +438,7 @@ function loop() {
   // everything it can see, faint, so you know it is working
   ctx.save(); ctx.lineWidth = 1.5 * devicePixelRatio; ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.fillStyle = "rgba(255,255,255,.8)";
   ctx.font = `${12 * devicePixelRatio}px system-ui`;
-  for (const o of boxes) { if (selected && o.label === selected.label) continue; roundRect(o.b.x, o.b.y, o.b.w, o.b.h, 10 * devicePixelRatio); ctx.stroke(); if (o.label !== o.raw) ctx.fillText(o.label, o.b.x + 6 * devicePixelRatio, o.b.y + 16 * devicePixelRatio); }
+  for (const o of boxes) { if (selected && o.label === selected.label) continue; ctx.save(); wire(o.shape || shapeFromName(o.raw), o.b, devicePixelRatio); ctx.restore(); if (o.label !== o.raw) ctx.fillText(o.label, o.b.x + 6 * devicePixelRatio, o.b.y + 16 * devicePixelRatio); }
   ctx.restore();
   if (!tip) { ctx.save(); ctx.strokeStyle = "rgba(212,180,120,.9)"; ctx.lineWidth = 2.5 * devicePixelRatio; ctx.beginPath(); ctx.arc(W / 2, H / 2, 22 * devicePixelRatio, 0, 7); ctx.stroke(); ctx.restore(); }
   if (frame % 15 === 0) $("hint").textContent = boxes.length ? "Point at something and hold still" : "Aim the circle at something, point at it, or tap it";
@@ -460,7 +460,7 @@ function loop() {
   if (selected) {
     const b = selected.b, dpr = devicePixelRatio;
     ctx.save(); ctx.lineWidth = 4 * dpr; ctx.strokeStyle = "rgba(120,220,255,.95)"; ctx.shadowColor = "#78dcff"; ctx.shadowBlur = 18 * dpr;
-    if (selected.shape) wire(selected.shape, b, dpr); else { roundRect(b.x, b.y, b.w, b.h, 14 * dpr); ctx.stroke(); }
+    wire(selected.shape || (selected.spot ? "box" : shapeFromName(selected.raw)), b, dpr);   // always 3D, never a flat square
     ctx.restore();
     // card sits beside the object, on the object's own side, never across the middle
     const cw = 190 * dpr, ch = 58 * dpr, onRight = b.x + b.w / 2 > W / 2;
