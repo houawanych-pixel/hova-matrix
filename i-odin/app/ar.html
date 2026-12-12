@@ -62,6 +62,7 @@
     <button id="bSmall">Smaller</button>
     <button id="bUndo">Undo</button>
     <button id="bEye" class="on">Eye</button>
+    <button id="bScene">Scene</button>
     <button id="bCome">Come</button>
     <button id="bChar">Character</button>
     <button id="bExit">Exit</button>
@@ -530,6 +531,76 @@ function renderActions(c) {
   if (!box.children.length) box.textContent = "No actions yet.";
 }
 
+
+// ---------- Scene: the characters improvise a story with each other, through the brain ----------
+// They take turns, react to each other, can break into their action clips, and you can jump in any time.
+let story = null;   // { premise, log: [{who, text}], lines, running }
+const shortPersona = c => c.persona.replace(/\s+/g, " ").slice(0, 280);
+function nextSpeaker(last) {
+  const chars = marks.filter(m => m.kind === "char"); if (chars.length < 2) return chars[0] || null;
+  if (last) {   // if the last line names someone, they answer
+    const w = " " + last.text.toLowerCase().replace(/[^a-z0-9 ]/g, " ") + " ";
+    for (const m of chars) { const f = m.name.toLowerCase().replace(/\s*\(.*\)$/, "").split(/\s+/)[0]; if (m.name !== last.who && w.includes(" " + f + " ")) return m; }
+  }
+  // otherwise whoever has gone longest without speaking
+  let best = null, bestAt = Infinity;
+  for (const m of chars) { if (last && m.name === last.who) continue; const i = story.log.map(l => l.who).lastIndexOf(m.name); if (i < bestAt) { bestAt = i; best = m; } }
+  return best;
+}
+async function sceneLine(c) {
+  const others = marks.filter(m => m.kind === "char" && m !== c).map(m => `${m.name}: ${shortPersona(m)}`).join("\n");
+  const acts = Object.keys(c.actions || {});
+  const sys = c.persona + `\n\nYou are in a live, improvised story, standing in the user's real room, with:\n${others}\nThe user (call them "you") may watch or join in.` +
+    (story.room ? `\nThe real room you're in: ${story.room} You can mention or use real things in it.` : "") +
+    (story.premise ? `\nScene: ${story.premise}` : `\nNo set story: start something interesting that fits who you all are, and keep it moving.`) +
+    `\nRules: stay in character; react to what was just said; push the story forward with a new idea, question, problem or twist; talk TO the others by name sometimes; never narrate or describe actions in words.` +
+    (acts.length ? `\nIf it fits, you may start your line with ONE action in brackets from this list: [${acts.join("], [")}]. Otherwise no brackets.` : "") +
+    `\nReply with ONLY your next spoken line, 1 or 2 short sentences.`;
+  const transcript = story.log.slice(-14).map(l => `${l.who}: ${l.text}`).join("\n") || "(the story is just starting)";
+  const model = await pickChatModel();
+  const body = { model, temperature: 0.95, max_tokens: /gpt-oss|think|r1/i.test(model) ? 900 : 160,
+    messages: [{ role: "system", content: sys }, { role: "user", content: transcript + `\n\n${c.name}:` }] };
+  if (/gpt-oss/i.test(model)) body.reasoning_effort = "low";
+  const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw Error("brain " + r.status);
+  let t = String((await r.json()).choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  t = t.replace(new RegExp("^" + c.name.split(/\s+/)[0] + "[^:]{0,20}:\\s*", "i"), "").replace(/^["“]|["”]$/g, "").trim();
+  let act = null; const m = t.match(/^\[([^\]]+)\]\s*/); if (m) { act = acts.find(a => a.toLowerCase() === m[1].toLowerCase()) || null; t = t.slice(m[0].length); }
+  t = t.replace(/\*[^*]*\*/g, "").replace(/\([^)]*\)/g, "").trim();
+  return { text: t, act };
+}
+async function runScene() {
+  while (story && story.running) {
+    const chars = marks.filter(m => m.kind === "char"); if (chars.length < 2) { info("A story needs two or more characters."); break; }
+    if (story.lines >= 30) { say("Want them to keep going? Tap Scene again."); stopScene(); break; }   // saves your free brain uses
+    const c = nextSpeaker(story.log[story.log.length - 1]); if (!c) break;
+    try {
+      const { text, act } = await sceneLine(c); if (!story || !story.running) break;
+      if (!text) continue;
+      story.log.push({ who: c.name, text }); story.lines++;
+      if (act) doAction(c, act);
+      await charSay(c, text);
+    } catch (e) { info("The story paused (" + e.message + ")."); stopScene(); break; }
+    await new Promise(r => setTimeout(r, 700));
+    while (story && story.running && story.userTalking) await new Promise(r => setTimeout(r, 300));   // let you finish
+  }
+}
+function stopScene() { if (story) story.running = false; $("bScene").classList.remove("on"); $("bScene").textContent = "Scene"; }
+$("bScene").onclick = () => {
+  if (story && story.running) { stopScene(); say("Scene stopped."); return; }
+  if (marks.filter(m => m.kind === "char").length < 2) { say("Place two or more characters first."); return; }
+  const premise = (prompt("What's the story about? Leave empty and they'll make it up.", (story && story.premise) || "") ?? null);
+  if (premise === null) return;
+  story = { premise: premise.trim(), log: [], lines: 0, running: true, room: "" };
+  $("bScene").classList.add("on"); $("bScene").textContent = "Stop story";
+  (async () => {   // every room is different, so look around first and let the story fit this room
+    const named = marks.filter(m => m.kind !== "char" && m.name).map(m => m.name);
+    try { const img = await grab(); if (img) story.room = (await askBrain("Describe this room in one short sentence, naming the main things in it. No intro.", img)).slice(0, 300); } catch {}
+    if (named.length) story.room = (story.room + " Things marked in the room: " + named.join(", ") + ".").trim();
+    runScene();
+  })();
+};
+
 // ---------- talk: "that's a barrel" fixes the last shape; anything else is a question for the brain ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 $("bTalk").onclick = () => {
@@ -549,6 +620,10 @@ function charFromWords(t) {
 }
 async function heard(t) {
   info("You: " + t);
+  if (story && story.running && !/\b(come (here|over|to me|closer)|go (over )?there)\b/i.test(t)) {
+    story.log.push({ who: "You", text: t });
+    return;   // the next speaker reacts to you in the scene
+  }
   const named = charFromWords(t), who = named || lastChar();
   const rest = named ? t.replace(new RegExp(named.name.split(/\s+/)[0] + "[,!.]?", "i"), "").trim() : t;
   if (/\b(come (here|over|to me|closer)|over here|walk (to|over to) me)\b/i.test(rest)) { comeHere(who); return; }
