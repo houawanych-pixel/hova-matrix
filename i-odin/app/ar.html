@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.17.1)</title>
+<title>I Odin – AR (prototype v0.18)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -52,6 +52,18 @@
     <label style="display:inline-block;margin-top:6px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.15);cursor:pointer">+ Add an action clip (green screen, e.g. a dance)<input id="cafile" type="file" accept="video/*" style="display:none"></label>
     <div style="margin-top:10px"><button id="csave" style="padding:10px 16px;font-size:14px;border-radius:10px;background:#d4b478;color:#14110a">Save</button>
     <button id="cclose" style="padding:10px 16px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.15);color:#fff">Close</button></div>
+  </div>
+  <div id="spanel" style="display:none;position:absolute;left:12px;right:12px;bottom:110px;max-height:62%;overflow:auto;padding:12px;border-radius:14px;background:rgba(0,0,0,.72);font-size:14px">
+    <div style="font-weight:600;margin-bottom:4px">Story</div>
+    <div style="color:#cfd8e0;margin-bottom:6px">Write what happens, not where. Your room becomes the setting. Leave it all empty and they make it up.</div>
+    <input id="sidea" placeholder="Idea (e.g. a space chase)" style="width:100%;box-sizing:border-box;border-radius:9px;padding:8px;font:14px system-ui;margin-bottom:6px">
+    <input id="sb0" placeholder="1 · Intro" style="width:100%;box-sizing:border-box;border-radius:9px;padding:8px;font:14px system-ui;margin-bottom:4px">
+    <input id="sb1" placeholder="2 · Problem" style="width:100%;box-sizing:border-box;border-radius:9px;padding:8px;font:14px system-ui;margin-bottom:4px">
+    <input id="sb2" placeholder="3 · Twist" style="width:100%;box-sizing:border-box;border-radius:9px;padding:8px;font:14px system-ui;margin-bottom:4px">
+    <input id="sb3" placeholder="4 · Ending" style="width:100%;box-sizing:border-box;border-radius:9px;padding:8px;font:14px system-ui;margin-bottom:8px">
+    <button id="sauto" style="padding:10px 14px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff">Auto</button>
+    <button id="sgo" style="padding:10px 14px;font-size:14px;border-radius:10px;background:#d4b478;color:#14110a">Start</button>
+    <button id="sclose" style="padding:10px 14px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff">Close</button>
   </div>
   <div id="pick" style="display:none;position:absolute;left:12px;right:12px;bottom:110px;max-height:55%;overflow:auto;padding:10px;border-radius:14px;background:rgba(0,0,0,.6)"></div>
   <div id="bar">
@@ -553,12 +565,17 @@ async function sceneLine(c) {
   const sys = c.persona + `\n\nYou are in a live, improvised story, standing in the user's real room, with:\n${others}\nThe user (call them "you") may watch or join in.` +
     (story.room ? `\nThe real room you're in: ${story.room} You can mention or use real things in it.` : "") +
     (story.premise ? `\nScene: ${story.premise}` : `\nNo set story: start something interesting that fits who you all are, and keep it moving.`) +
-    `\nRules: stay in character; react to what was just said; push the story forward with a new idea, question, problem or twist; talk TO the others by name sometimes; never narrate or describe actions in words.` +
+    `\nRules: never invent a new place, stage or background (the real room IS the setting) and never bring in new characters; stay in character; react to what was just said; push the story forward with a new idea, question, problem or twist; talk TO the others by name sometimes; never narrate or describe actions in words.` +
     (acts.length ? `\nIf it fits, you may start your line with ONE action in brackets from this list: [${acts.join("], [")}]. Otherwise no brackets.` : "") +
     `\nReply with ONLY your next spoken line, 1 or 2 short sentences.`;
   const transcript = story.log.slice(-14).map(l => `${l.who}: ${l.text}`).join("\n") || "(the story is just starting)";
   // the story moves through parts on its own: every 8 lines it's time for the next one (a new problem, twist or turn)
-  const cue = story.lines && story.lines % 8 === 0 ? "\n(Time for the story's next part: bring in a new problem, twist or turn of events.)" : "";
+  let cue = "";
+  if (story.beats && story.beats.length) {
+    if (story.beatLines >= 7 && story.beat < story.beats.length - 1) { story.beat++; story.beatLines = 0; }
+    const last = story.beat === story.beats.length - 1;
+    cue = `\n(Now play this part of the story: ${story.beats[story.beat]}${last ? " This is the ending; wrap it up within a few lines." : ""})`;
+  } else if (story.lines && story.lines % 8 === 0) cue = "\n(Time for the story's next part: bring in a new problem, twist or turn of events.)";
   const model = await pickChatModel();
   const body = { model, temperature: 0.95, max_tokens: /gpt-oss|think|r1/i.test(model) ? 900 : 160,
     messages: [{ role: "system", content: sys }, { role: "user", content: transcript + cue + `\n\n${c.name}:` }] };
@@ -574,12 +591,13 @@ async function sceneLine(c) {
 async function runScene() {
   while (story && story.running) {
     const chars = marks.filter(m => m.kind === "char"); if (chars.length < 2) { info("A story needs two or more characters."); break; }
+    if (story.beats && story.beats.length && story.beat === story.beats.length - 1 && story.beatLines >= 5) { say("The end."); stopScene(); break; }
     if (story.lines >= 30) { say("Want them to keep going? Tap Scene again."); stopScene(); break; }   // saves your free brain uses
     const c = nextSpeaker(story.log[story.log.length - 1]); if (!c) break;
     try {
       const { text, act } = await sceneLine(c); if (!story || !story.running) break;
       if (!text) continue;
-      story.log.push({ who: c.name, text }); story.lines++;
+      story.log.push({ who: c.name, text }); story.lines++; story.beatLines = (story.beatLines || 0) + 1;
       if (act) doAction(c, act);
       await charSay(c, text);
     } catch (e) { info("The story paused (" + e.message + ")."); stopScene(); break; }
@@ -589,11 +607,33 @@ async function runScene() {
 }
 function stopScene() { if (story) story.running = false; $("bScene").classList.remove("on"); $("bScene").textContent = "Scene"; }
 $("bScene").onclick = () => {
-  if (story && story.running) { stopScene(); say("Scene stopped."); return; }
+  if (story && story.running) { stopScene(); say("Story stopped."); return; }
   if (marks.filter(m => m.kind === "char").length < 2) { say("Place two or more characters first."); return; }
-  const premise = (prompt("What's the story about? Leave it empty and they'll pick the story themselves.", (story && story.premise) || "") ?? null);
-  if (premise === null) return;
-  story = { premise: premise.trim(), log: [], lines: 0, running: true, room: "" };
+  $("spanel").style.display = "block";
+};
+$("sclose").onclick = () => $("spanel").style.display = "none";
+// Auto: the brain writes the four beats (what happens only, no places, so they fit any room)
+$("sauto").onclick = async () => {
+  const cast = marks.filter(m => m.kind === "char").map(m => `${m.name}: ${shortPersona(m)}`).join("\n");
+  $("sauto").textContent = "Writing…";
+  try {
+    const model = await pickChatModel();
+    const body = { model, temperature: 0.9, max_tokens: /gpt-oss|think|r1/i.test(model) ? 1200 : 300, messages: [
+      { role: "system", content: "You write short story skeletons for improvised AR scenes. The setting is whatever real room the viewer is in, so NEVER name a place, location, stage or background, and NEVER add new characters: use only the characters given; only say what happens between them. Reply ONLY with JSON: {\"idea\":\"…\",\"beats\":[\"intro\",\"problem\",\"twist\",\"ending\"]}, each beat one short sentence." },
+      { role: "user", content: `Characters:\n${cast}\nIdea: ${$("sidea").value.trim() || "(you choose; make it fun and fitting for these characters)"}` }] };
+    if (/gpt-oss/i.test(model)) body.reasoning_effort = "low";
+    const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw Error("brain " + r.status);
+    const t = String((await r.json()).choices?.[0]?.message?.content || ""), j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+    if (!$("sidea").value.trim() && j.idea) $("sidea").value = j.idea;
+    (j.beats || []).slice(0, 4).forEach((b, i) => $("sb" + i).value = b);
+  } catch (e) { info("Auto didn't work (" + e.message + "). Try again, or write it yourself."); }
+  $("sauto").textContent = "Auto";
+};
+$("sgo").onclick = () => {
+  $("spanel").style.display = "none";
+  const beats = [0, 1, 2, 3].map(i => $("sb" + i).value.trim()).filter(Boolean);
+  story = { premise: $("sidea").value.trim(), beats, beat: 0, beatLines: 0, log: [], lines: 0, running: true, room: "" };
   $("bScene").classList.add("on"); $("bScene").textContent = "Stop story";
   (async () => {   // every room is different, so look around first and let the story fit this room
     const named = marks.filter(m => m.kind !== "char" && m.name).map(m => m.name);
