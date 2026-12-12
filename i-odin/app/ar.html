@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.16.4)</title>
+<title>I Odin – AR (prototype v0.17.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -557,9 +557,11 @@ async function sceneLine(c) {
     (acts.length ? `\nIf it fits, you may start your line with ONE action in brackets from this list: [${acts.join("], [")}]. Otherwise no brackets.` : "") +
     `\nReply with ONLY your next spoken line, 1 or 2 short sentences.`;
   const transcript = story.log.slice(-14).map(l => `${l.who}: ${l.text}`).join("\n") || "(the story is just starting)";
+  // the story moves through parts on its own: every 8 lines it's time for the next one (a new problem, twist or turn)
+  const cue = story.lines && story.lines % 8 === 0 ? "\n(Time for the story's next part: bring in a new problem, twist or turn of events.)" : "";
   const model = await pickChatModel();
   const body = { model, temperature: 0.95, max_tokens: /gpt-oss|think|r1/i.test(model) ? 900 : 160,
-    messages: [{ role: "system", content: sys }, { role: "user", content: transcript + `\n\n${c.name}:` }] };
+    messages: [{ role: "system", content: sys }, { role: "user", content: transcript + cue + `\n\n${c.name}:` }] };
   if (/gpt-oss/i.test(model)) body.reasoning_effort = "low";
   const r = await fetch(BRAIN + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) throw Error("brain " + r.status);
@@ -589,7 +591,7 @@ function stopScene() { if (story) story.running = false; $("bScene").classList.r
 $("bScene").onclick = () => {
   if (story && story.running) { stopScene(); say("Scene stopped."); return; }
   if (marks.filter(m => m.kind === "char").length < 2) { say("Place two or more characters first."); return; }
-  const premise = (prompt("What's the story about? Leave empty and they'll make it up.", (story && story.premise) || "") ?? null);
+  const premise = (prompt("What's the story about? Leave it empty and they'll pick the story themselves.", (story && story.premise) || "") ?? null);
   if (premise === null) return;
   story = { premise: premise.trim(), log: [], lines: 0, running: true, room: "" };
   $("bScene").classList.add("on"); $("bScene").textContent = "Stop story";
