@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>I Odin – AR (prototype v0.18)</title>
+<title>I Odin – AR (prototype v0.18.1)</title>
 <style>
   html,body{margin:0;height:100%;background:#05070a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
@@ -61,6 +61,7 @@
     <input id="sb1" placeholder="2 · Problem" style="width:100%;box-sizing:border-box;border-radius:9px;padding:8px;font:14px system-ui;margin-bottom:4px">
     <input id="sb2" placeholder="3 · Twist" style="width:100%;box-sizing:border-box;border-radius:9px;padding:8px;font:14px system-ui;margin-bottom:4px">
     <input id="sb3" placeholder="4 · Ending" style="width:100%;box-sizing:border-box;border-radius:9px;padding:8px;font:14px system-ui;margin-bottom:8px">
+    <button id="srand" style="padding:10px 14px;font-size:14px;border-radius:10px;background:rgba(212,180,120,.85);color:#14110a">Random start</button>
     <button id="sauto" style="padding:10px 14px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff">Auto</button>
     <button id="sgo" style="padding:10px 14px;font-size:14px;border-radius:10px;background:#d4b478;color:#14110a">Start</button>
     <button id="sclose" style="padding:10px 14px;font-size:14px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff">Close</button>
@@ -629,6 +630,12 @@ $("sauto").onclick = async () => {
     (j.beats || []).slice(0, 4).forEach((b, i) => $("sb" + i).value = b);
   } catch (e) { info("Auto didn't work (" + e.message + "). Try again, or write it yourself."); }
   $("sauto").textContent = "Auto";
+};
+// Random start: clear it, let the brain make up a fresh story for this cast, and go straight in
+$("srand").onclick = async () => {
+  for (const id of ["sidea", "sb0", "sb1", "sb2", "sb3"]) $(id).value = "";
+  await $("sauto").onclick();
+  $("sgo").onclick();
 };
 $("sgo").onclick = () => {
   $("spanel").style.display = "none";
