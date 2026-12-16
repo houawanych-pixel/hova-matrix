@@ -143,13 +143,17 @@ svg.board{touch-action:none;cursor:grab}
 @media (orientation:portrait) and (max-width:700px){#meet{width:48%}#meet .say{font-size:10.5px;padding:4px 6px}}
 body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transition:opacity .3s}
 #aurora{transition:opacity .3s}
+.castGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0;max-height:60vh;overflow:auto}
+.castGrid button{background:#0f2445;border:1px solid var(--line);border-radius:8px;padding:4px;text-align:center}
+.castGrid button:hover{border-color:var(--gold)}.castGrid img{width:100%;display:block;border-radius:6px}.castGrid small{color:var(--dim);font-size:11px}
+@media (orientation:landscape) and (max-height:600px){.castGrid{grid-template-columns:repeat(4,1fr);max-height:58vh}}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.4</span></h1>
-  <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.5</span></h1>
+  <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
 <div class="game">
@@ -278,26 +282,51 @@ function showArrival(id,card){const g=GEO[id],box=document.getElementById('arriv
 
 
 // ---------- LEADERS: the person behind each place slides in on the left ----------
-const LEADERS={
- valley:['huang','Jensen Huang','Nvidia','Jensen Huang runs Nvidia. Its chips power most of the world\'s AI, so almost everyone comes here to buy.'],
- hsinchu:['wei','C.C. Wei','TSMC','C.C. Wei leads TSMC, which prints almost all of the top AI chips right here in Taiwan.'],
- veldhoven:['fouquet','Christophe Fouquet','ASML','Christophe Fouquet leads ASML, the only maker of the top chip-printing machines. No machine, no chip factory.'],
- austin:['musk','Elon Musk','Tesla · SpaceX · xAI','Elon Musk runs Tesla, SpaceX and xAI. His Terafab chip plant is planned here in Austin.'],
- seattle:['nadella','Satya Nadella','Microsoft','Satya Nadella runs Microsoft. Its cloud deals with OpenAI are one of the biggest money loops in AI.'],
- tokyo:['son','Masayoshi Son','SoftBank','Masayoshi Son runs SoftBank, which pours billions into AI. Raise money here, but he takes a piece of you.'],
- seoul:['lee','Jay Y. Lee','Samsung','Jay Y. Lee leads Samsung, one of the big makers of the memory chips every AI needs.'],
- shenzhen:['ren','Ren Zhengfei','Huawei','Ren Zhengfei founded Huawei, which is building China\'s own AI chips.'],
- hangzhou:['liang-wenfeng','Liang Wenfeng','DeepSeek','Liang Wenfeng founded DeepSeek, the cheap open model that shook the AI world.'],
- beijing:['li','Robin Li','Baidu','Robin Li runs Baidu, one of China\'s first big AI companies.'],
- cambridge:['haas','Rene Haas','Arm','Rene Haas runs Arm, whose chip designs from Cambridge are inside almost every phone.'],
- paris:['mensch','Arthur Mensch','Mistral AI','Arthur Mensch runs Mistral AI, Europe\'s biggest AI lab.']
+const PEOPLE={
+ huang:['huang','Jensen Huang','Nvidia','Jensen Huang runs Nvidia. Its chips power most of the world\'s AI, so almost everyone comes here to buy.'],
+ altman:['altman','Sam Altman','OpenAI','Sam Altman runs OpenAI, the maker of ChatGPT, and is in some of the biggest money loops with Nvidia and Microsoft.'],
+ pichai:['pichai','Sundar Pichai','Google · Alphabet','Sundar Pichai runs Google and Alphabet, which build the Gemini models and their own TPU chips.'],
+ amodei:['amodei','Dario Amodei','Anthropic','Dario Amodei runs Anthropic, the company that makes Claude.'],
+ su:['su','Lisa Su','AMD','Lisa Su runs AMD, Nvidia\'s biggest rival in AI chips.','f'],
+ tan:['tan','Lip-Bu Tan','Intel','Lip-Bu Tan runs Intel, which is fighting to make top chips in America again.'],
+ zuckerberg:['zuckerberg','Mark Zuckerberg','Meta','Mark Zuckerberg runs Meta, maker of the Llama models. Facebook bought Oculus from Palmer Luckey.'],
+ karp:['karp','Alex Karp','Palantir','Alex Karp runs Palantir, which sells AI software to governments and armies.'],
+ luckey:['luckey','Palmer Luckey','Anduril','Palmer Luckey sold Oculus to Facebook, later left, and founded Anduril to build AI drones and defence systems.'],
+ adcock:['adcock','Brett Adcock','Figure AI','Brett Adcock runs Figure AI, which builds humanoid robots.'],
+ ternus:['ternus','John Ternus','Apple','John Ternus is one of Apple\'s top leaders, known for its hardware.'],
+ musk:['musk','Elon Musk','Tesla · SpaceX · xAI','Elon Musk runs Tesla, SpaceX and xAI. His Terafab chip plant is planned here in Austin.'],
+ nadella:['nadella','Satya Nadella','Microsoft','Satya Nadella runs Microsoft. Its cloud deals with OpenAI are one of the biggest money loops in AI.'],
+ bezos:['bezos','Jeff Bezos','Amazon · Blue Origin','Jeff Bezos founded Amazon, whose cloud rents AI computing to the world, and the rocket company Blue Origin.'],
+ wei:['wei','C.C. Wei','TSMC','C.C. Wei leads TSMC, which prints almost all of the top AI chips right here in Taiwan.'],
+ fouquet:['fouquet','Christophe Fouquet','ASML','Christophe Fouquet leads ASML, the only maker of the top chip-printing machines. No machine, no chip factory.'],
+ son:['son','Masayoshi Son','SoftBank','Masayoshi Son runs SoftBank, which pours billions into AI. Raise money here, but he takes a piece of you.'],
+ lee:['lee','Jay Y. Lee','Samsung','Jay Y. Lee leads Samsung, one of the big makers of the memory chips every AI needs.'],
+ ren:['ren','Ren Zhengfei','Huawei','Ren Zhengfei founded Huawei, which is building China\'s own AI chips.'],
+ ma:['ma','Pony Ma','Tencent','Pony Ma runs Tencent, the company behind WeChat.'],
+ 'wang-chuanfu':['wang-chuanfu','Wang Chuanfu','BYD','Wang Chuanfu founded BYD, one of the world\'s biggest electric car makers.'],
+ 'liang-wenfeng':['liang-wenfeng','Liang Wenfeng','DeepSeek','Liang Wenfeng founded DeepSeek, the cheap open model that shook the AI world.'],
+ wu:['wu','Eddie Wu','Alibaba','Eddie Wu runs Alibaba, a cloud giant with the free Qwen models.'],
+ 'wang-xingxing':['wang-xingxing','Wang Xingxing','Unitree Robotics','Wang Xingxing founded Unitree Robotics, maker of low-cost robot dogs and humanoids.'],
+ li:['li','Robin Li','Baidu','Robin Li runs Baidu, one of China\'s first big AI companies.'],
+ 'lei-jun':['lei-jun','Lei Jun','Xiaomi','Lei Jun founded Xiaomi, which makes phones and now electric cars.'],
+ 'liang-rubo':['liang-rubo','Liang Rubo','ByteDance','Liang Rubo runs ByteDance, the company behind TikTok.'],
+ haas:['haas','Rene Haas','Arm','Rene Haas runs Arm, whose chip designs from Cambridge are inside almost every phone.'],
+ hassabis:['hassabis','Demis Hassabis','Google DeepMind','Demis Hassabis leads Google DeepMind in London, the lab behind AlphaFold and Gemini.'],
+ mensch:['mensch','Arthur Mensch','Mistral AI','Arthur Mensch runs Mistral AI, Europe\'s biggest AI lab.']
 };
-const BOSSES={openai:['altman','Sam Altman','OpenAI','Sam Altman runs OpenAI, the maker of ChatGPT. You\'re running his company in this race.'],
- google:['pichai','Sundar Pichai','Google','Sundar Pichai runs Google and Alphabet. You\'re running Google in this race.'],
- xai:['musk','Elon Musk','Tesla · SpaceX · xAI','Elon Musk runs xAI, Tesla and SpaceX. You\'re running his AI empire in this race.'],
- deepseek:['liang-wenfeng','Liang Wenfeng','DeepSeek','Liang Wenfeng founded DeepSeek. You\'re running his open model in this race.'],
- huawei:['ren','Ren Zhengfei','Huawei','Ren Zhengfei founded Huawei. You\'re running Huawei in this race.'],
- alibaba:['wu','Eddie Wu','Alibaba','Eddie Wu runs Alibaba. You\'re running Alibaba in this race.']};
+// who you can meet at each place (a new one each visit)
+const AT={valley:['huang','altman','pichai','amodei','su','zuckerberg','tan','luckey','adcock','ternus','karp'],austin:['musk'],seattle:['nadella','bezos'],hsinchu:['wei'],veldhoven:['fouquet'],tokyo:['son'],seoul:['lee'],
+ shenzhen:['ren','ma','wang-chuanfu'],hangzhou:['liang-wenfeng','wu','wang-xingxing'],beijing:['li','lei-jun','liang-rubo'],cambridge:['haas','hassabis'],paris:['mensch']};
+const LEADERS=new Proxy({},{get:(_,id)=>{const list=AT[id];if(!list)return undefined;const met=(S&&S.met)||{};const k=list.find(k=>!met[k]);return k?PEOPLE[k]:undefined}});
+const BOSSES={openai:[...PEOPLE.altman.slice(0,3),'Sam Altman runs OpenAI, the maker of ChatGPT. You\'re running his company in this race.'],
+ google:[...PEOPLE.pichai.slice(0,3),'Sundar Pichai runs Google and Alphabet. You\'re running Google in this race.'],
+ xai:[...PEOPLE.musk.slice(0,3),'Elon Musk runs xAI, Tesla and SpaceX. You\'re running his AI empire in this race.'],
+ deepseek:[...PEOPLE['liang-wenfeng'].slice(0,3),'Liang Wenfeng founded DeepSeek. You\'re running his open model in this race.'],
+ huawei:[...PEOPLE.ren.slice(0,3),'Ren Zhengfei founded Huawei. You\'re running Huawei in this race.'],
+ alibaba:[...PEOPLE.wu.slice(0,3),'Eddie Wu runs Alibaba. You\'re running Alibaba in this race.']};
+function openCast(){const o=document.getElementById('overlay');const met=(S&&S.met)||{};
+ o.innerHTML=`<div class="modal"><h2>THE <b>CAST</b></h2><p>Everyone in the race. Tap someone to hear who they are. You meet them by flying to their place on the map.</p><div class="castGrid">${Object.entries(PEOPLE).map(([k,P])=>`<button data-k="${k}"><img src="cards/${P[0]}.webp" alt="${P[1]}" loading="lazy"><small>${met[k]?'✓ met':Object.entries(AT).find(([,l])=>l.includes(k))?.[0]?'At '+SPOTS[Object.entries(AT).find(([,l])=>l.includes(k))[0]].n:''}</small></button>`).join('')}</div><button class="big" id="castClose">Back to the game</button></div>`;
+ o.style.display='flex';o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{o.style.display='none';showLeader(PEOPLE[b.dataset.k],'MEET')});document.getElementById('castClose').onclick=()=>{o.style.display='none'}}
 function showLeader(L,tag,speak=true){if(!L)return;const box=document.getElementById('meet');
  box.innerHTML=`<div class="frame"><img src="cards/${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
  box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
@@ -407,7 +436,7 @@ function moveTo(id){const m=me();if(S.phase!=='move'||S.over)return;
  const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;const from=m.pos;
  if(from!==id){S.phase='flying';m.pos='__air';render();m.pos=from;fly(from,id,m.c,cost>1?2200:1300,1.6,()=>{m.pos=id;S.phase='move';animView({...FULL},650,()=>land(m,id,true))},true)}else land(m,id)}
 function land(m,id,arrived){if(S.phase!=='move')return;m.pos=id;
- const d=drawCard(m,id);showDraw(d,id);S.phase='act';render();if(arrived){showArrival(id,d);S.met=S.met||{};if(LEADERS[id]&&!S.met[id]){S.met[id]=1;showLeader(LEADERS[id],'MEET')}}if(S.q===0&&!arrived&&!(LEADERS[id]))AU.say(`${d[1]} Now pick one big thing to do here, or skip.`)}
+ const d=drawCard(m,id);showDraw(d,id);S.phase='act';render();if(arrived){showArrival(id,d);S.met=S.met||{};const L=LEADERS[id];if(L){S.met[L[0]]=1;showLeader(L,'MEET')}}if(S.q===0&&!arrived)AU.say(`${d[1]} Now pick one big thing to do here, or skip.`)}
 function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const card=st[Math.floor(Math.random()*st.length)];if(card[2])card[2](c);return card}
 function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
  d.innerHTML=`<div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div><p style="margin:4px 0">${card[1]}</p><p style="margin:0;font-size:12px;color:var(--dim)">${SPOTS[id].info}</p>`}
