@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Race · Hova Matrix</title>
+<meta name="description" content="AI Race board game mockup: race the tech giants from today's real world to real AI by year five.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050c1c;--panel:#0b1a33;--line:#1d3a63;--ink:#e6f2ff;--dim:#8fb0d6;--cyan:#3fe0ff;--gold:#ffc83d;--orange:#ff8a1f;--red:#ff3b3b;--yellow:#ffe14a;--us:#4f9dff;--cn:#ff5a6e;--ok:#3ddc84}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:#071328;flex-wrap:wrap}
+.top a.back{color:var(--cyan);text-decoration:none;font-family:Rajdhani;font-weight:700;letter-spacing:.06em;font-size:13px}
+.top h1{margin:0;font-family:Rajdhani;font-size:20px;letter-spacing:.08em}
+.top h1 b{color:var(--gold)}
+.cal{margin-left:auto;display:flex;gap:8px;align-items:center;font-family:Rajdhani;font-weight:700;font-size:16px}
+.cal .q{background:#10264a;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;padding:10px;max-width:1500px;margin:0 auto}
+@media (max-width:900px){.game{grid-template-columns:1fr}}
+.boardwrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#061329}
+svg.board{display:block;width:100%;height:auto}
+.spot{cursor:pointer}
+.spot .ring{fill:rgba(63,224,255,.12);stroke:var(--cyan);stroke-width:3}
+.spot.reach .ring{fill:rgba(255,200,61,.22);stroke:var(--gold);stroke-width:4;animation:pulse 1.4s infinite}
+.spot.blocked .ring{fill:rgba(255,59,59,.3);stroke:var(--red)}
+.spot text{font:700 19px Rajdhani,sans-serif;fill:#fff;paint-order:stroke;stroke:#03101f;stroke-width:5px;pointer-events:none}
+@keyframes pulse{50%{stroke-opacity:.35}}
+.tri{fill:rgba(255,200,61,.06);stroke:var(--gold);stroke-width:5;stroke-dasharray:14 8;filter:drop-shadow(0 0 6px rgba(255,200,61,.8))}
+.loop{fill:none;stroke-width:4}
+.pawn{stroke:#fff;stroke-width:3;transition:all .5s}
+.side{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card h2{margin:0 0 6px;font:700 15px Rajdhani;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+.me{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:#0f2445;border-radius:8px;padding:6px 8px}
+.stat small{display:block;color:var(--dim);font-size:11px}
+.stat b{font:700 19px Rajdhani}
+.prog{height:10px;background:#0f2445;border-radius:6px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--gold))}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acts button{background:#12305a;border:1px solid #2b5590;border-radius:8px;padding:8px;text-align:left;min-height:52px}
+.acts button small{display:block;color:var(--dim);font-size:11px}
+.acts button:disabled{opacity:.38;cursor:not-allowed}
+.acts button.end{background:#2a1f05;border-color:var(--gold);grid-column:1/-1;text-align:center;font-weight:700}
+.draw{border-left:4px solid var(--cyan)}
+.draw.trouble{border-left-color:var(--red)}.draw.deal{border-left-color:var(--ok)}.draw.travel{border-left-color:var(--gold)}
+.draw .kind{font:700 12px Rajdhani;letter-spacing:.1em;color:var(--dim)}
+.bubble{position:relative;height:16px;border-radius:8px;background:linear-gradient(90deg,var(--yellow) 0 40%,var(--orange) 40% 70%,var(--red) 70%)}
+.bubble i{position:absolute;top:-4px;width:6px;height:24px;background:#fff;border-radius:3px;box-shadow:0 0 6px #fff;transition:left .4s}
+.stocks{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:14px 1fr 54px 64px;gap:6px;align-items:center;font-size:13px}
+.row .dot{width:12px;height:12px;border-radius:50%}
+.row .bar{height:6px;background:#0f2445;border-radius:4px;overflow:hidden}.row .bar i{display:block;height:100%}
+.row.you{font-weight:700}
+.log{max-height:150px;overflow:auto;font-size:12px;color:var(--dim)}
+.log p{margin:0 0 4px}.log p b{color:var(--ink)}
+.flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.flag{font-size:11px;padding:2px 7px;border-radius:10px;background:#3a0d12;border:1px solid var(--red)}
+.flag.good{background:#0d2a1a;border-color:var(--ok)}
+.overlay{position:fixed;inset:0;background:rgba(2,7,18,.88);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;padding:18px}
+.modal h2{font:700 26px Rajdhani;margin:0 0 4px;letter-spacing:.06em}.modal h2 b{color:var(--gold)}
+.modal p{color:var(--dim)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:12px 0}
+.pick button{background:#0f2445;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left}
+.pick button:hover{border-color:var(--gold)}
+.pick b{font:700 18px Rajdhani}.pick small{display:block;color:var(--dim)}
+.tag{font:700 11px Rajdhani;letter-spacing:.1em;padding:1px 6px;border-radius:4px}
+.tag.US{background:#12305a;color:#9cc8ff}.tag.CN{background:#4a1220;color:#ffb3bd}
+.big{background:var(--gold);color:#1a1200;border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+.ev{border-left:4px solid var(--orange);padding-left:10px;margin:8px 0}
+.how{font-size:13px;color:var(--dim);margin:0;padding-left:18px}
+.how li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="../index.html">← HOVA MATRIX</a>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.1</span></h1>
+  <div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
+</div>
+<div class="game">
+  <div class="boardwrap"><svg class="board" id="board" viewBox="0 0 1672 941" aria-label="World technology map board"></svg></div>
+  <div class="side">
+    <div class="card" id="meCard"></div>
+    <div class="card draw" id="drawCard"><div class="kind">YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there.</p></div>
+    <div class="card"><h2 id="actTitle">Actions</h2><div class="acts" id="acts"></div></div>
+    <div class="card"><h2>AI bubble meter</h2><div class="bubble"><i id="bubbleMark"></i></div><div id="bubbleTxt" style="font-size:12px;color:var(--dim);margin-top:6px"></div><div class="flags" id="flags"></div></div>
+    <div class="card"><h2>Race &amp; stock prices</h2><div class="stocks" id="stocks"></div></div>
+    <div class="card"><h2>News</h2><div class="log" id="log"></div></div>
+  </div>
+</div>
+<div class="overlay" id="overlay"></div>
+
+<script>
+// ---------- MAP SPOTS (pixel spots on the ASI Race map art) ----------
+const SPOTS={
+ seattle:{n:'Seattle',x:330,y:235,r:'US',tags:['cloud'],info:'Cloud capital: Amazon and Microsoft run huge data centers. Rent out computing power by the hour.'},
+ valley:{n:'Silicon Valley',x:325,y:275,r:'US',tags:['nvidia','ai','loop'],info:'Nvidia designs the top AI chips here, and OpenAI, Google and Anthropic build models. Gold triangle corner.'},
+ austin:{n:'Austin',x:400,y:308,r:'US',tags:['fab','level2','cloud'],info:"Musk's Terafab chip plant (Tesla, SpaceX, xAI) and Tesla's robots and cars."},
+ spruce:{n:'Spruce Pine',x:468,y:296,r:'US',tags:['quartz'],info:'Tiny North Carolina town. Much of the ultra-pure quartz used to make chip wafers comes from here.'},
+ cambridge:{n:'Cambridge',x:248,y:660,r:'EU',tags:['talent'],info:'Chip design (Arm) and AI research talent.'},
+ veldhoven:{n:'Veldhoven',x:300,y:673,r:'EU',tags:['asml'],info:'ASML: the only company that makes the top chip-printing machines. Only a few each year. Gold triangle corner.'},
+ paris:{n:'Paris',x:259,y:723,r:'EU',tags:['talent','ai'],info:"Europe's AI hub (Mistral). Good place to hire."},
+ dresden:{n:'Dresden',x:335,y:694,r:'EU',tags:['fab'],info:"'Silicon Saxony': Europe's biggest chip-making cluster."},
+ bengaluru:{n:'Bengaluru',x:1123,y:387,r:'IN',tags:['talent'],info:'Software and engineering talent for the whole world.'},
+ beijing:{n:'Beijing',x:1310,y:634,r:'CN',tags:['ai','talent','cloud'],info:"China's AI labs and government. Trains huge numbers of AI engineers."},
+ hangzhou:{n:'Hangzhou',x:1313,y:711,r:'CN',tags:['ai','talent'],info:'Home of DeepSeek and Alibaba. Cheap, open models that everybody downloads.'},
+ shanghai:{n:'Shanghai',x:1341,y:703,r:'CN',tags:['fab'],info:"China's chip makers (SMIC). Racing to build chips without ASML's best machines."},
+ shenzhen:{n:'Shenzhen',x:1288,y:761,r:'CN',tags:['level2','cloud'],info:'Huawei, BYD, electronics factories. Builds the robots, cars and phones that eat chips.'},
+ hsinchu:{n:'Hsinchu',x:1339,y:757,r:'TW',tags:['tsmc'],info:'TSMC prints almost all the top AI chips. Most valuable spot on the board. Gold triangle corner.'},
+ seoul:{n:'Seoul',x:1389,y:651,r:'KR',tags:['memory'],info:'Samsung and SK Hynix make the memory chips every AI needs.'},
+ tokyo:{n:'Tokyo',x:1443,y:669,r:'JP',tags:['money','level2','wafer'],info:"SoftBank's billions, robotics, and Japan's silicon wafer makers (the bread and butter of chips)."}
+};
+const REGION_GROUP={US:'west',EU:'europe',IN:'asia',CN:'asia',TW:'asia',KR:'asia',JP:'asia'};
+function travelCost(a,b){if(a===b)return 0;return REGION_GROUP[SPOTS[a].r]===REGION_GROUP[SPOTS[b].r]?1:3}
+
+// ---------- COMPANIES (start where the real world is, Dec 2026) ----------
+const COMPANIES=[
+ {id:'openai',n:'OpenAI',side:'US',c:'#7fd1ff',home:'valley',money:24,prog:30,chips:8,cap:8,talent:2,loops:1,open:false,note:'Top model. Lives on loop deals with Nvidia and Microsoft.'},
+ {id:'google',n:'Google',side:'US',c:'#ffd54a',home:'valley',money:40,prog:30,chips:10,cap:10,talent:2,loops:1,open:false,note:'Most money and its own TPU chips. Slow and steady.'},
+ {id:'xai',n:'xAI · Musk',side:'US',c:'#c9c9ff',home:'austin',money:20,prog:24,chips:8,cap:8,talent:1,loops:0,open:false,fab:{land:true},note:'Owns the whole loop: Terafab land already bought in Austin.'},
+ {id:'deepseek',n:'DeepSeek',side:'CN',c:'#ff7a8c',home:'hangzhou',money:12,prog:25,chips:6,cap:6,talent:2,loops:0,open:true,note:'Open source. Cheap, clever, cut off from top chips.'},
+ {id:'huawei',n:'Huawei',side:'CN',c:'#ff4d4d',home:'shenzhen',money:22,prog:18,chips:8,cap:8,talent:1,loops:0,open:false,fab:{land:true,power:true},note:'Building its own chips. Needs printing machines it can\'t buy.'},
+ {id:'alibaba',n:'Alibaba',side:'CN',c:'#ffa24d',home:'hangzhou',money:26,prog:22,chips:7,cap:7,talent:1,loops:0,open:true,note:'Cloud giant with free Qwen models.'}
+];
+const FAB_SITES=['austin','dresden','shanghai'];
+
+// ---------- SPOT CARD STACKS ----------
+const STACKS={
+ hsinchu:[['fact','TSMC makes almost all of the world\'s top AI chips on one island.'],['deal','TSMC squeezes you in: +3 chips.',p=>p.chips+=3],['trouble','Earthquake! Factories pause. Lose 2 chips.',p=>p.chips=Math.max(0,p.chips-2)],['travel','Need machines? ASML has a new one. Go to Veldhoven next.']],
+ veldhoven:[['fact','Each top ASML machine costs a few hundred million dollars and takes years to make.'],['fact','The US blocks ASML from selling its best machines to China.'],['travel','Machine ready. Take it to a chip factory site.']],
+ valley:[['fact','Nvidia has over 60% of the world\'s AI computing power.'],['deal','Investor hype! +$3B.',p=>p.money+=3],['trouble','Your top researchers get poached. Talent -1.',p=>p.talent=Math.max(1,p.talent-1)]],
+ spruce:[['fact','Desert sand is no good. Chips need quartz 99.999999999% pure.'],['deal','Quartz contract signed: +$2B saved.',p=>p.money+=2]],
+ austin:[['fact','Musk says the chips he can buy cover about 2% of what his companies need. That\'s why Terafab.'],['deal','Texas tax break: +$2B.',p=>p.money+=2]],
+ seattle:[['fact','US cloud giants are spending around $764B on AI in 2026.'],['deal','Cloud credits: +2 capacity.',p=>p.cap+=2]],
+ shenzhen:[['fact','Shenzhen builds a huge share of the world\'s electronics.'],['deal','Robot order: +$3B.',p=>p.money+=3]],
+ hangzhou:[['fact','Chinese models got about 78% of Hugging Face downloads (US + China) in Q3 2026.'],['deal','Developers love your free model: +2 progress.',p=>p.prog+=2]],
+ beijing:[['fact','72% of top AI researchers educated in China end up working in the US.'],['deal','State fund backs you: +$4B.',p=>p.money+=4]],
+ shanghai:[['fact','China is racing to build its own chip-printing machines.'],['trouble','Yield problems: lose $2B.',p=>p.money=Math.max(0,p.money-2)]],
+ seoul:[['fact','No memory chips, no AI. Korea makes most of them.'],['trouble','Memory shortage: prices up, lose $2B.',p=>p.money=Math.max(0,p.money-2)]],
+ tokyo:[['fact','Shin-Etsu and SUMCO make a huge share of the world\'s silicon wafers.'],['fact','Japan is testing diamond wafers: cooler, stronger chips. Still early.']],
+ cambridge:[['fact','Arm, designed in Cambridge, is inside almost every phone.']],
+ paris:[['fact','Mistral is Europe\'s biggest AI lab.']],
+ dresden:[['fact','Europe wants its own chip factories so it isn\'t stuck behind Taiwan.']],
+ bengaluru:[['fact','India trains more software engineers than almost anywhere.']]
+};
+
+// ---------- PRESIDENT / NEWS EVENTS ----------
+const EVENTS=[
+ {t:'US chip ban tightens',d:'Trump card: China can\'t buy at Nvidia or ASML for 2 quarters.',f:s=>{s.ban=Math.max(s.ban,2)}},
+ {t:'H200 deal',d:'Trump card: China may buy older Nvidia chips this quarter.',f:s=>{s.ban=0}},
+ {t:'Taiwan tension',d:'Xi card: ships circle Taiwan. Hsinchu closed for 2 quarters.',f:s=>{s.taiwan=2}},
+ {t:'Chip boss out',d:'Scandal! Nvidia\'s boss resigns. Nvidia closed 1 quarter, bubble +2, US stocks drop.',f:s=>{s.nvidia=1;s.bubble+=2;s.bossOut=true;s.cos.forEach(c=>{if(c.side==='US')c.stock*=0.9})}},
+ {t:'DeepSeek moment',d:'A cheap Chinese model shocks the market. Open-source players +4 progress, bubble +1.',f:s=>{s.bubble+=1;s.cos.forEach(c=>{if(c.open)c.prog+=4})}},
+ {t:'Power crunch',d:'Grids can\'t keep up. Everyone loses 2 capacity.',f:s=>{s.cos.forEach(c=>c.cap=Math.max(4,c.cap-2))}},
+ {t:'Big data center subsidies',d:'Both presidents pay for data centers. Everyone +2 capacity.',f:s=>{s.cos.forEach(c=>c.cap+=2)}},
+ {t:'Xi bans Nvidia at home',d:'Xi card: Chinese firms told to skip Nvidia and buy local chips. Chinese players +$2B from the state.',f:s=>{s.cos.forEach(c=>{if(c.side==='CN')c.money+=2})}},
+ {t:'Calm quarter',d:'Nothing big. Everyone keeps building.',f:s=>{}}
+];
+
+// ---------- STATE ----------
+let S=null;
+function fresh(meId){
+ const cos=COMPANIES.map(c=>Object.assign({fab:{},level2:0,favor:0,equity:100,pos:c.home,stock:0},JSON.parse(JSON.stringify(c))));
+ cos.forEach(c=>{c.fab=Object.assign({land:false,power:false,machine:false,done:false},c.fab);c.stock=price(c,2)});
+ return {q:0,maxQ:20,cos,me:meId,turn:0,bubble:3,machines:4,ban:2,taiwan:0,nvidia:0,bossOut:false,phase:'move',over:false,log:[],quartz:{}};
+}
+function price(c,b){return Math.round(40+c.prog*3+(b??S.bubble)*6+c.loops*8)}
+const me=()=>S.cos.find(c=>c.id===S.me);
+const QN=q=>'Q'+(q%4+1)+' '+(2027+Math.floor(q/4));
+function log(h){S.log.unshift(h);if(S.log.length>60)S.log.pop()}
+
+// ---------- BOARD DRAW ----------
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function drawBoard(){
+ const svg=document.getElementById('board');svg.innerHTML='';
+ el('image',{href:'board-map.webp',x:0,y:0,width:1672,height:941},svg);
+ // gold triangle: ASML -> TSMC -> Nvidia
+ const v=SPOTS.veldhoven,h=SPOTS.hsinchu,n=SPOTS.valley;
+ el('polygon',{class:'tri',points:`${v.x},${v.y} ${h.x},${h.y} ${n.x},${n.y}`},svg);
+ // bubble loops (orange, red when hot)
+ const hot=S.bubble>=7?'var(--red)':S.bubble>=4?'var(--orange)':'var(--yellow)';
+ S.cos.forEach((c,i)=>{for(let k=0;k<c.loops;k++){const a=SPOTS[c.home],b=SPOTS.valley;const mx=(a.x+b.x)/2+40+k*18+i*6,my=(a.y+b.y)/2-60-k*22;
+  el('circle',{class:'loop',cx:c.home==='valley'?b.x+50+k*16:mx,cy:c.home==='valley'?b.y-70-k*14:my,r:22+k*4,stroke:hot,'stroke-dasharray':'30 8'},svg)}});
+ const m=me();const reach=S.phase==='move'&&!S.over;
+ for(const id in SPOTS){const s=SPOTS[id];
+  const blocked=(id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0);
+  const cost=travelCost(m.pos,id);
+  const g=el('g',{class:'spot'+(reach&&!blocked&&cost<=m.money?' reach':'')+(blocked?' blocked':''),tabindex:0},svg);
+  el('circle',{class:'ring',cx:s.x,cy:s.y,r:17},g);
+  el('circle',{cx:s.x,cy:s.y,r:30,fill:'transparent'},g);
+  const lbl=(id==='spruce'?'Spruce Pine ':'')+(reach&&cost?`$${cost}B`:'');
+  if(lbl){const t=el('text',{x:s.x+10,y:s.y-22},g);t.textContent=lbl}
+  g.addEventListener('click',()=>moveTo(id));
+ }
+ // pawns
+ S.cos.forEach((c,i)=>{const s=SPOTS[c.pos];const a=i/S.cos.length*Math.PI*2;
+  el('circle',{class:'pawn',cx:s.x+Math.cos(a)*24,cy:s.y+Math.sin(a)*24,r:c.id===S.me?13:9,fill:c.c},svg)});
+}
+
+// ---------- UI ----------
+function render(){
+ drawBoard();
+ const m=me();
+ document.getElementById('calQ').textContent=QN(S.q);
+ document.getElementById('calLeft').textContent=`${S.maxQ-S.q} quarters to year five`;
+ document.getElementById('meCard').innerHTML=`<h2><span class="tag ${m.side}">${m.side}</span> ${m.n}${m.open?' · open source':''}</h2>
+ <div class="me"><div class="stat"><small>Money</small><b>$${m.money}B</b></div><div class="stat"><small>Chips</small><b>${m.chips}</b></div><div class="stat"><small>Power cap.</small><b>${m.cap}</b></div>
+ <div class="stat"><small>Talent</small><b>${m.talent}</b></div><div class="stat"><small>Products</small><b>${m.level2}</b></div><div class="stat"><small>Loops</small><b>${m.loops}</b></div></div>
+ <div style="margin-top:8px;font-size:12px;color:var(--dim)">AI progress <b style="color:var(--ink)">${Math.min(100,Math.round(m.prog))}/100</b> · Factory: ${fabTxt(m)} · Favor ${m.favor}${m.equity<100?' · Own '+m.equity+'%':''}</div>
+ <div class="prog"><i style="width:${Math.min(100,m.prog)}%"></i></div>`;
+ // actions
+ const acts=document.getElementById('acts');acts.innerHTML='';
+ if(S.phase==='act'&&!S.over){document.getElementById('actTitle').textContent='Do one big thing at '+SPOTS[m.pos].n;
+  actionsFor(m).forEach(a=>{const b=document.createElement('button');b.innerHTML=`${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();finishMyTurn()};acts.appendChild(b)});
+  const e=document.createElement('button');e.className='end';e.textContent='Skip · end turn';e.onclick=finishMyTurn;acts.appendChild(e);
+ } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent='Step 2 · Move: tap the map or a place below';
+  Object.keys(SPOTS).forEach(id=>{const blocked=(id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0);const cost=travelCost(m.pos,id);
+   const b=document.createElement('button');b.innerHTML=`${SPOTS[id].n}${id===m.pos?' (stay)':''}<small>${blocked?'Closed':(cost?'$'+cost+'B':'free')} · ${SPOTS[id].tags.join(', ')}</small>`;b.disabled=blocked||cost>m.money;b.onclick=()=>moveTo(id);acts.appendChild(b)})}
+ // bubble
+ document.getElementById('bubbleMark').style.left=`calc(${Math.min(10,S.bubble)*10}% - 3px)`;
+ document.getElementById('bubbleTxt').textContent=`${S.bubble}/10 · ${S.bubble>=7?'RED: could pop any quarter':S.bubble>=4?'Orange: getting hot':'Yellow: calm'} · Every loop deal pushes it up.`;
+ const f=[];if(S.ban)f.push(`US chip ban (${S.ban}q)`);if(S.taiwan)f.push(`Taiwan closed (${S.taiwan}q)`);if(S.nvidia)f.push('Nvidia boss out');f.push(`ASML machines left: ${S.machines}`);
+ document.getElementById('flags').innerHTML=f.map(x=>`<span class="flag${x.startsWith('ASML')?' good':''}">${x}</span>`).join('');
+ // stocks
+ const sorted=[...S.cos].sort((a,b)=>b.prog-a.prog);
+ document.getElementById('stocks').innerHTML=sorted.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}<div class="bar"><i style="width:${Math.min(100,c.prog)}%;background:${c.c}"></i></div></span><span>${Math.min(100,Math.round(c.prog))}%</span><span>$${Math.round(c.stock)}</span></div>`).join('');
+ document.getElementById('log').innerHTML=S.log.map(x=>`<p>${x}</p>`).join('');
+}
+function fabTxt(c){if(c.fab.done)return 'running ✓';const p=['land','machine','power'].filter(k=>c.fab[k]);return p.length?p.join('+')+' ('+p.length+'/3)':'none'}
+
+// ---------- ACTIONS ----------
+function chinaBlocked(c){return c.side==='CN'&&S.ban>0}
+function actionsFor(c,forCpu){
+ const s=SPOTS[c.pos],T=s.tags,A=[];
+ if(T.includes('nvidia')){A.push({k:'nvidia',l:'Buy Nvidia chips',d:chinaBlocked(c)?'Blocked by US ban':(c.side==='CN'?'Older H200s: 4 chips for $5B':'8 chips for $6B'),ok:!chinaBlocked(c)&&S.nvidia===0&&c.money>=(c.side==='CN'?5:6),run:()=>{const cn=c.side==='CN';c.money-=cn?5:6;c.chips+=cn?4:8;say(c,`bought ${cn?4:8} Nvidia chips`)}});
+  A.push({k:'loop',l:'Loop deal with Nvidia',d:'+$8B now · bubble +1',ok:S.nvidia===0,run:()=>{c.money+=8;c.loops++;S.bubble++;say(c,'made a <b style="color:var(--orange)">loop deal</b> with Nvidia (+$8B, bubble up)')}})}
+ if(T.includes('tsmc'))A.push({k:'tsmc',l:'Buy TSMC chips',d:'6 custom chips for $4B',ok:S.taiwan===0&&c.money>=4,run:()=>{c.money-=4;c.chips+=6;say(c,'bought 6 chips from TSMC')}});
+ if(T.includes('asml')){const own=c.fab.machine;A.push({k:'asml',l:'Buy ASML machine',d:chinaBlocked(c)?'Blocked by US ban':`$6B · ${S.machines} left`,ok:!own&&!chinaBlocked(c)&&S.machines>0&&c.money>=6,run:()=>{c.money-=6;S.machines--;c.fab.machine=true;say(c,'bought an <b style="color:var(--gold)">ASML printing machine</b>');checkFab(c)}})}
+ if(T.includes('fab')){A.push({k:'land',l:'Buy factory land',d:'$4B · step 1 of your chip factory',ok:!c.fab.land&&c.money>=4,run:()=>{c.money-=4;c.fab.land=true;c.fab.site=c.pos;say(c,`bought factory land in ${s.n}`);checkFab(c)}});
+  A.push({k:'power',l:'Add factory power & water',d:'$4B · needs land first',ok:c.fab.land&&!c.fab.power&&c.money>=4,run:()=>{c.money-=4;c.fab.power=true;say(c,'hooked up factory power and water');checkFab(c)}})}
+ if(T.includes('cloud'))A.push({k:'dc',l:'Build data center',d:'$5B · +4 power capacity',ok:c.money>=5,run:()=>{c.money-=5;c.cap+=4;say(c,`built a data center in ${s.n}`)}});
+ if(T.includes('loop')||T.includes('cloud'))if(!T.includes('nvidia'))A.push({k:'cloudloop',l:'Loop deal with cloud giant',d:'+$6B now · bubble +1',ok:true,run:()=>{c.money+=6;c.loops++;S.bubble++;say(c,'made a cloud <b style="color:var(--orange)">loop deal</b>')}});
+ if(T.includes('talent'))A.push({k:'hire',l:'Hire researchers',d:'$3B · talent +1',ok:c.money>=3,run:()=>{c.money-=3;c.talent++;say(c,`hired researchers in ${s.n}`)}});
+ if(T.includes('level2'))A.push({k:'l2',l:'Build product line',d:'$4B · robots/cars/apps · +$2B a quarter, eats 1 chip',ok:c.money>=4,run:()=>{c.money-=4;c.level2++;say(c,`launched a product line in ${s.n}`)}});
+ if(T.includes('money'))A.push({k:'raise',l:'Raise money (SoftBank)',d:'+$12B · they take 10% of you',ok:c.equity>40,run:()=>{c.money+=12;c.equity-=10;say(c,'raised $12B from SoftBank')}});
+ if(T.includes('memory'))A.push({k:'mem',l:'Lock memory supply',d:'$3B · +3 chips',ok:c.money>=3,run:()=>{c.money-=3;c.chips+=3;say(c,'locked in memory chips')}});
+ if(T.includes('quartz'))A.push({k:'quartz',l:'Quartz contract',d:'$2B · factory makes +2 chips a quarter',ok:!S.quartz[c.id]&&c.money>=2,run:()=>{c.money-=2;S.quartz[c.id]=true;say(c,'signed a Spruce Pine quartz contract')}});
+ if(T.includes('ai'))A.push({k:'open',l:c.open?'Go closed (paid)':'Go open source',d:c.open?'Full income, lose the free-model boost':'Half income, +25% progress if your model is good',ok:true,run:()=>{c.open=!c.open;say(c,c.open?'went open source':'went back to a paid model')}});
+ if(T.includes('wafer'))A.push({k:'diamond',l:'Diamond wafer research',d:'$5B · 40% chance: +3 talent',ok:c.money>=5,run:()=>{c.money-=5;if(Math.random()<.4){c.talent+=3;say(c,'<b>cracked diamond wafers!</b> talent +3')}else say(c,'spent on diamond wafers, no luck yet')}});
+ return A;
+}
+function checkFab(c){if(c.fab.land&&c.fab.power&&c.fab.machine&&!c.fab.done){c.fab.done=true;if(c.fab.site&&REGION_GROUP[SPOTS[c.fab.site].r]===(c.side==='US'?'west':'asia'))c.favor++;say(c,'<b style="color:var(--gold)">opened its own chip factory!</b> +6 chips every quarter')}}
+function say(c,t){log(`<b style="color:${c.c}">${c.n}</b> ${t}`)}
+
+// ---------- TURN FLOW ----------
+function moveTo(id){const m=me();if(S.phase!=='move'||S.over)return;
+ if((id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0))return;
+ const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;m.pos=id;
+ const d=drawCard(m,id);showDraw(d,id);S.phase='act';render()}
+function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const card=st[Math.floor(Math.random()*st.length)];if(card[2])card[2](c);return card}
+function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
+ d.innerHTML=`<div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div><p style="margin:4px 0">${card[1]}</p><p style="margin:0;font-size:12px;color:var(--dim)">${SPOTS[id].info}</p>`}
+function finishMyTurn(){if(S.over)return;S.phase='wait';render();
+ const others=S.cos.filter(c=>c.id!==S.me);let i=0;
+ const step=()=>{if(i<others.length){cpuTurn(others[i++]);render();setTimeout(step,260)}else endQuarter()};setTimeout(step,200)}
+function cpuTurn(c){
+ // pick a destination by need
+ let want;
+ if(!c.fab.done&&c.fab.land&&c.fab.power&&!c.fab.machine&&!chinaBlocked(c)&&S.machines>0&&c.money>=9)want='veldhoven';
+ else if(c.chips<c.cap*0.6)want=(c.side==='US'||!S.ban)&&S.nvidia===0?'valley':(S.taiwan?'seoul':'hsinchu');
+ else if(c.chips>c.cap+4)want=c.side==='US'?'seattle':'beijing';
+ else if(c.money<6)want=c.side==='US'?'valley':'tokyo';
+ else want=['cambridge','bengaluru','austin','shenzhen','hangzhou',c.home][Math.floor(Math.random()*6)];
+ if((want==='hsinchu'&&S.taiwan)||(want==='valley'&&S.nvidia))want=c.home;
+ if(travelCost(c.pos,want)>c.money)want=c.pos;
+ c.money-=travelCost(c.pos,want);c.pos=want;drawCard(c,want);
+ const A=actionsFor(c,true).filter(a=>a.ok&&a.k!=='open');
+ const pref=['asml','power','land','nvidia','tsmc','mem','dc','hire','l2','raise','loop','cloudloop','quartz'];
+ if(c.money<5&&S.bubble<8){const l=A.find(a=>a.k==='loop'||a.k==='cloudloop');if(l){l.run();return}}
+ for(const k of pref){const a=A.find(x=>x.k===k);if(a&&!(k==='raise'&&c.money>10)&&!(k.includes('loop')&&S.bubble>=7)){a.run();return}}
+}
+function endQuarter(){
+ S.q++;
+ // get paid + train: chips + power -> model -> customers -> money
+ S.cos.forEach(c=>{
+  if(c.fab.done)c.chips+=6+(S.quartz[c.id]?2:0);
+  const use=Math.min(c.chips,c.cap);c.chips-=use;
+  const prodChips=Math.min(c.level2,c.chips);c.chips-=prodChips;
+  let gain=use*(0.32+0.1*c.talent);
+  if(c.open)gain*=c.prog>=S.cos.reduce((m,x)=>Math.max(m,x.prog),0)-12?1.25:1.0;
+  c.prog+=gain;
+  let inc=2+c.prog*0.1+prodChips*2;if(c.open)inc*=0.5;inc*=c.equity/100;
+  c.money=Math.round(c.money+inc);
+ });
+ // president / news event
+ const ev=S.bossOut?{t:'Chip boss back',d:'A president makes a call. Nvidia\'s boss is reinstated: market bounces, bubble -1.',f:s=>{s.bossOut=false;s.bubble=Math.max(0,s.bubble-1);s.cos.forEach(c=>{if(c.side==='US')c.stock*=1.2})}}:EVENTS[Math.floor(Math.random()*EVENTS.length)];
+ S.ban=Math.max(0,S.ban-1);S.taiwan=Math.max(0,S.taiwan-1);S.nvidia=Math.max(0,S.nvidia-1);
+ ev.f(S);log(`<b style="color:var(--orange)">${QN(S.q)} · ${ev.t}:</b> ${ev.d}`);
+ // bailout: favor cancels a bad hit to your money
+ // bubble pop
+ let popped=false;if(S.bubble>=10||(S.bubble>=7&&Math.random()<0.25)){popped=true;
+  S.cos.forEach(c=>{const hit=c.loops*4;c.money=Math.max(0,c.money-hit);if(c.favor>0&&hit>0){c.favor--;c.money+=Math.round(hit/2);say(c,'cashed a president favor: bailout!')}c.loops=0;c.stock*=0.55});
+  log('<b style="color:var(--red)">💥 THE AI BUBBLE POPPED.</b> Everyone in loop deals loses $4B per loop. Stocks crash.');S.bubble=2}
+ S.cos.forEach(c=>{const target=price(c);c.stock=popped?c.stock:c.stock*0.5+target*0.5});
+ const ev2=ev;S.phase='move';
+ const win=S.cos.filter(c=>c.prog>=100).sort((a,b)=>b.prog-a.prog)[0];
+ if(win||S.q>=S.maxQ){S.over=true;render();showEnd(win);return}
+ render();showQuarter(ev2,popped);
+ const d=document.getElementById('drawCard');d.className='card draw';d.innerHTML=`<div class="kind">${QN(S.q)} · YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there (cost shown). The gold triangle is where chips come from.</p>`;
+}
+function showQuarter(ev,popped){const o=document.getElementById('overlay');
+ o.innerHTML=`<div class="modal"><h2>${QN(S.q)}</h2><div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p></div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
+ o.style.display='flex';document.getElementById('go').onclick=()=>{o.style.display='none'}}
+function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
+ o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Year five is over. '+champ.n+' got closest to real AI.'}</p>
+ <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${Math.min(100,Math.round(c.prog))}%</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
+ <p style="margin-top:12px"><button class="big" onclick="startPick()">Play again</button></p></div>`;o.style.display='flex'}
+
+// ---------- START ----------
+function startPick(){const o=document.getElementById('overlay');
+ o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b></h2><p>The board starts where the real world is today, December 2026. Pick your company and race to real AI before year five ends.</p>
+ <ol class="how"><li><b>Calendar</b> moves a quarter; a president or news card goes off.</li><li><b>Move</b>: tap a spot. Short hops $1B, across the world $3B.</li><li><b>Draw</b>: every spot has its own card pile.</li><li><b>Act</b>: one big thing (buy chips, build data centers, hire, build your chip factory piece by piece, or make a loop deal).</li><li><b>Get paid</b>: chips + power train your model, customers pay you.</li></ol>
+ <p>Gold triangle: <b style="color:var(--gold)">ASML → TSMC → Nvidia</b>. Orange loops are deals that pump the bubble. In the red, it can pop.</p>
+ <div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Start: AI ${c.prog}% · $${c.money}B</small></button>`).join('')}</div></div>`;
+ o.style.display='flex';o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S=fresh(b.dataset.id);o.style.display='none';
+  log('<b>Dec 2026:</b> Jensen Huang is back at Nvidia. Terafab is going up in Austin. The US blocks its newest chips from China. The race is on.');render()})}
+S=fresh('openai');render();startPick();
+window.__AIRACE={get S(){return S},moveTo,finishMyTurn,actionsFor,me};
+</script>
+</body>
+</html>
