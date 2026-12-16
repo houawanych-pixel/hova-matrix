@@ -128,6 +128,7 @@ svg.board{touch-action:none;cursor:grab}
 #arrive .cap small{display:block;font:400 11px Inter;color:#cfe3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#arrive .credit{position:absolute;right:6px;top:4px;font:400 9px Inter;color:rgba(255,255,255,.7);text-shadow:0 0 3px #000}#arrive .sat.none{display:none}
 #arrive .body{padding:8px 12px 10px;font-size:13px}
 #arrive .sat.has .tiles,#arrive .sat.has .credit,#arrive .sat.has .pin{display:none}#arrive .sat img.place{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:satZoom 2.4s ease-out}
+#meet.fig canvas.clip{display:block;height:min(56vh,480px);width:auto;max-width:100%;margin:0 auto;filter:drop-shadow(0 0 14px rgba(63,224,255,.5))}#meet.fig.bioOpen canvas.clip{height:min(38vh,300px)}
 #meet.fig.bioOpen img{height:min(38vh,300px)}
 .meetBtns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.meetBtns button{flex:1;min-height:40px;border-radius:8px;border:1px solid var(--cyan);background:#0f2445;color:var(--ink);font-weight:700;padding:6px 8px}.meetBtns .gold{background:var(--gold);color:#1a1200;border-color:var(--gold)}#meet .bio{margin:6px 0 0}
 .qch{display:grid;gap:6px;margin-top:8px}.qch button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);background:#2a2208;color:var(--ink)}.qch button b{display:block;font-size:15px}.qch small{color:var(--dim)}
@@ -203,7 +204,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.8</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.9</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -291,6 +292,16 @@ const STACKS={
 
 // ---------- PRESIDENT / NEWS EVENTS ----------
 // ---------- ARTWORK (Hova's GPT scenes, cut from his sheets into art/) ----------
+// talking clips (green screen, Hova's): play once with sound when you meet them, then hold the first frame as idle
+const CLIPS={huang:'figs/huang-talk.mp4'};
+function attachClip(box,id){const img=box.querySelector('.frame img');if(!img||!CLIPS[id])return false;
+ const v=document.createElement('video');v.src=CLIPS[id];v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.crossOrigin='anonymous';
+ const cv=document.createElement('canvas');cv.className='clip';cv.width=544;cv.height=480;img.replaceWith(cv);const cx=cv.getContext('2d',{willReadFrequently:true});
+ const draw=()=>{if(!cv.isConnected){v.pause();return}if(v.readyState>=2){cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
+  for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],m=Math.max(r,b);if(g>m+40){const k=Math.min(1,(g-m-40)/60);a[i+3]=255*(1-k)}if(g>m)a[i+1]=m}cx.putImageData(d,0,0)}requestAnimationFrame(draw)};
+ v.onended=()=>{v.currentTime=0;v.pause()};
+ v.addEventListener('loadeddata',()=>{try{AU.stop()}catch{};v.muted=!!(window.__auMuted);v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})},{once:true});
+ requestAnimationFrame(draw);return true}
 const FIGS={'adcock':1,'altman':1,'amodei':1,'bezos':1,'biden':1,'fouquet':1,'haas':1,'hassabis':1,'huang':1,'karp':1,'lee':1,'lei-jun':1,'li':1,'liang-rubo':1,'liang-wenfeng':1,'luckey':1,'ma':1,'mensch':1,'musk':1,'nadella':1,'pichai':1,'ren':1,'son':1,'su':1,'tan':1,'ternus':1,'trump':1,'wang-chuanfu':1,'wang-xingxing':1,'wei':1,'wu':1,'xi':1,'zuckerberg':1}; // full-body green-screen cutouts in figs/
 const ART_EV={'US chip ban tightens':'card-ban','H200 deal':'event-17','Taiwan tension':'card-taiwan','Chip boss out':'event-19','Chip boss back':'event-19','DeepSeek moment':'card-deepseek','Power crunch':'card-power','Big data center subsidies':'card-subsidy','Xi bans Nvidia at home':'event-18','Drone war demand':'card-drones','Energy shock':'card-energy','Calm quarter':'card-calm'};
 const ART_PLACE={seattle:1,valley:1,austin:1,spruce:1,cambridge:1,veldhoven:1,paris:1,dresden:1,bengaluru:1,beijing:1,hangzhou:1,shanghai:1,shenzhen:1,hsinchu:1,seoul:1,tokyo:1};
@@ -408,16 +419,16 @@ function openCast(){const o=document.getElementById('overlay');const met=(S&&S.m
  o.innerHTML=`<div class="modal"><h2>THE <b>CAST</b></h2><p>Everyone in the race. Tap someone to hear who they are. You meet them by flying to their place on the map.</p><div class="castGrid">${Object.entries(PEOPLE).map(([k,P])=>`<button data-k="${k}"><img src="cards/${P[0]}.webp" alt="${P[1]}" loading="lazy"><small>${met[k]?'✓ met':Object.entries(AT).find(([,l])=>l.includes(k))?.[0]?'At '+SPOTS[Object.entries(AT).find(([,l])=>l.includes(k))[0]].n:''}</small></button>`).join('')}</div><button class="big" id="castClose">Back to the game</button></div>`;
  o.style.display='flex';o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{o.style.display='none';showLeader(PEOPLE[b.dataset.k],'WHO IS')});document.getElementById('castClose').onclick=()=>{o.style.display='none'}}
 function showLeader(L,tag,speak=true){try{window.scrollTo(0,0)}catch{}if(!L)return;const box=document.getElementById('meet');
- const fig=FIGS[L[0]];box.innerHTML=`<div class="frame"><img src="${fig?'figs/':'cards/'}${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
- box.classList.toggle('tall',!!L[5]&&!fig);box.classList.toggle('fig',!!fig);box.classList.remove('bioOpen');box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
+ const fig=FIGS[L[0]]||CLIPS[L[0]];box.innerHTML=`<div class="frame"><img src="${fig?'figs/':'cards/'}${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
+ box.classList.toggle('tall',!!L[5]&&!fig);box.classList.toggle('fig',!!fig);box.classList.remove('bioOpen');const hasClip=attachClip(box,L[0]);box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
  box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');AU.stop()};
  const spot=S&&me()&&me().pos,canAsk=tag==='MEET'&&QUESTIONS[spot]&&!(S.asked||{})[spot];
  if(canAsk){const sy=box.querySelector('.say');const txt=sy.childNodes[1];if(txt)txt.textContent='';
   sy.insertAdjacentHTML('beforeend',`<div class="meetBtns"><button id="whoBtn">🗣 Who are you?</button><button id="qBtn" class="gold">❓ Ask me the question</button></div>`);
   box.querySelector('#whoBtn').onclick=e=>{e.target.remove();box.classList.add('bioOpen');sy.insertAdjacentHTML('beforeend',`<p class="bio">${L[3]}</p>`);AU.narrate(L[3],L[4]||'m',true)};
   box.querySelector('#qBtn').onclick=()=>askQuestion(spot);
-  if(speak)AU.read(`You meet ${L[1]}, ${L[2]}. Ask who they are, or go straight to the question.`,true);return}
- if(speak)AU.narrate(L[3],L[4]||'m')}
+  if(speak&&!hasClip)AU.read(`You meet ${L[1]}, ${L[2]}. Ask who they are, or go straight to the question.`,true);return}
+ if(speak&&!hasClip)AU.narrate(L[3],L[4]||'m')}
 
 // ---------- REAL QUESTIONS: when you meet someone, ask "Who are you?" or go straight to the question ----------
 // Each is a real choice companies faced. Lines are told by the narrator, never invented quotes. 'real' = what actually happened.
@@ -829,7 +840,7 @@ function startPick(){const o=document.getElementById('overlay');
 const AU=(()=>{
  const cv=document.getElementById('auCanvas'),cx=cv.getContext('2d',{willReadFrequently:true});
  const V={idle:document.getElementById('auIdle'),talk:document.getElementById('auTalk'),wave:document.getElementById('auWave')};
- let cur=V.idle,muted=false,said=0;try{muted=localStorage.getItem('airace-au-mute')==='1'}catch{}
+ let cur=V.idle,muted=false,said=0;try{muted=localStorage.getItem('airace-au-mute')==='1'}catch{};window.__auMuted=muted;
  const bub=document.getElementById('auBubble'),txt=document.getElementById('auText'),ask=document.getElementById('auAsk');
  document.getElementById('auMute').textContent=muted?'🔇':'🔊';
  function use(v){if(cur===v)return;cur.pause();cur=v;v.currentTime=0;v.play().catch(()=>{})}
@@ -870,7 +881,7 @@ const AU=(()=>{
  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,l:box.offsetLeft,t:box.offsetTop,moved:false};cv.setPointerCapture(e.pointerId)});
  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved){box.style.left=Math.max(0,Math.min(innerWidth-box.offsetWidth,drag.l+dx))+'px';box.style.top=Math.max(0,Math.min(innerHeight-box.offsetHeight,drag.t+dy))+'px';box.style.bottom='auto';const r=box.getBoundingClientRect();bub.style.left=Math.min(innerWidth-200,r.right+6)+'px';bub.style.bottom=Math.max(8,innerHeight-r.bottom)+'px'}});
  cv.addEventListener('pointerup',()=>{if(drag&&!drag.moved)openAsk();drag=null});
- document.getElementById('auMute').onclick=()=>{muted=!muted;try{localStorage.setItem('airace-au-mute',muted?'1':'0')}catch{};document.getElementById('auMute').textContent=muted?'🔇':'🔊';if(muted)stop()};
+ document.getElementById('auMute').onclick=()=>{muted=!muted;window.__auMuted=muted;try{localStorage.setItem('airace-au-mute',muted?'1':'0')}catch{};document.getElementById('auMute').textContent=muted?'🔇':'🔊';if(muted)stop()};
  document.getElementById('auHide').onclick=()=>{box.style.display='none';bub.style.display='none';stop();document.getElementById('auShow').style.display='inline-block'};
  function openAsk(){ask.style.display='block';say(S&&S.phase!=='pick'?'Hi! What do you want to know? Ask me anything about the race.':'Hi! Pick a company to start, or ask me anything.',{keep:true});setTimeout(()=>document.getElementById('auQ').focus({preventScroll:true}),50)}
  document.getElementById('auForm').onsubmit=e=>{e.preventDefault();const q=document.getElementById('auQ').value.trim();if(q){document.getElementById('auQ').value='';answer(q)}};
