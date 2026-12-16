@@ -130,6 +130,7 @@ svg.board{touch-action:none;cursor:grab}
 #arrive .sat.has .tiles,#arrive .sat.has .credit,#arrive .sat.has .pin{display:none}#arrive .sat img.place{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:satZoom 2.4s ease-out}
 .modal img.art{width:100%;max-height:34vh;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px;border:1px solid var(--line)}
 @media (orientation:landscape) and (max-height:600px){.modal img.art{float:left;width:42%;max-height:62vh;margin:0 12px 6px 0}.modal .big{clear:none}}
+#meet.fig{width:auto;max-width:none}#meet.fig .frame{width:fit-content;max-width:min(46vw,380px);background:radial-gradient(ellipse at 50% 40%,rgba(63,224,255,.28),rgba(6,19,41,.92) 70%)}#meet.fig img{height:min(64vh,520px);width:auto;margin:0 auto;filter:drop-shadow(0 0 14px rgba(63,224,255,.5))}
 #meet.tall{width:auto;max-width:none}#meet.tall img{height:min(58vh,460px);width:auto;margin:0 auto}#meet.tall .frame{width:fit-content}
 .castGrid img{aspect-ratio:640/316;object-fit:cover;object-position:top}
 .intro .grad img{width:110px;border-radius:8px}
@@ -198,7 +199,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.2</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.3</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -286,6 +287,7 @@ const STACKS={
 
 // ---------- PRESIDENT / NEWS EVENTS ----------
 // ---------- ARTWORK (Hova's GPT scenes, cut from his sheets into art/) ----------
+const FIGS={huang:1}; // full-body green-screen cutouts in figs/
 const ART_EV={'US chip ban tightens':'card-ban','H200 deal':'event-17','Taiwan tension':'card-taiwan','Chip boss out':'event-19','Chip boss back':'event-19','DeepSeek moment':'card-deepseek','Power crunch':'card-power','Big data center subsidies':'card-subsidy','Xi bans Nvidia at home':'event-18','Drone war demand':'card-drones','Energy shock':'card-energy','Calm quarter':'card-calm'};
 const ART_PLACE={seattle:1,valley:1,austin:1,spruce:1,cambridge:1,veldhoven:1,paris:1,dresden:1,bengaluru:1,beijing:1,hangzhou:1,shanghai:1,shenzhen:1,hsinchu:1,seoul:1,tokyo:1};
 const ART_PRODUCT={dog:'product-dog',drone:'product-drone',car:'product-car',humanoid:'product-humanoid'};
@@ -401,8 +403,8 @@ function openCast(){const o=document.getElementById('overlay');const met=(S&&S.m
  o.innerHTML=`<div class="modal"><h2>THE <b>CAST</b></h2><p>Everyone in the race. Tap someone to hear who they are. You meet them by flying to their place on the map.</p><div class="castGrid">${Object.entries(PEOPLE).map(([k,P])=>`<button data-k="${k}"><img src="cards/${P[0]}.webp" alt="${P[1]}" loading="lazy"><small>${met[k]?'✓ met':Object.entries(AT).find(([,l])=>l.includes(k))?.[0]?'At '+SPOTS[Object.entries(AT).find(([,l])=>l.includes(k))[0]].n:''}</small></button>`).join('')}</div><button class="big" id="castClose">Back to the game</button></div>`;
  o.style.display='flex';o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{o.style.display='none';showLeader(PEOPLE[b.dataset.k],'MEET')});document.getElementById('castClose').onclick=()=>{o.style.display='none'}}
 function showLeader(L,tag,speak=true){try{window.scrollTo(0,0)}catch{}if(!L)return;const box=document.getElementById('meet');
- box.innerHTML=`<div class="frame"><img src="cards/${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
- box.classList.toggle('tall',!!L[5]);box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
+ const fig=FIGS[L[0]];box.innerHTML=`<div class="frame"><img src="${fig?'figs/':'cards/'}${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
+ box.classList.toggle('tall',!!L[5]&&!fig);box.classList.toggle('fig',!!fig);box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
  box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');AU.stop()};if(speak)AU.narrate(L[3],L[4]||'m')}
 function showActions(){const c=document.getElementById('actCard');if(!c)return;c.parentElement.scrollTop=0;c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
 function hideLeader(){document.getElementById('meet').style.display='none';document.body.classList.remove('meeting')}
