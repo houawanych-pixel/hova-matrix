@@ -116,7 +116,7 @@ svg.board{touch-action:none;cursor:grab}
 .zoomBtns button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(11,26,51,.9);color:var(--ink);font:700 18px Inter;padding:0}
 @media (orientation:landscape) and (max-height:600px){.zoomBtns button{width:28px;height:28px;font-size:15px}}
 
-#arrive{position:absolute;inset:0;display:none;align-items:center;justify-content:flex-end;padding:0 54px 0 120px;z-index:4;pointer-events:none}
+#arrive{position:absolute;inset:0;display:none;align-items:center;justify-content:flex-end;padding:0 48px 0 51%;z-index:4;pointer-events:none}
 #arrive .box{pointer-events:auto;width:min(440px,100%);background:rgba(5,12,28,.94);border:1px solid var(--gold);border-radius:12px;overflow:hidden;box-shadow:0 0 30px rgba(0,0,0,.6);animation:popIn .45s ease-out}
 @keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 #arrive .sat{position:relative;height:190px;overflow:hidden;background:#0b1a33}
@@ -129,19 +129,31 @@ svg.board{touch-action:none;cursor:grab}
 #arrive .body{padding:8px 12px 10px;font-size:13px}
 #arrive .body .kind{font:700 12px Rajdhani;letter-spacing:.1em;color:var(--dim)}
 #arrive .body button{margin-top:6px}
-@media (orientation:landscape) and (max-height:600px){#arrive{padding:0 40px 0 90px}#arrive .box{width:min(330px,100%)}#arrive .sat{height:118px}#arrive .cap{font-size:13px;padding:4px 8px}#arrive .body{padding:5px 9px 7px;font-size:12px}#arrive .body .big{padding:6px 12px;font-size:12px}}
-@media (max-width:600px) and (orientation:portrait){#arrive{padding:0 8px;justify-content:center}}
+@media (orientation:landscape) and (max-height:600px){#arrive{padding:0 38px 0 50%}#arrive .box{width:100%}#arrive .sat{height:118px}#arrive .cap{font-size:13px;padding:4px 8px}#arrive .body{padding:5px 9px 7px;font-size:12px}#arrive .body .big{padding:6px 12px;font-size:12px}}
+@media (max-width:700px) and (orientation:portrait){#arrive{padding:0 6px 0 50%}#arrive .sat{height:90px}#arrive .body{font-size:11px;padding:4px 6px}}
+
+#meet{position:absolute;left:1.5%;top:50%;width:48%;max-width:560px;transform:translateY(-50%);z-index:5;display:none;animation:slideIn .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes slideIn{from{transform:translate(-110%,-50%);opacity:0}to{transform:translate(0,-50%);opacity:1}}
+#meet .frame{border:2px solid var(--cyan);border-radius:12px;overflow:hidden;background:#061329;box-shadow:0 0 24px rgba(63,224,255,.45)}
+#meet img{display:block;width:100%;height:auto}
+#meet .say{padding:8px 12px 10px;background:rgba(5,12,28,.96);border-top:1px solid var(--line);font-size:14px}
+#meet .say .tag{font:700 12px Rajdhani;letter-spacing:.12em;color:var(--cyan);display:block;margin-bottom:2px}
+#meet .x{position:absolute;top:6px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:rgba(5,12,28,.85);color:var(--ink);padding:0}
+@media (orientation:landscape) and (max-height:600px){#meet{width:46%}#meet .say{font-size:11.5px;padding:5px 8px 7px}#meet .say .tag{font-size:10px}}
+@media (orientation:portrait) and (max-width:700px){#meet{width:48%}#meet .say{font-size:10.5px;padding:4px 6px}}
+body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transition:opacity .3s}
+#aurora{transition:opacity .3s}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.3</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.4</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
 <div class="game">
-  <div class="boardwrap"><svg class="board" id="board" viewBox="0 0 1672 941" aria-label="World technology map board. Pinch or scroll to zoom, drag to move."></svg><div id="arrive"></div><div class="zoomBtns"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zReset" aria-label="Show whole map" style="font-size:13px">⤢</button></div></div>
+  <div class="boardwrap"><svg class="board" id="board" viewBox="0 0 1672 941" aria-label="World technology map board. Pinch or scroll to zoom, drag to move."></svg><div id="arrive"></div><div id="meet"></div><div class="zoomBtns"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zReset" aria-label="Show whole map" style="font-size:13px">⤢</button></div></div>
   <div class="side">
     <div class="card" id="meCard"></div>
     <div class="card draw" id="drawCard"><div class="kind">YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there.</p></div>
@@ -239,14 +251,15 @@ function log(h){S.log.unshift(h);if(S.log.length>60)S.log.pop()}
 // ---------- AIRPLANES: fly from spot to spot when anyone travels ----------
 const AIR=document.createElementNS('http://www.w3.org/2000/svg','g');
 const PLANE='M0,-12 L2.4,-4 L12,2 L12,4.5 L2.4,2.4 L1.8,9 L4.8,11.5 L4.8,13 L0,12 L-4.8,13 L-4.8,11.5 L-1.8,9 L-2.4,2.4 L-12,4.5 L-12,2 L-2.4,-4 Z';
-function fly(from,to,color,dur,size,done){const a=SPOTS[from],b=SPOTS[to];if(!a||!b||from===to){done&&done();return}
+function fly(from,to,color,dur,size,done,follow){const a=SPOTS[from],b=SPOTS[to];if(!a||!b||from===to){done&&done();return}
  const dist=Math.hypot(b.x-a.x,b.y-a.y),cx=(a.x+b.x)/2,cy=Math.min(a.y,b.y)-Math.min(220,dist*0.35);
  const trail=document.createElementNS('http://www.w3.org/2000/svg','path');trail.setAttribute('d',`M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`);trail.setAttribute('fill','none');trail.setAttribute('stroke',color);trail.setAttribute('stroke-width',2.5);trail.setAttribute('stroke-dasharray','6 7');trail.setAttribute('stroke-opacity','.75');
  const g=document.createElementNS('http://www.w3.org/2000/svg','g');const pl=document.createElementNS('http://www.w3.org/2000/svg','path');pl.setAttribute('d',PLANE);pl.setAttribute('fill',color);pl.setAttribute('stroke','#fff');pl.setAttribute('stroke-width',1.6);g.appendChild(pl);
  AIR.appendChild(trail);AIR.appendChild(g);const t0=performance.now();
  const P=t=>({x:(1-t)*(1-t)*a.x+2*(1-t)*t*cx+t*t*b.x,y:(1-t)*(1-t)*a.y+2*(1-t)*t*cy+t*t*b.y});
  (function step(now){let t=Math.min(1,(now-t0)/dur);const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;const p=P(e),q=P(Math.min(1,e+.01));const ang=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI+90;const sc=size*(1+0.35*Math.sin(Math.PI*e));
-  g.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${ang}) scale(${sc})`);if(t<1)requestAnimationFrame(step);else{setTimeout(()=>{g.remove();trail.remove()},150);done&&done()}})(t0)}
+  g.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${ang}) scale(${sc})`);
+  if(follow){const z=1+0.9*Math.sin(Math.PI*Math.min(1,t*1.25)),w=FULL.w/z,h=w*FULL.h/FULL.w;VIEW.w=w;VIEW.h=h;VIEW.x=Math.min(FULL.w-w,Math.max(0,p.x-w/2));VIEW.y=Math.min(FULL.h-h,Math.max(0,p.y-h/2));document.getElementById('board').setAttribute('viewBox',`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`)}if(t<1)requestAnimationFrame(step);else{setTimeout(()=>{g.remove();trail.remove()},150);done&&done()}})(t0)}
 
 const GEO={"seattle": [47.6156, -122.3393, 16, "Amazon campus, Seattle"], "valley": [37.3707, -121.9634, 16, "Nvidia headquarters, Santa Clara"], "austin": [30.2218, -97.6181, 15, "Tesla Giga Texas, Austin (Terafab is planned in Austin)"], "spruce": [35.9154, -82.0646, 14, "Quartz mines around Spruce Pine, North Carolina"], "cambridge": [52.2053, 0.1218, 15, "Cambridge, UK"], "veldhoven": [51.404, 5.415, 16, "ASML headquarters, Veldhoven"], "paris": [48.8341, 2.3705, 16, "Station F startup campus, Paris"], "dresden": [51.126, 13.714, 15, "Chip plants in north Dresden"], "bengaluru": [12.8452, 77.6602, 15, "Electronic City, Bengaluru"], "beijing": [39.9834, 116.3164, 15, "Zhongguancun tech district, Beijing"], "hangzhou": [30.2804, 120.0249, 15, "Alibaba campus area, Hangzhou"], "shanghai": [31.2, 121.598, 15, "Zhangjiang chip park, Shanghai"], "shenzhen": [22.6522, 114.06, 15, "Huawei area in Bantian, Shenzhen"], "hsinchu": [24.774, 121.013, 15, "Hsinchu Science Park, home of TSMC"], "seoul": [37.4966, 127.0276, 16, "Samsung offices, Seoul"], "tokyo": [35.6527, 139.7578, 16, "SoftBank area, Takeshiba, Tokyo"]};
 
@@ -261,7 +274,35 @@ function showArrival(id,card){const g=GEO[id],box=document.getElementById('arriv
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)imgs+=`<img alt="" loading="eager" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty+dy}/${tx+dx}" onerror="this.style.visibility='hidden';if(++window.__satFail>=9)this.closest('.sat').classList.add('none')">`;window.__satFail=0;
  box.innerHTML=`<div class="box"><div class="sat"><div class="tiles" style="left:calc(50% - ${256+fx}px);top:calc(50% - ${256+fy}px)">${imgs}</div><span class="pin"></span><span class="credit">Esri, Maxar, Earthstar Geographics</span><div class="cap">${SPOTS[id].n.toUpperCase()}<small>${label}</small></div></div>
  <div class="body"><div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div>${card[1]}<br><button class="big" id="arrOk">Do something here</button></div></div>`;
- box.style.display='flex';document.getElementById('arrOk').onclick=()=>{box.style.display='none';if(S.q===0)AU.say('Now pick one big thing to do here from the actions, or skip to end your turn.')}}
+ box.style.display='flex';document.getElementById('arrOk').onclick=()=>{box.style.display='none';hideLeader();if(S.q===0)AU.say('Now pick one big thing to do here from the actions, or skip to end your turn.')}}
+
+
+// ---------- LEADERS: the person behind each place slides in on the left ----------
+const LEADERS={
+ valley:['huang','Jensen Huang','Nvidia','Jensen Huang runs Nvidia. Its chips power most of the world\'s AI, so almost everyone comes here to buy.'],
+ hsinchu:['wei','C.C. Wei','TSMC','C.C. Wei leads TSMC, which prints almost all of the top AI chips right here in Taiwan.'],
+ veldhoven:['fouquet','Christophe Fouquet','ASML','Christophe Fouquet leads ASML, the only maker of the top chip-printing machines. No machine, no chip factory.'],
+ austin:['musk','Elon Musk','Tesla · SpaceX · xAI','Elon Musk runs Tesla, SpaceX and xAI. His Terafab chip plant is planned here in Austin.'],
+ seattle:['nadella','Satya Nadella','Microsoft','Satya Nadella runs Microsoft. Its cloud deals with OpenAI are one of the biggest money loops in AI.'],
+ tokyo:['son','Masayoshi Son','SoftBank','Masayoshi Son runs SoftBank, which pours billions into AI. Raise money here, but he takes a piece of you.'],
+ seoul:['lee','Jay Y. Lee','Samsung','Jay Y. Lee leads Samsung, one of the big makers of the memory chips every AI needs.'],
+ shenzhen:['ren','Ren Zhengfei','Huawei','Ren Zhengfei founded Huawei, which is building China\'s own AI chips.'],
+ hangzhou:['liang-wenfeng','Liang Wenfeng','DeepSeek','Liang Wenfeng founded DeepSeek, the cheap open model that shook the AI world.'],
+ beijing:['li','Robin Li','Baidu','Robin Li runs Baidu, one of China\'s first big AI companies.'],
+ cambridge:['haas','Rene Haas','Arm','Rene Haas runs Arm, whose chip designs from Cambridge are inside almost every phone.'],
+ paris:['mensch','Arthur Mensch','Mistral AI','Arthur Mensch runs Mistral AI, Europe\'s biggest AI lab.']
+};
+const BOSSES={openai:['altman','Sam Altman','OpenAI','Sam Altman runs OpenAI, the maker of ChatGPT. You\'re running his company in this race.'],
+ google:['pichai','Sundar Pichai','Google','Sundar Pichai runs Google and Alphabet. You\'re running Google in this race.'],
+ xai:['musk','Elon Musk','Tesla · SpaceX · xAI','Elon Musk runs xAI, Tesla and SpaceX. You\'re running his AI empire in this race.'],
+ deepseek:['liang-wenfeng','Liang Wenfeng','DeepSeek','Liang Wenfeng founded DeepSeek. You\'re running his open model in this race.'],
+ huawei:['ren','Ren Zhengfei','Huawei','Ren Zhengfei founded Huawei. You\'re running Huawei in this race.'],
+ alibaba:['wu','Eddie Wu','Alibaba','Eddie Wu runs Alibaba. You\'re running Alibaba in this race.']};
+function showLeader(L,tag,speak=true){if(!L)return;const box=document.getElementById('meet');
+ box.innerHTML=`<div class="frame"><img src="cards/${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
+ box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
+ box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');try{speechSynthesis.cancel()}catch{}};if(speak)AU.narrate(L[3],L[4]||'m')}
+function hideLeader(){document.getElementById('meet').style.display='none';document.body.classList.remove('meeting')}
 
 // ---------- BOARD DRAW ----------
 const NS='http://www.w3.org/2000/svg';
@@ -364,13 +405,13 @@ function say(c,t){log(`<b style="color:${c.c}">${c.n}</b> ${t}`)}
 function moveTo(id){const m=me();if(S.phase!=='move'||S.over)return;
  if((id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0))return;
  const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;const from=m.pos;
- if(from!==id){S.phase='flying';m.pos='__air';render();m.pos=from;fly(from,id,m.c,cost>1?1500:900,1.6,()=>{m.pos=id;S.phase='move';zoomTo(id,()=>land(m,id,true))})}else land(m,id)}
+ if(from!==id){S.phase='flying';m.pos='__air';render();m.pos=from;fly(from,id,m.c,cost>1?2200:1300,1.6,()=>{m.pos=id;S.phase='move';animView({...FULL},650,()=>land(m,id,true))},true)}else land(m,id)}
 function land(m,id,arrived){if(S.phase!=='move')return;m.pos=id;
- const d=drawCard(m,id);showDraw(d,id);S.phase='act';render();if(arrived)showArrival(id,d);if(S.q===0&&!arrived)AU.say(`${d[1]} Now pick one big thing to do here, or skip.`)}
+ const d=drawCard(m,id);showDraw(d,id);S.phase='act';render();if(arrived){showArrival(id,d);S.met=S.met||{};if(LEADERS[id]&&!S.met[id]){S.met[id]=1;showLeader(LEADERS[id],'MEET')}}if(S.q===0&&!arrived&&!(LEADERS[id]))AU.say(`${d[1]} Now pick one big thing to do here, or skip.`)}
 function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const card=st[Math.floor(Math.random()*st.length)];if(card[2])card[2](c);return card}
 function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
  d.innerHTML=`<div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div><p style="margin:4px 0">${card[1]}</p><p style="margin:0;font-size:12px;color:var(--dim)">${SPOTS[id].info}</p>`}
-function finishMyTurn(){if(S.over)return;S.phase='wait';document.getElementById('arrive').style.display='none';zoomOut();render();
+function finishMyTurn(){if(S.over)return;S.phase='wait';document.getElementById('arrive').style.display='none';hideLeader();zoomOut();render();
  const others=S.cos.filter(c=>c.id!==S.me);let i=0;
  const step=()=>{if(i<others.length){cpuTurn(others[i++]);render();setTimeout(step,260)}else endQuarter()};setTimeout(step,200)}
 function cpuTurn(c){
@@ -436,7 +477,7 @@ function startPick(){const o=document.getElementById('overlay');
  <div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Start: AI ${c.prog}% · $${c.money}B</small></button>`).join('')}</div></div>`;
  o.style.display='flex';o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S=fresh(b.dataset.id);o.style.display='none';
   log('<b>Dec 2026:</b> Jensen Huang is back at Nvidia. Terafab is going up in Austin. The US blocks its newest chips from China. The race is on.');render();
-  const m=me();AU.wave();AU.say(`Hi, I'm Aurora. You're running ${m.n}. Each turn, tap a glowing spot to travel, draw a card there, then do one big thing. ${AU.hint()} Tap me any time to ask a question.`)})}
+  const m=me();showLeader(BOSSES[m.id],'YOUR COMPANY',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora, your guide. Each turn, tap a glowing spot to travel, draw a card there, then do one big thing. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
 
 // ---------- AURORA, the guide (brought over from My Echo Vision) ----------
 const AU=(()=>{
@@ -450,14 +491,21 @@ const AU=(()=>{
  function draw(){const v=cur;if(v.readyState>=2){cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
   for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2];if(g>90&&g>r*1.25&&g>b*1.25){a[i+3]=0}else if(g>r&&g>b){a[i+1]=(r+b)/2;}}cx.putImageData(d,0,0)}requestAnimationFrame(draw)}
  V.idle.play().catch(()=>{});draw();
- let voice=null;const pickVoice=()=>{const vs=speechSynthesis?.getVoices?.()||[];voice=vs.find(v=>/en/i.test(v.lang)&&/female|samantha|zira|aria|jenny|google us english/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang))||null};
+ let voice=null,maleVoice=null,femaleFound=false;const pickVoice=()=>{const vs=(speechSynthesis?.getVoices?.()||[]).filter(v=>/^en/i.test(v.lang));
+  const MALE=/\bmale\b|david|daniel|alex\b|fred|guy|mark|george|ryan|thomas|james|aaron|arthur|oliver|gordon|rishi|reed|eddy|ralph|albert|bruce|junior|tom\b|lee\b|christopher|eric|roger|steffan|brian|andrew|davis|tony/i;
+  const FEM=/female|samantha|victoria|karen|moira|tessa|fiona|zira|aria|jenny|michelle|libby|sonia|ava\b|allison|susan|serena|emma|joanna|salli|kendra|kimberly|ivy|amy|olivia|natasha|nicky|catherine|hazel|heather|linda|clara|ana\b|aurora|google us english|google uk english female/i;
+  maleVoice=vs.find(v=>MALE.test(v.name)&&!/female/i.test(v.name))||null;voice=vs.find(v=>FEM.test(v.name)&&!/\bmale\b/i.test(v.name.replace(/female/i,'')))||vs.find(v=>!MALE.test(v.name)&&/en-us/i.test(v.lang))||vs.find(v=>!MALE.test(v.name))||vs[0]||null;femaleFound=!!voice&&FEM.test(voice.name)};
  try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch{}
  let hideT;
  function say(t,{keep}={}){bub.style.display='block';txt.textContent=t;clearTimeout(hideT);
   const done=()=>{use(V.idle);if(!keep&&ask.style.display!=='block')hideT=setTimeout(()=>bub.style.display='none',6000)};
   if(muted||!window.speechSynthesis){use(V.talk);setTimeout(done,Math.min(9000,1200+t.length*45));return}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=1.03;u.pitch=1.1;u.onstart=()=>use(V.talk);u.onend=done;u.onerror=done;speechSynthesis.speak(u);use(V.talk)}catch{done()}}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=1.03;u.pitch=femaleFound?1.12:1.45;u.onstart=()=>use(V.talk);u.onend=done;u.onerror=done;speechSynthesis.speak(u);use(V.talk)}catch{done()}}
  function wave(){use(V.wave)}
+ // leaders' lines read aloud in a voice that fits them (male leaders get a male voice)
+ function narrate(t,gender){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);
+  if(gender==='m'){if(maleVoice)u.voice=maleVoice;else if(voice)u.voice=voice;u.pitch=maleVoice?0.95:0.6;u.rate=1.0}else{if(voice)u.voice=voice;u.pitch=femaleFound?1.05:1.4;u.rate=1.0}
+  use(V.idle);speechSynthesis.speak(u)}catch{}}
  // drag
  const box=document.getElementById('aurora');let drag=null;
  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,l:box.offsetLeft,t:box.offsetTop,moved:false};cv.setPointerCapture(e.pointerId)});
@@ -502,7 +550,7 @@ President and news cards: US chip ban, H200 deal, Taiwan tension, chip boss out 
   if(m.money<5)return 'Money is tight. A loop deal or SoftBank in Tokyo gets you cash, but loop deals pump the bubble.';
   if(S.bubble>=7)return 'The bubble is in the red. Stay away from loop deals for now.';
   return 'Good spot to hire researchers or start a product line. More talent trains your model faster.'}
- return {say,wave,hint,open:openAsk,get saidCount(){return said},bump(){said++}};
+ return {say,wave,narrate,hint,open:openAsk,get saidCount(){return said},bump(){said++}};
 })();
 
 function goFull(){const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen():d.webkitRequestFullscreen?.();Promise.resolve(p).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}
