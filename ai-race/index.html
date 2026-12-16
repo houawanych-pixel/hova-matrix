@@ -160,8 +160,8 @@ function travelCost(a,b){if(a===b)return 0;return REGION_GROUP[SPOTS[a].r]===REG
 
 // ---------- COMPANIES (start where the real world is, Dec 2026) ----------
 const COMPANIES=[
- {id:'openai',n:'OpenAI',side:'US',c:'#7fd1ff',home:'valley',money:24,prog:30,chips:8,cap:8,talent:2,loops:1,open:false,note:'Top model. Lives on loop deals with Nvidia and Microsoft.'},
- {id:'google',n:'Google',side:'US',c:'#ffd54a',home:'valley',money:40,prog:30,chips:10,cap:10,talent:2,loops:1,open:false,note:'Most money and its own TPU chips. Slow and steady.'},
+ {id:'openai',n:'OpenAI',side:'US',c:'#7fd1ff',home:'valley',money:24,prog:30,chips:8,cap:8,talent:2,loops:1,loopTo:['seattle'],open:false,note:'Top model. Lives on loop deals with Nvidia and Microsoft.'},
+ {id:'google',n:'Google',side:'US',c:'#ffd54a',home:'valley',money:40,prog:30,chips:10,cap:10,talent:2,loops:1,loopTo:['valley'],open:false,note:'Most money and its own TPU chips. Slow and steady.'},
  {id:'xai',n:'xAI · Musk',side:'US',c:'#c9c9ff',home:'austin',money:20,prog:24,chips:8,cap:8,talent:1,loops:0,open:false,fab:{land:true},note:'Owns the whole loop: Terafab land already bought in Austin.'},
  {id:'deepseek',n:'DeepSeek',side:'CN',c:'#ff7a8c',home:'hangzhou',money:12,prog:25,chips:6,cap:6,talent:2,loops:0,open:true,note:'Open source. Cheap, clever, cut off from top chips.'},
  {id:'huawei',n:'Huawei',side:'CN',c:'#ff4d4d',home:'shenzhen',money:22,prog:18,chips:8,cap:8,talent:1,loops:0,open:false,fab:{land:true,power:true},note:'Building its own chips. Needs printing machines it can\'t buy.'},
@@ -223,10 +223,22 @@ function drawBoard(){
  // gold triangle: ASML -> TSMC -> Nvidia
  const v=SPOTS.veldhoven,h=SPOTS.hsinchu,n=SPOTS.valley;
  el('polygon',{class:'tri',points:`${v.x},${v.y} ${h.x},${h.y} ${n.x},${n.y}`},svg);
- // bubble loops (orange, red when hot)
- const hot=S.bubble>=7?'var(--red)':S.bubble>=4?'var(--orange)':'var(--yellow)';
- S.cos.forEach((c,i)=>{for(let k=0;k<c.loops;k++){const a=SPOTS[c.home],b=SPOTS.valley;const mx=(a.x+b.x)/2+40+k*18+i*6,my=(a.y+b.y)/2-60-k*22;
-  el('circle',{class:'loop',cx:c.home==='valley'?b.x+50+k*16:mx,cy:c.home==='valley'?b.y-70-k*14:my,r:22+k*4,stroke:hot,'stroke-dasharray':'30 8'},svg)}});
+ // bubble loops: money and chips going round between partners, coins moving clockwise
+ const hot=S.bubble>=7?'#ff3b3b':S.bubble>=4?'#ff8a1f':'#ffe14a';const lg=el('g',{},svg);let li=0;
+ const slots={US:[[120,455],[225,470],[95,545],[330,470],[200,545],[300,545]],CN:[[1530,430],[1615,500],[1500,520],[1590,420],[1440,470],[1560,580]]};const used={US:0,CN:0};
+ S.cos.forEach(c=>{(c.loopTo||[]).forEach(to=>{const sl=slots[c.side][used[c.side]++%6],a=SPOTS[c.home],b=SPOTS[to];li++;const r=36,[x,y]=sl;
+  // thin tie lines from the loop to the two partners
+  el('line',{x1:x,y1:y,x2:a.x,y2:a.y,stroke:hot,'stroke-width':1.5,'stroke-opacity':.5,'stroke-dasharray':'4 5'},lg);el('line',{x1:x,y1:y,x2:b.x,y2:b.y,stroke:hot,'stroke-width':1.5,'stroke-opacity':.5,'stroke-dasharray':'4 5'},lg);
+  el('circle',{cx:x,cy:y,r:r+12,fill:'rgba(3,16,31,.72)'},lg);
+  const path=el('path',{d:`M ${x} ${y-r} a ${r} ${r} 0 1 1 0 ${2*r} a ${r} ${r} 0 1 1 0 ${-2*r}`,fill:'none',stroke:hot,'stroke-width':5,id:'lp'+li},lg);
+  if(S.bubble>=7)el('animate',{attributeName:'stroke-opacity',values:'1;.3;1',dur:'0.8s',repeatCount:'indefinite'},path);
+  // arrowheads showing clockwise flow
+  [[x+r,y,90],[x-r,y,270]].forEach(([ax,ay,rot])=>el('path',{d:'M -7 -4 L 7 0 L -7 4 Z',fill:hot,transform:`translate(${ax} ${ay}) rotate(${rot})`},lg));
+  for(let n=0;n<3;n++){const coin=el('g',{},lg);el('circle',{r:9,fill:'#ffc83d',stroke:'#7a5200','stroke-width':2},coin);const t=el('text',{y:4,'text-anchor':'middle',style:'font:700 11px Inter;fill:#5a3a00;stroke:none'},coin);t.textContent='$';
+   const am=el('animateMotion',{dur:(3.2-Math.min(1.6,S.bubble*0.15))+'s',begin:(-n*1.07)+'s',repeatCount:'indefinite'},coin);el('mpath',{href:'#lp'+li},am)}
+  const t1=el('text',{x,y:y-3,'text-anchor':'middle',style:`font:700 13px Rajdhani;fill:#fff;paint-order:stroke;stroke:#03101f;stroke-width:4px`},lg);t1.textContent=c.n.split(' ')[0];
+  const t2=el('text',{x,y:y+12,'text-anchor':'middle',style:`font:700 12px Rajdhani;fill:${hot};paint-order:stroke;stroke:#03101f;stroke-width:4px`},lg);t2.textContent='⟳ '+(to==='valley'?'Nvidia':to==='seattle'?'Cloud':SPOTS[to].n);
+ })});
  const m=me();const reach=S.phase==='move'&&!S.over;
  for(const id in SPOTS){const s=SPOTS[id];
   const blocked=(id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0);
@@ -279,13 +291,13 @@ function chinaBlocked(c){return c.side==='CN'&&S.ban>0}
 function actionsFor(c,forCpu){
  const s=SPOTS[c.pos],T=s.tags,A=[];
  if(T.includes('nvidia')){A.push({k:'nvidia',l:'Buy Nvidia chips',d:chinaBlocked(c)?'Blocked by US ban':(c.side==='CN'?'Older H200s: 4 chips for $5B':'8 chips for $6B'),ok:!chinaBlocked(c)&&S.nvidia===0&&c.money>=(c.side==='CN'?5:6),run:()=>{const cn=c.side==='CN';c.money-=cn?5:6;c.chips+=cn?4:8;say(c,`bought ${cn?4:8} Nvidia chips`)}});
-  A.push({k:'loop',l:'Loop deal with Nvidia',d:'+$8B now · bubble +1',ok:S.nvidia===0,run:()=>{c.money+=8;c.loops++;S.bubble++;say(c,'made a <b style="color:var(--orange)">loop deal</b> with Nvidia (+$8B, bubble up)')}})}
+  A.push({k:'loop',l:'Loop deal with Nvidia',d:'+$8B now · bubble +1',ok:S.nvidia===0,run:()=>{c.money+=8;c.loops++;(c.loopTo=c.loopTo||[]).push('valley');S.bubble++;say(c,'made a <b style="color:var(--orange)">loop deal</b> with Nvidia (+$8B, bubble up)')}})}
  if(T.includes('tsmc'))A.push({k:'tsmc',l:'Buy TSMC chips',d:'6 custom chips for $4B',ok:S.taiwan===0&&c.money>=4,run:()=>{c.money-=4;c.chips+=6;say(c,'bought 6 chips from TSMC')}});
  if(T.includes('asml')){const own=c.fab.machine;A.push({k:'asml',l:'Buy ASML machine',d:chinaBlocked(c)?'Blocked by US ban':`$6B · ${S.machines} left`,ok:!own&&!chinaBlocked(c)&&S.machines>0&&c.money>=6,run:()=>{c.money-=6;S.machines--;c.fab.machine=true;say(c,'bought an <b style="color:var(--gold)">ASML printing machine</b>');checkFab(c)}})}
  if(T.includes('fab')){A.push({k:'land',l:'Buy factory land',d:'$4B · step 1 of your chip factory',ok:!c.fab.land&&c.money>=4,run:()=>{c.money-=4;c.fab.land=true;c.fab.site=c.pos;say(c,`bought factory land in ${s.n}`);checkFab(c)}});
   A.push({k:'power',l:'Add factory power & water',d:'$4B · needs land first',ok:c.fab.land&&!c.fab.power&&c.money>=4,run:()=>{c.money-=4;c.fab.power=true;say(c,'hooked up factory power and water');checkFab(c)}})}
  if(T.includes('cloud'))A.push({k:'dc',l:'Build data center',d:'$5B · +4 power capacity',ok:c.money>=5,run:()=>{c.money-=5;c.cap+=4;say(c,`built a data center in ${s.n}`)}});
- if(T.includes('loop')||T.includes('cloud'))if(!T.includes('nvidia'))A.push({k:'cloudloop',l:'Loop deal with cloud giant',d:'+$6B now · bubble +1',ok:true,run:()=>{c.money+=6;c.loops++;S.bubble++;say(c,'made a cloud <b style="color:var(--orange)">loop deal</b>')}});
+ if(T.includes('loop')||T.includes('cloud'))if(!T.includes('nvidia'))A.push({k:'cloudloop',l:'Loop deal with cloud giant',d:'+$6B now · bubble +1',ok:true,run:()=>{c.money+=6;c.loops++;(c.loopTo=c.loopTo||[]).push(c.pos==='valley'?'seattle':c.pos);S.bubble++;say(c,'made a cloud <b style="color:var(--orange)">loop deal</b>')}});
  if(T.includes('talent'))A.push({k:'hire',l:'Hire researchers',d:'$3B · talent +1',ok:c.money>=3,run:()=>{c.money-=3;c.talent++;say(c,`hired researchers in ${s.n}`)}});
  if(T.includes('level2'))A.push({k:'l2',l:'Build product line',d:'$4B · robots/cars/apps · +$2B a quarter, eats 1 chip',ok:c.money>=4,run:()=>{c.money-=4;c.level2++;say(c,`launched a product line in ${s.n}`)}});
  if(T.includes('money'))A.push({k:'raise',l:'Raise money (SoftBank)',d:'+$12B · they take 10% of you',ok:c.equity>40,run:()=>{c.money+=12;c.equity-=10;say(c,'raised $12B from SoftBank')}});
@@ -345,7 +357,7 @@ function endQuarter(){
  // bailout: favor cancels a bad hit to your money
  // bubble pop
  let popped=false;if(S.bubble>=10||(S.bubble>=7&&Math.random()<0.25)){popped=true;
-  S.cos.forEach(c=>{const hit=c.loops*4;c.money=Math.max(0,c.money-hit);if(c.favor>0&&hit>0){c.favor--;c.money+=Math.round(hit/2);say(c,'cashed a president favor: bailout!')}c.loops=0;c.stock*=0.55});
+  S.cos.forEach(c=>{const hit=c.loops*4;c.money=Math.max(0,c.money-hit);if(c.favor>0&&hit>0){c.favor--;c.money+=Math.round(hit/2);say(c,'cashed a president favor: bailout!')}c.loops=0;c.loopTo=[];c.stock*=0.55});
   log('<b style="color:var(--red)">💥 THE AI BUBBLE POPPED.</b> Everyone in loop deals loses $4B per loop. Stocks crash.');S.bubble=2}
  S.cos.forEach(c=>{const target=price(c);c.stock=popped?c.stock:c.stock*0.5+target*0.5});
  const ev2=ev;S.phase='move';
