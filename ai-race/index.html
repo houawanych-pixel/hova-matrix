@@ -177,12 +177,16 @@ body.immersive #unImm{display:block}
 .acts button.end{background:#2a1f05!important;border-color:var(--gold)!important}
 .actcard.flash{animation:flash 1s 2}
 @keyframes flash{50%{box-shadow:0 0 0 4px var(--gold)}}
+/* bigger Aurora */
+#aurora{width:170px}#aurora canvas{width:170px}#auBubble{left:190px}
+@media (max-width:600px){#aurora{width:124px}#aurora canvas{width:124px}#auBubble{left:140px;max-width:calc(100vw - 150px)}}
+@media (orientation:landscape) and (max-height:600px){#aurora{width:112px}#aurora canvas{width:112px}#aurora .lbl{font-size:9px;white-space:nowrap;letter-spacing:.02em}#auBubble{left:124px;max-width:min(270px,calc(100vw - 370px))}}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.7</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.8</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
