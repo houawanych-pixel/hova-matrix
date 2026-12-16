@@ -167,12 +167,22 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
 }
 #unImm{display:none;position:fixed;top:4px;right:4px;z-index:13;background:rgba(7,19,40,.85);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:13px;padding:3px 7px}
 body.immersive #unImm{display:block}
+
+/* actions first and easy to see */
+.actcard{order:-1;border-color:var(--gold)!important;box-shadow:0 0 0 1px rgba(255,200,61,.35)}
+.actcard h2{color:var(--gold)!important}
+.acts button{background:#1b4683!important;border:1px solid #5fa8ff!important;color:#fff}
+.acts button small{color:#cfe3ff!important}
+.acts button:not(:disabled):active{transform:scale(.97)}
+.acts button.end{background:#2a1f05!important;border-color:var(--gold)!important}
+.actcard.flash{animation:flash 1s 2}
+@keyframes flash{50%{box-shadow:0 0 0 4px var(--gold)}}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.6</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.7</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -181,7 +191,7 @@ body.immersive #unImm{display:block}
   <div class="side">
     <div class="card" id="meCard"></div>
     <div class="card draw" id="drawCard"><div class="kind">YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there.</p></div>
-    <div class="card"><h2 id="actTitle">Actions</h2><div class="acts" id="acts"></div></div>
+    <div class="card actcard" id="actCard"><h2 id="actTitle">Actions</h2><div class="acts" id="acts"></div></div>
     <div class="card"><h2>★ Events on the map</h2><div id="beacons" style="font-size:12px"></div></div>
     <div class="card"><h2>AI bubble meter</h2><div class="bubble"><i id="bubbleMark"></i></div><div id="bubbleTxt" style="font-size:12px;color:var(--dim);margin-top:6px"></div><div class="flags" id="flags"></div></div>
     <div class="card"><h2>Race &amp; stock market</h2><div class="stocks" id="stocks"></div></div>
@@ -316,7 +326,7 @@ function showArrival(id,card){const g=GEO[id],box=document.getElementById('arriv
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)imgs+=`<img alt="" loading="eager" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty+dy}/${tx+dx}" onerror="this.style.visibility='hidden';if(++window.__satFail>=9)this.closest('.sat').classList.add('none')">`;window.__satFail=0;
  box.innerHTML=`<div class="box"><div class="sat"><div class="tiles" style="left:calc(50% - ${256+fx}px);top:calc(50% - ${256+fy}px)">${imgs}</div><span class="pin"></span><span class="credit">Esri, Maxar, Earthstar Geographics</span><div class="cap">${SPOTS[id].n.toUpperCase()}<small>${label}</small></div></div>
  <div class="body"><div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div>${card[1]}<br><button class="big" id="arrOk">Do something here</button></div></div>`;
- box.style.display='flex';document.getElementById('arrOk').onclick=()=>{box.style.display='none';hideLeader();if(S.q===0)AU.say('Now pick one big thing to do here from the actions, or skip to end your turn.')}}
+ box.style.display='flex';document.getElementById('arrOk').onclick=()=>{box.style.display='none';hideLeader();showActions();if(S.q===0)AU.say('Now pick one big thing to do here from the actions, or skip to end your turn.')}}
 
 
 // ---------- LEADERS: the person behind each place slides in on the left ----------
@@ -369,6 +379,7 @@ function showLeader(L,tag,speak=true){try{window.scrollTo(0,0)}catch{}if(!L)retu
  box.innerHTML=`<div class="frame"><img src="cards/${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
  box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
  box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');try{speechSynthesis.cancel()}catch{}};if(speak)AU.narrate(L[3],L[4]||'m')}
+function showActions(){const c=document.getElementById('actCard');if(!c)return;c.parentElement.scrollTop=0;c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
 function hideLeader(){document.getElementById('meet').style.display='none';document.body.classList.remove('meeting')}
 
 
