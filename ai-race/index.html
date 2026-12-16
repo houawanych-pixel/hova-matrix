@@ -110,17 +110,38 @@ svg.board{display:block;width:100%;height:auto}
  #auBubble{left:86px;bottom:8px;max-width:min(270px,calc(100vw - 330px));font-size:12px;padding:7px 9px}
  .modal{padding:12px}.modal h2{font-size:20px}.pick{grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}.pick button{padding:6px}.pick small{font-size:11px}.how{font-size:12px}.how li{margin:1px 0}
 }
+
+svg.board{touch-action:none;cursor:grab}
+.zoomBtns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px;z-index:3}
+.zoomBtns button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(11,26,51,.9);color:var(--ink);font:700 18px Inter;padding:0}
+@media (orientation:landscape) and (max-height:600px){.zoomBtns button{width:28px;height:28px;font-size:15px}}
+
+#arrive{position:absolute;inset:0;display:none;align-items:center;justify-content:flex-end;padding:0 54px 0 120px;z-index:4;pointer-events:none}
+#arrive .box{pointer-events:auto;width:min(440px,100%);background:rgba(5,12,28,.94);border:1px solid var(--gold);border-radius:12px;overflow:hidden;box-shadow:0 0 30px rgba(0,0,0,.6);animation:popIn .45s ease-out}
+@keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+#arrive .sat{position:relative;height:190px;overflow:hidden;background:#0b1a33}
+#arrive .tiles{position:absolute;width:768px;height:768px;display:grid;grid-template-columns:repeat(3,256px);animation:satZoom 2.4s ease-out}
+@keyframes satZoom{from{transform:scale(1.8);filter:blur(3px)}to{transform:scale(1);filter:none}}
+#arrive .tiles img{width:256px;height:256px;display:block}
+#arrive .pin{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 0 6px rgba(255,200,61,.3)}
+#arrive .cap{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:linear-gradient(transparent,rgba(3,10,24,.92));font:700 15px Rajdhani;letter-spacing:.04em}
+#arrive .cap small{display:block;font:400 11px Inter;color:#cfe3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#arrive .credit{position:absolute;right:6px;top:4px;font:400 9px Inter;color:rgba(255,255,255,.7);text-shadow:0 0 3px #000}#arrive .sat.none{display:none}
+#arrive .body{padding:8px 12px 10px;font-size:13px}
+#arrive .body .kind{font:700 12px Rajdhani;letter-spacing:.1em;color:var(--dim)}
+#arrive .body button{margin-top:6px}
+@media (orientation:landscape) and (max-height:600px){#arrive{padding:0 40px 0 90px}#arrive .box{width:min(330px,100%)}#arrive .sat{height:118px}#arrive .cap{font-size:13px;padding:4px 8px}#arrive .body{padding:5px 9px 7px;font-size:12px}#arrive .body .big{padding:6px 12px;font-size:12px}}
+@media (max-width:600px) and (orientation:portrait){#arrive{padding:0 8px;justify-content:center}}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.2</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.3</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
 <div class="game">
-  <div class="boardwrap"><svg class="board" id="board" viewBox="0 0 1672 941" aria-label="World technology map board"></svg></div>
+  <div class="boardwrap"><svg class="board" id="board" viewBox="0 0 1672 941" aria-label="World technology map board. Pinch or scroll to zoom, drag to move."></svg><div id="arrive"></div><div class="zoomBtns"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zReset" aria-label="Show whole map" style="font-size:13px">⤢</button></div></div>
   <div class="side">
     <div class="card" id="meCard"></div>
     <div class="card draw" id="drawCard"><div class="kind">YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there.</p></div>
@@ -214,11 +235,39 @@ const me=()=>S.cos.find(c=>c.id===S.me);
 const QN=q=>'Q'+(q%4+1)+' '+(2027+Math.floor(q/4));
 function log(h){S.log.unshift(h);if(S.log.length>60)S.log.pop()}
 
+
+// ---------- AIRPLANES: fly from spot to spot when anyone travels ----------
+const AIR=document.createElementNS('http://www.w3.org/2000/svg','g');
+const PLANE='M0,-12 L2.4,-4 L12,2 L12,4.5 L2.4,2.4 L1.8,9 L4.8,11.5 L4.8,13 L0,12 L-4.8,13 L-4.8,11.5 L-1.8,9 L-2.4,2.4 L-12,4.5 L-12,2 L-2.4,-4 Z';
+function fly(from,to,color,dur,size,done){const a=SPOTS[from],b=SPOTS[to];if(!a||!b||from===to){done&&done();return}
+ const dist=Math.hypot(b.x-a.x,b.y-a.y),cx=(a.x+b.x)/2,cy=Math.min(a.y,b.y)-Math.min(220,dist*0.35);
+ const trail=document.createElementNS('http://www.w3.org/2000/svg','path');trail.setAttribute('d',`M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`);trail.setAttribute('fill','none');trail.setAttribute('stroke',color);trail.setAttribute('stroke-width',2.5);trail.setAttribute('stroke-dasharray','6 7');trail.setAttribute('stroke-opacity','.75');
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');const pl=document.createElementNS('http://www.w3.org/2000/svg','path');pl.setAttribute('d',PLANE);pl.setAttribute('fill',color);pl.setAttribute('stroke','#fff');pl.setAttribute('stroke-width',1.6);g.appendChild(pl);
+ AIR.appendChild(trail);AIR.appendChild(g);const t0=performance.now();
+ const P=t=>({x:(1-t)*(1-t)*a.x+2*(1-t)*t*cx+t*t*b.x,y:(1-t)*(1-t)*a.y+2*(1-t)*t*cy+t*t*b.y});
+ (function step(now){let t=Math.min(1,(now-t0)/dur);const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;const p=P(e),q=P(Math.min(1,e+.01));const ang=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI+90;const sc=size*(1+0.35*Math.sin(Math.PI*e));
+  g.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${ang}) scale(${sc})`);if(t<1)requestAnimationFrame(step);else{setTimeout(()=>{g.remove();trail.remove()},150);done&&done()}})(t0)}
+
+const GEO={"seattle": [47.6156, -122.3393, 16, "Amazon campus, Seattle"], "valley": [37.3707, -121.9634, 16, "Nvidia headquarters, Santa Clara"], "austin": [30.2218, -97.6181, 15, "Tesla Giga Texas, Austin (Terafab is planned in Austin)"], "spruce": [35.9154, -82.0646, 14, "Quartz mines around Spruce Pine, North Carolina"], "cambridge": [52.2053, 0.1218, 15, "Cambridge, UK"], "veldhoven": [51.404, 5.415, 16, "ASML headquarters, Veldhoven"], "paris": [48.8341, 2.3705, 16, "Station F startup campus, Paris"], "dresden": [51.126, 13.714, 15, "Chip plants in north Dresden"], "bengaluru": [12.8452, 77.6602, 15, "Electronic City, Bengaluru"], "beijing": [39.9834, 116.3164, 15, "Zhongguancun tech district, Beijing"], "hangzhou": [30.2804, 120.0249, 15, "Alibaba campus area, Hangzhou"], "shanghai": [31.2, 121.598, 15, "Zhangjiang chip park, Shanghai"], "shenzhen": [22.6522, 114.06, 15, "Huawei area in Bantian, Shenzhen"], "hsinchu": [24.774, 121.013, 15, "Hsinchu Science Park, home of TSMC"], "seoul": [37.4966, 127.0276, 16, "Samsung offices, Seoul"], "tokyo": [35.6527, 139.7578, 16, "SoftBank area, Takeshiba, Tokyo"]};
+
+// ---------- ARRIVAL: zoom the map in, then show the real place from above ----------
+function animView(to,ms,cb){const from={...VIEW},t0=performance.now(),svg=document.getElementById('board');
+ (function st(n){const t=Math.min(1,(n-t0)/ms),e=1-Math.pow(1-t,3);for(const k of['x','y','w','h'])VIEW[k]=from[k]+(to[k]-from[k])*e;svg.setAttribute('viewBox',`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`);if(t<1)requestAnimationFrame(st);else cb&&cb()})(t0)}
+function zoomTo(id,cb){const s=SPOTS[id],w=FULL.w/2.6,h=w*FULL.h/FULL.w;animView({x:Math.min(FULL.w-w,Math.max(0,s.x-w/2)),y:Math.min(FULL.h-h,Math.max(0,s.y-h/2)),w,h},700,cb)}
+function zoomOut(){animView({...FULL},600)}
+function tileXY(lat,lon,z){const n=2**z,x=(lon+180)/360*n,r=lat*Math.PI/180,y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;return{x,y}}
+function showArrival(id,card){const g=GEO[id],box=document.getElementById('arrive');if(!g){return}
+ const [lat,lon,z,label]=g,t=tileXY(lat,lon,z),tx=Math.floor(t.x),ty=Math.floor(t.y),fx=(t.x-tx)*256,fy=(t.y-ty)*256;let imgs='';
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)imgs+=`<img alt="" loading="eager" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty+dy}/${tx+dx}" onerror="this.style.visibility='hidden';if(++window.__satFail>=9)this.closest('.sat').classList.add('none')">`;window.__satFail=0;
+ box.innerHTML=`<div class="box"><div class="sat"><div class="tiles" style="left:calc(50% - ${256+fx}px);top:calc(50% - ${256+fy}px)">${imgs}</div><span class="pin"></span><span class="credit">Esri, Maxar, Earthstar Geographics</span><div class="cap">${SPOTS[id].n.toUpperCase()}<small>${label}</small></div></div>
+ <div class="body"><div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div>${card[1]}<br><button class="big" id="arrOk">Do something here</button></div></div>`;
+ box.style.display='flex';document.getElementById('arrOk').onclick=()=>{box.style.display='none';if(S.q===0)AU.say('Now pick one big thing to do here from the actions, or skip to end your turn.')}}
+
 // ---------- BOARD DRAW ----------
 const NS='http://www.w3.org/2000/svg';
 function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
 function drawBoard(){
- const svg=document.getElementById('board');svg.innerHTML='';
+ const svg=document.getElementById('board');svg.innerHTML='';svg.setAttribute('viewBox',`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`);
  el('image',{href:'board-map.webp',x:0,y:0,width:1672,height:941},svg);
  // gold triangle: ASML -> TSMC -> Nvidia
  const v=SPOTS.veldhoven,h=SPOTS.hsinchu,n=SPOTS.valley;
@@ -242,7 +291,7 @@ function drawBoard(){
  const m=me();const reach=S.phase==='move'&&!S.over;
  for(const id in SPOTS){const s=SPOTS[id];
   const blocked=(id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0);
-  const cost=travelCost(m.pos,id);
+  const cost=SPOTS[m.pos]?travelCost(m.pos,id):0;
   const g=el('g',{class:'spot'+(reach&&!blocked&&cost<=m.money?' reach':'')+(blocked?' blocked':''),tabindex:0},svg);
   el('circle',{class:'ring',cx:s.x,cy:s.y,r:17},g);
   el('circle',{cx:s.x,cy:s.y,r:30,fill:'transparent'},g);
@@ -250,8 +299,9 @@ function drawBoard(){
   if(lbl){const t=el('text',{x:s.x+10,y:s.y-22},g);t.textContent=lbl}
   g.addEventListener('click',()=>moveTo(id));
  }
- // pawns
- S.cos.forEach((c,i)=>{const s=SPOTS[c.pos];const a=i/S.cos.length*Math.PI*2;
+ // pawns (the air layer with flying planes stays on top)
+ S.cos.forEach((c,i)=>{const s=SPOTS[c.pos];if(!s)return;const a=i/S.cos.length*Math.PI*2;
+ svg.appendChild(AIR);
   el('circle',{class:'pawn',cx:s.x+Math.cos(a)*24,cy:s.y+Math.sin(a)*24,r:c.id===S.me?13:9,fill:c.c},svg)});
 }
 
@@ -313,12 +363,14 @@ function say(c,t){log(`<b style="color:${c.c}">${c.n}</b> ${t}`)}
 // ---------- TURN FLOW ----------
 function moveTo(id){const m=me();if(S.phase!=='move'||S.over)return;
  if((id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0))return;
- const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;m.pos=id;
- const d=drawCard(m,id);showDraw(d,id);S.phase='act';render();if(S.q===0)AU.say(`${d[1]} Now pick one big thing to do here, or skip.`)}
+ const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;const from=m.pos;
+ if(from!==id){S.phase='flying';m.pos='__air';render();m.pos=from;fly(from,id,m.c,cost>1?1500:900,1.6,()=>{m.pos=id;S.phase='move';zoomTo(id,()=>land(m,id,true))})}else land(m,id)}
+function land(m,id,arrived){if(S.phase!=='move')return;m.pos=id;
+ const d=drawCard(m,id);showDraw(d,id);S.phase='act';render();if(arrived)showArrival(id,d);if(S.q===0&&!arrived)AU.say(`${d[1]} Now pick one big thing to do here, or skip.`)}
 function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const card=st[Math.floor(Math.random()*st.length)];if(card[2])card[2](c);return card}
 function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
  d.innerHTML=`<div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div><p style="margin:4px 0">${card[1]}</p><p style="margin:0;font-size:12px;color:var(--dim)">${SPOTS[id].info}</p>`}
-function finishMyTurn(){if(S.over)return;S.phase='wait';render();
+function finishMyTurn(){if(S.over)return;S.phase='wait';document.getElementById('arrive').style.display='none';zoomOut();render();
  const others=S.cos.filter(c=>c.id!==S.me);let i=0;
  const step=()=>{if(i<others.length){cpuTurn(others[i++]);render();setTimeout(step,260)}else endQuarter()};setTimeout(step,200)}
 function cpuTurn(c){
@@ -331,7 +383,7 @@ function cpuTurn(c){
  else want=['cambridge','bengaluru','austin','shenzhen','hangzhou',c.home][Math.floor(Math.random()*6)];
  if((want==='hsinchu'&&S.taiwan)||(want==='valley'&&S.nvidia))want=c.home;
  if(travelCost(c.pos,want)>c.money)want=c.pos;
- c.money-=travelCost(c.pos,want);c.pos=want;drawCard(c,want);
+ c.money-=travelCost(c.pos,want);fly(c.pos,want,c.c,750,0.9);c.pos=want;drawCard(c,want);
  const A=actionsFor(c,true).filter(a=>a.ok&&a.k!=='open');
  const pref=['asml','power','land','nvidia','tsmc','mem','dc','hire','l2','raise','loop','cloudloop','quartz'];
  if(c.money<5&&S.bubble<8){const l=A.find(a=>a.k==='loop'||a.k==='cloudloop');if(l){l.run();return}}
@@ -456,6 +508,28 @@ President and news cards: US chip ban, H200 deal, Taiwan tension, chip boss out 
 function goFull(){const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen():d.webkitRequestFullscreen?.();Promise.resolve(p).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}
 document.getElementById('fsBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else goFull()};
 document.getElementById('auClose').onclick=()=>{document.getElementById('auBubble').style.display='none';document.getElementById('auAsk').style.display='none';try{speechSynthesis.cancel()}catch{}};
+
+// ---------- PINCH ZOOM + PAN on the map ----------
+const FULL={x:0,y:0,w:1672,h:941};const VIEW={...FULL};
+(function(){const svg=document.getElementById('board');const pts=new Map();let start=null,moved=false;
+ const clamp=()=>{VIEW.w=Math.min(FULL.w,Math.max(FULL.w/3.5,VIEW.w));VIEW.h=VIEW.w*FULL.h/FULL.w;VIEW.x=Math.min(FULL.w-VIEW.w,Math.max(0,VIEW.x));VIEW.y=Math.min(FULL.h-VIEW.h,Math.max(0,VIEW.y));svg.setAttribute('viewBox',`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`)};
+ const toMap=(cx,cy)=>{const r=svg.getBoundingClientRect();return{x:VIEW.x+(cx-r.left)/r.width*VIEW.w,y:VIEW.y+(cy-r.top)/r.height*VIEW.h}};
+ function zoomAt(f,cx,cy){const r=svg.getBoundingClientRect();const p=cx==null?{x:VIEW.x+VIEW.w/2,y:VIEW.y+VIEW.h/2}:toMap(cx,cy);const fx=(p.x-VIEW.x)/VIEW.w,fy=(p.y-VIEW.y)/VIEW.h;VIEW.w/=f;VIEW.h=VIEW.w*FULL.h/FULL.w;VIEW.x=p.x-fx*VIEW.w;VIEW.y=p.y-fy*VIEW.h;clamp()}
+ svg.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start={v:{...VIEW},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))}});
+ svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=svg.getBoundingClientRect(),k=start.v.w/r.width;
+  if(pts.size===1){const p0=start.pts.get(e.pointerId);if(!p0)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){svg.setPointerCapture?.(e.pointerId);VIEW.x=start.v.x-dx*k;VIEW.y=start.v.y-dy*k;VIEW.w=start.v.w;clamp()}}
+  else if(pts.size===2){moved=true;const [a,b]=[...pts.values()],ids=[...pts.keys()],a0=start.pts.get(ids[0]),b0=start.pts.get(ids[1]);if(!a0||!b0)return;
+   const d0=Math.hypot(a0.x-b0.x,a0.y-b0.y),d1=Math.hypot(a.x-b.x,a.y-b.y);if(d0<10)return;const m0={x:(a0.x+b0.x)/2,y:(a0.y+b0.y)/2},m1={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+   const mp={x:start.v.x+(m0.x-r.left)/r.width*start.v.w,y:start.v.y+(m0.y-r.top)/r.height*start.v.h};VIEW.w=start.v.w*d0/d1;VIEW.h=VIEW.w*FULL.h/FULL.w;
+   VIEW.x=mp.x-(m1.x-r.left)/r.width*VIEW.w;VIEW.y=mp.y-(m1.y-r.top)/r.height*VIEW.h;clamp()}});
+ const end=e=>{pts.delete(e.pointerId);start={v:{...VIEW},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))}};
+ svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+ svg.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+ svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
+ svg.addEventListener('dblclick',e=>zoomAt(1.6,e.clientX,e.clientY));
+ document.getElementById('zIn').onclick=()=>zoomAt(1.4);document.getElementById('zOut').onclick=()=>zoomAt(1/1.4);
+ document.getElementById('zReset').onclick=()=>{Object.assign(VIEW,FULL);clamp()};
+})();
 S=fresh('openai');render();startPick();
 window.__AIRACE={get S(){return S},moveTo,finishMyTurn,actionsFor,me};
 </script>
