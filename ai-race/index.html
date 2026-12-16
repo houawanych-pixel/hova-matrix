@@ -181,12 +181,17 @@ body.immersive #unImm{display:block}
 #aurora{width:170px}#aurora canvas{width:170px}#auBubble{left:190px}
 @media (max-width:600px){#aurora{width:124px}#aurora canvas{width:124px}#auBubble{left:140px;max-width:calc(100vw - 150px)}}
 @media (orientation:landscape) and (max-height:600px){#aurora{width:112px}#aurora canvas{width:112px}#aurora .lbl{font-size:9px;white-space:nowrap;letter-spacing:.02em}#auBubble{left:124px;max-width:min(270px,calc(100vw - 370px))}}
+.acts button.sugg{background:#3a2c05!important;border:2px solid var(--gold)!important;grid-column:1/-1;font-weight:700}
+.acts button.sugg small{color:#ffe7a6!important;font-weight:400}
+.acts .orall{grid-column:1/-1;font-size:11px;color:var(--dim);margin-top:2px}
+#auShow{position:fixed;left:8px;bottom:8px;z-index:15}
+.acts button.sugg.share{background:#0f3a24!important;border-color:var(--ok)!important}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.8</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.9</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -466,9 +471,30 @@ const REAL={
 // ---------- STOCK MARKET: trade shares with your own savings ----------
 function portfolio(){return Object.entries(S.hold||{}).reduce((t,[id,n])=>{const c=S.cos.find(x=>x.id===id);return t+(c?n*c.stock*0.1:0)},0)}
 function trade(id,dir){const c=S.cos.find(x=>x.id===id),C=S.career,cost=c.stock*0.1;if(!c)return;
- if(dir>0){if(C.sav<cost)return;C.sav-=cost;S.hold[id]=(S.hold[id]||0)+1;log(`You bought 100 shares of ${c.n} at $${Math.round(c.stock)}.`)}
+ if(dir>0){if(C.sav<cost)return;C.sav-=cost;S.bought=S.bought||{};S.bought[id]=((S.bought[id]||0)*(S.hold[id]||0)+c.stock)/((S.hold[id]||0)+1);S.hold[id]=(S.hold[id]||0)+1;log(`You bought 100 shares of ${c.n} at $${Math.round(c.stock)}.`)}
  else{if(!(S.hold[id]>0))return;C.sav+=cost;S.hold[id]--;if(!S.hold[id])delete S.hold[id];log(`You sold 100 shares of ${c.n} at $${Math.round(c.stock)}.`)}
  render()}
+
+
+// ---------- EASY MODE: suggested moves each turn ----------
+function suggestMoves(m){const out=[],add=(to,l,why)=>{if(!SPOTS[to]||out.find(o=>o.to===to))return;if(travelCost(m.pos,to)>m.money)return;if((to==='hsinchu'&&S.taiwan)||(to==='valley'&&S.nvidia))return;out.push({to,l,why})};
+ activeBeacons().forEach(b=>add(b.at,`${SPOTS[b.at].n} ★`,b.t.replace(/^(REAL|WHAT IF) · /,'')));
+ if(m.nonRacer){const r=S.cos.filter(x=>!x.nonRacer&&!(x.side==='CN'&&S.ban>0&&m.id!=='tsmc')).sort((a,b)=>a.chips-b.chips);r.forEach(x=>add(x.home,`${SPOTS[x.home].n}`,`Sell chips to ${x.n}`));add(m.home,`${SPOTS[m.home].n} (home)`,'Ramp up production')}
+ else{const cn=m.side==='CN'&&S.ban>0;
+  if(m.chips<m.cap)add(cn?'hsinchu':'valley',SPOTS[cn?'hsinchu':'valley'].n,'Buy chips to train your AI');
+  if(m.fab.land&&!m.fab.power)add(m.fab.site||m.pos,SPOTS[m.fab.site||m.pos].n,'Add power to your chip factory');
+  if(m.fab.land&&m.fab.power&&!m.fab.machine&&!cn)add('veldhoven','Veldhoven','Get the ASML machine for your factory');
+  if(m.chips>=m.cap)add(m.side==='US'?'seattle':'beijing',SPOTS[m.side==='US'?'seattle':'beijing'].n,'Build a data center for more power');
+  add(m.side==='US'?'austin':'shenzhen',SPOTS[m.side==='US'?'austin':'shenzhen'].n,'Build products that earn money');
+  add(m.side==='US'?'cambridge':'hangzhou',SPOTS[m.side==='US'?'cambridge':'hangzhou'].n,'Hire researchers')}
+ return out.slice(0,3)}
+
+function shareTips(){const C=S.career,out=[];
+ S.cos.forEach(c=>{const ch=c.prev?(c.stock/c.prev-1):0,own=S.hold[c.id]||0,bp=(S.bought||{})[c.id];
+  if(own&&bp&&c.stock>=bp*1.25)out.push({id:c.id,dir:-1,score:c.stock/bp,l:`📈 Sell ${c.n} shares`,why:`Up ${Math.round((c.stock/bp-1)*100)}% since you bought`});
+  else if(ch<=-0.1&&C.sav>=c.stock*0.1)out.push({id:c.id,dir:1,score:-ch,l:`📉 Buy the dip: ${c.n}`,why:`Shares fell ${Math.round(-ch*100)}% this quarter`})});
+ return out.sort((a,b)=>b.score-a.score).slice(0,1)}
+function bestAction(m){const A=actionsFor(m).filter(a=>a.ok);const order=m.nonRacer?['deal','ramp','hire','scout']:['nvidia','tsmc','asml','power','land','dc','l2','hire','mem','quartz','side'];for(const k of order){const a=A.find(x=>x.k===k);if(a)return a}return A.find(a=>!['loop','cloudloop','found','open','raise'].includes(a.k))||null}
 
 // ---------- BOARD DRAW ----------
 const NS='http://www.w3.org/2000/svg';
@@ -529,9 +555,12 @@ function render(){
  // actions
  const acts=document.getElementById('acts');acts.innerHTML='';
  if(S.phase==='act'&&!S.over){document.getElementById('actTitle').textContent='Do one big thing at '+SPOTS[m.pos].n;
-  actionsFor(m).forEach(a=>{const b=document.createElement('button');b.innerHTML=`${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();if(!['side','found'].includes(a.k))careerXP(['asml','land','power'].includes(a.k)?2:1);finishMyTurn()};acts.appendChild(b)});
+  const best=bestAction(m);actionsFor(m).forEach(a=>{const b=document.createElement('button');if(best&&a.k===best.k&&a.l===best.l)b.className='sugg';b.innerHTML=`${best&&a.k===best.k&&a.l===best.l?'★ ':''}${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();if(!['side','found'].includes(a.k))careerXP(['asml','land','power'].includes(a.k)?2:1);finishMyTurn()};acts.appendChild(b)});
   const e=document.createElement('button');e.className='end';e.textContent='Skip · end turn';e.onclick=finishMyTurn;acts.appendChild(e);
- } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent='Step 2 · Move: tap the map or a place below';
+ } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent='Where to next? Tap a suggestion';
+  shareTips().forEach(g=>{const b=document.createElement('button');b.className='sugg share';b.innerHTML=`${g.l}<small>${g.why} · doesn't use your turn</small>`;b.onclick=()=>{trade(g.id,g.dir)};acts.appendChild(b)});
+  suggestMoves(m).forEach(g=>{const b=document.createElement('button');b.className='sugg';b.innerHTML=`➜ ${g.l}<small>${g.why}</small>`;b.onclick=()=>moveTo(g.to);acts.appendChild(b)});
+  {const h=document.createElement('div');h.className='orall';h.textContent='Or go anywhere:';acts.appendChild(h)}
   Object.keys(SPOTS).forEach(id=>{const blocked=(id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0);const cost=travelCost(m.pos,id);
    const b=document.createElement('button');b.innerHTML=`${SPOTS[id].n}${id===m.pos?' (stay)':''}<small>${blocked?'Closed':(cost?'$'+cost+'B':'free')} · ${SPOTS[id].tags.join(', ')}</small>`;b.disabled=blocked||cost>m.money;b.onclick=()=>moveTo(id);acts.appendChild(b)})}
  // beacons list
