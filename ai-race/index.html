@@ -130,7 +130,7 @@ svg.board{touch-action:none;cursor:grab}
 #arrive .sat.has .tiles,#arrive .sat.has .credit,#arrive .sat.has .pin{display:none}#arrive .sat img.place{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:satZoom 2.4s ease-out}
 .modal img.art{width:100%;max-height:34vh;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px;border:1px solid var(--line)}
 @media (orientation:landscape) and (max-height:600px){.modal img.art{float:left;width:42%;max-height:62vh;margin:0 12px 6px 0}.modal .big{clear:none}}
-#meet.fig{width:auto;max-width:none}#meet.fig .frame{width:fit-content;max-width:min(46vw,380px);background:radial-gradient(ellipse at 50% 40%,rgba(63,224,255,.28),rgba(6,19,41,.92) 70%)}#meet.fig img{height:min(64vh,520px);width:auto;margin:0 auto;filter:drop-shadow(0 0 14px rgba(63,224,255,.5))}
+#meet.fig{width:min(46%,400px)}#meet.fig .frame{background:radial-gradient(ellipse at 50% 40%,rgba(63,224,255,.28),rgba(6,19,41,.92) 70%)}#meet.fig img{height:min(56vh,480px);width:auto;max-width:100%;object-fit:contain;margin:0 auto;filter:drop-shadow(0 0 14px rgba(63,224,255,.5))}
 #meet.tall{width:auto;max-width:none}#meet.tall img{height:min(58vh,460px);width:auto;margin:0 auto}#meet.tall .frame{width:fit-content}
 .castGrid img{aspect-ratio:640/316;object-fit:cover;object-position:top}
 .intro .grad img{width:110px;border-radius:8px}
@@ -199,7 +199,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.3</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.4</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -292,7 +292,7 @@ const ART_EV={'US chip ban tightens':'card-ban','H200 deal':'event-17','Taiwan t
 const ART_PLACE={seattle:1,valley:1,austin:1,spruce:1,cambridge:1,veldhoven:1,paris:1,dresden:1,bengaluru:1,beijing:1,hangzhou:1,shanghai:1,shenzhen:1,hsinchu:1,seoul:1,tokyo:1};
 const ART_PRODUCT={dog:'product-dog',drone:'product-drone',car:'product-car',humanoid:'product-humanoid'};
 function artFor(ev){const q=AQ();if(REAL[q]&&ev.t.startsWith('REAL'))return 'event-'+String(q).padStart(2,'0');return ART_EV[ev.t]||null}
-function presFor(ev){const x=ev.t+' '+ev.d;return /Trump/.test(x)?'trump':/\bXi\b|China pushes/.test(x)?'xi':null}
+function presFor(ev){const x=ev.t+' '+ev.d;if(AQ()<=10&&/chip control|block|ban/i.test(x))return 'biden';return /Trump/.test(x)?'trump':/\bXi\b|China pushes/.test(x)?'xi':null}
 function artCard(t,img,body,btn){const o=document.getElementById('overlay');o.innerHTML=`<div class="modal"><img class="art" src="art/${img}.webp" alt=""><h2>${t}</h2><p>${body}</p><button class="big" id="artOk">${btn||'Continue'}</button></div>`;o.style.display='flex';return new Promise(r=>document.getElementById('artOk').onclick=()=>{o.style.display='none';r()})}
 const EVENTS=[
  {t:'US chip ban tightens',d:'Trump card: China can\'t buy at Nvidia or ASML for 2 quarters.',f:s=>{s.ban=Math.max(s.ban,4)}},
@@ -357,6 +357,7 @@ function showArrival(id,card){const g=GEO[id],box=document.getElementById('arriv
 // ---------- LEADERS: the person behind each place slides in on the left ----------
 const PEOPLE={
  trump:['trump','Donald Trump','US President','Donald Trump is the US president. His trade deals and chip-export rules decide who can buy the best AI chips.','m',1],
+ biden:['biden','Joe Biden','US President','Joe Biden was the US president from 2021 to January 2025. His team started blocking the best AI chips and chip-making tools from going to China.','m'],
  xi:['xi','Xi Jinping','China\'s leader','Xi Jinping leads China. He is pushing Chinese companies to build their own AI chips and stop relying on America.','m',1],
  huang:['huang','Jensen Huang','Nvidia','Jensen Huang runs Nvidia. Its chips power most of the world\'s AI, so almost everyone comes here to buy.'],
  altman:['altman','Sam Altman','OpenAI','Sam Altman runs OpenAI, the maker of ChatGPT, and is in some of the biggest money loops with Nvidia and Microsoft.'],
@@ -748,7 +749,7 @@ function startPick(){const o=document.getElementById('overlay');
  <p style="margin:6px 0 2px"><b>AI builders</b> race to real AI:</p><div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start · company AI ${c.prog}%</small></button>`).join('')}</div><p style="margin:6px 0 2px"><b>Chip makers</b> sell to everyone (the gold triangle):</p><div class="pick">${SUPPLIERS.map(c=>`<button data-id="${c.id}"><span class="tag ${c.lbl}">${c.lbl}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start</small></button>`).join('')}</div></div>`;
  o.style.display='flex';AU.say(`Here are your job offers. ${START<12?'It\'s November 2022, right as ChatGPT launches.':'It\'s January 2025, the week Trump took office.'} The AI builders race to build real AI. The chip makers sell chips to everyone. Pick where you want to work.`,{now:true});o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{AU.stop();S=fresh(b.dataset.id);o.style.display='none';
   const R0=REAL[S.startA];R0.f(S);AU.read(`Real history. ${R0.t}. ${R0.d}`);log(`<b style="color:var(--orange)">${QN(0)} · REAL · ${R0.t}:</b> ${R0.d}`);render();
-  const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora. ${m.nonRacer?'I\'ll be your guide.':'I\'m the AI your new company is building. The smarter I get, the closer you are to winning.'} Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
+  const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);const pr0=presFor({t:'REAL · '+R0.t,d:R0.d});if(pr0)setTimeout(()=>showLeader(PEOPLE[pr0],'PRESIDENT CARD'),7000);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora. ${m.nonRacer?'I\'ll be your guide.':'I\'m the AI your new company is building. The smarter I get, the closer you are to winning.'} Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},pr0?15000:7000)})}
 
 // ---------- AURORA, the guide (brought over from My Echo Vision) ----------
 const AU=(()=>{
