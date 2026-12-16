@@ -147,12 +147,15 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
 .castGrid button{background:#0f2445;border:1px solid var(--line);border-radius:8px;padding:4px;text-align:center}
 .castGrid button:hover{border-color:var(--gold)}.castGrid img{width:100%;display:block;border-radius:6px}.castGrid small{color:var(--dim);font-size:11px}
 @media (orientation:landscape) and (max-height:600px){.castGrid{grid-template-columns:repeat(4,1fr);max-height:58vh}}
+.career{background:#10233f;border:1px solid #2b4b7a;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12px}.career b{color:var(--gold)}.cstats{display:flex;gap:10px;flex-wrap:wrap;color:var(--dim);margin-top:2px}.cbar{height:6px;background:#0a1830;border-radius:4px;overflow:hidden;margin:4px 0 2px}.cbar i{display:block;height:100%;background:var(--gold)}.career small{color:var(--dim);font-size:11px}
+.intro .grad{display:flex;gap:12px;align-items:center;background:#10233f;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin:8px 0}.intro .grad .cap{font-size:34px}.intro .grad b{color:var(--gold);font-family:Rajdhani;letter-spacing:.08em}.intro .grad span{color:var(--dim);font-size:12px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.badges span{background:#0f2445;border:1px solid #2b5590;border-radius:14px;padding:4px 10px;font-size:12px}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.5</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.6</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -244,7 +247,7 @@ let S=null;
 function fresh(meId){
  const cos=COMPANIES.map(c=>Object.assign({fab:{},level2:0,favor:0,equity:100,pos:c.home,stock:0},JSON.parse(JSON.stringify(c))));
  cos.forEach(c=>{c.fab=Object.assign({land:false,power:false,machine:false,done:false},c.fab);c.stock=price(c,2)});
- return {q:0,maxQ:20,cos,me:meId,turn:0,bubble:3,machines:4,ban:2,taiwan:0,nvidia:0,bossOut:false,phase:'move',over:false,log:[],quartz:{}};
+ return {career:{t:0,xp:0,sav:0,side:0,offered:false,sold:false,founded:false,employer:meId},q:0,maxQ:20,cos,me:meId,turn:0,bubble:3,machines:4,ban:2,taiwan:0,nvidia:0,bossOut:false,phase:'move',over:false,log:[],quartz:{}};
 }
 function price(c,b){return Math.round(40+c.prog*3+(b??S.bubble)*6+c.loops*8)}
 const me=()=>S.cos.find(c=>c.id===S.me);
@@ -318,12 +321,12 @@ const PEOPLE={
 const AT={valley:['huang','altman','pichai','amodei','su','zuckerberg','tan','luckey','adcock','ternus','karp'],austin:['musk'],seattle:['nadella','bezos'],hsinchu:['wei'],veldhoven:['fouquet'],tokyo:['son'],seoul:['lee'],
  shenzhen:['ren','ma','wang-chuanfu'],hangzhou:['liang-wenfeng','wu','wang-xingxing'],beijing:['li','lei-jun','liang-rubo'],cambridge:['haas','hassabis'],paris:['mensch']};
 const LEADERS=new Proxy({},{get:(_,id)=>{const list=AT[id];if(!list)return undefined;const met=(S&&S.met)||{};const k=list.find(k=>!met[k]);return k?PEOPLE[k]:undefined}});
-const BOSSES={openai:[...PEOPLE.altman.slice(0,3),'Sam Altman runs OpenAI, the maker of ChatGPT. You\'re running his company in this race.'],
- google:[...PEOPLE.pichai.slice(0,3),'Sundar Pichai runs Google and Alphabet. You\'re running Google in this race.'],
- xai:[...PEOPLE.musk.slice(0,3),'Elon Musk runs xAI, Tesla and SpaceX. You\'re running his AI empire in this race.'],
- deepseek:[...PEOPLE['liang-wenfeng'].slice(0,3),'Liang Wenfeng founded DeepSeek. You\'re running his open model in this race.'],
- huawei:[...PEOPLE.ren.slice(0,3),'Ren Zhengfei founded Huawei. You\'re running Huawei in this race.'],
- alibaba:[...PEOPLE.wu.slice(0,3),'Eddie Wu runs Alibaba. You\'re running Alibaba in this race.']};
+const BOSSES={openai:[...PEOPLE.altman.slice(0,3),'Sam Altman runs OpenAI, the maker of ChatGPT. You just got hired at OpenAI.'],
+ google:[...PEOPLE.pichai.slice(0,3),'Sundar Pichai runs Google and Alphabet. You just got hired at Google.'],
+ xai:[...PEOPLE.musk.slice(0,3),'Elon Musk runs xAI, Tesla and SpaceX. You just got hired at xAI.'],
+ deepseek:[...PEOPLE['liang-wenfeng'].slice(0,3),'Liang Wenfeng founded DeepSeek. You just got hired at DeepSeek.'],
+ huawei:[...PEOPLE.ren.slice(0,3),'Ren Zhengfei founded Huawei. You just got hired at Huawei.'],
+ alibaba:[...PEOPLE.wu.slice(0,3),'Eddie Wu runs Alibaba. You just got hired at Alibaba.']};
 function openCast(){const o=document.getElementById('overlay');const met=(S&&S.met)||{};
  o.innerHTML=`<div class="modal"><h2>THE <b>CAST</b></h2><p>Everyone in the race. Tap someone to hear who they are. You meet them by flying to their place on the map.</p><div class="castGrid">${Object.entries(PEOPLE).map(([k,P])=>`<button data-k="${k}"><img src="cards/${P[0]}.webp" alt="${P[1]}" loading="lazy"><small>${met[k]?'✓ met':Object.entries(AT).find(([,l])=>l.includes(k))?.[0]?'At '+SPOTS[Object.entries(AT).find(([,l])=>l.includes(k))[0]].n:''}</small></button>`).join('')}</div><button class="big" id="castClose">Back to the game</button></div>`;
  o.style.display='flex';o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{o.style.display='none';showLeader(PEOPLE[b.dataset.k],'MEET')});document.getElementById('castClose').onclick=()=>{o.style.display='none'}}
@@ -332,6 +335,31 @@ function showLeader(L,tag,speak=true){if(!L)return;const box=document.getElement
  box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
  box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');try{speechSynthesis.cancel()}catch{}};if(speak)AU.narrate(L[3],L[4]||'m')}
 function hideLeader(){document.getElementById('meet').style.display='none';document.body.classList.remove('meeting')}
+
+
+// ---------- CAREER: you start as a new hire with fresh certificates ----------
+const TITLES=[['New hire',0,30],['Engineer',3,40],['Senior engineer',7,55],['Team lead',12,75],['VP',18,120]];
+function fmtK(k){return k>=1e6?'$'+(k/1e6).toFixed(1)+'B':k>=1000?'$'+(k/1000).toFixed(1)+'M':'$'+Math.round(k)+'K'}
+function careerTitle(){const C=S.career;return C.founded?'Founder & CEO':TITLES[C.t][0]}
+function careerXP(n){const C=S.career;if(C.founded)return;C.xp+=n;const next=TITLES[C.t+1];if(next&&C.xp>=next[1]){C.t++;log(`<b style="color:var(--gold)">Promotion!</b> You're now ${next[0]} at ${me().n}. Pay: ${fmtK(next[2])} a quarter.`);
+ setTimeout(()=>AU.say(`Promotion! You're now ${next[0]}. ${C.t===1?'You can start a side app at any AI or talent spot.':C.t===4?'As a VP, you can quit and start your own company any time.':'Keep solving problems.'}`),2600)}}
+function careerPay(){const C=S.career;if(C.founded)return;const m=me();C.sav+=TITLES[C.t][2];const g=m.prog-(C.lastProg??m.prog);C.lastProg=m.prog;if(g>=5)C.sav+=10*(C.t+1);
+ if(C.side>=3&&!C.offered){C.offered=true;S.pendingOffer=true}}
+function careerStrip(){const C=S.career,next=TITLES[C.t+1];const pct=C.founded?100:next?Math.round((C.xp-TITLES[C.t][1])/(next[1]-TITLES[C.t][1])*100):100;
+ return `<div class="career"><div><b>YOU</b> · ${careerTitle()}${C.founded?'':' at '+me().n}</div><div class="cstats"><span>Savings <b>${fmtK(C.sav)}</b></span><span>Problems solved <b>${C.xp}</b></span>${C.side?`<span>Side app <b>${C.side}/5</b></span>`:''}</div>${C.founded?'':`<div class="cbar"><i style="width:${pct}%"></i></div><small>${next?`Next: ${next[0]} at ${next[1]} problems solved`:'Top of the ladder. You can start your own company.'}</small>`}</div>`}
+function foundCompany(){const C=S.career,old=me();let name='';try{name=prompt('Name your new AI company:','My AI Startup')||''}catch{}name=name.trim().slice(0,24)||'My AI Startup';
+ const seed=Math.round(C.sav/1e6),raise=seed<4?6:0;const c={id:'you',n:name,side:old.side,c:'#ffffff',home:old.side==='US'?'valley':'hangzhou',pos:old.pos,money:seed+raise,prog:6,chips:4,cap:4,talent:2+(C.side?1:0),loops:0,loopTo:[],open:false,fab:{land:false,power:false,machine:false,done:false},level2:C.side>=3?1:0,favor:0,equity:raise?80:100,note:''};
+ c.stock=price(c);S.cos.push(c);C.sav=Math.max(0,C.sav-seed*1e6);C.founded=true;S.me='you';
+ log(`<b style="color:#fff">You founded ${name}!</b> ${raise?'SoftBank-style investors put in $'+raise+'B for 20%.':'Funded with your own money.'} Now race the giants.`);render();
+ AU.say(`You did it. ${name} is your own company now. You start small, so build smart: chips, power, and talent.`)}
+function showOffer(){const o=document.getElementById('overlay'),P=PEOPLE.zuckerberg;
+ o.innerHTML=`<div class="modal"><h2>AN <b>OFFER</b></h2><img src="cards/${P[0]}.webp" alt="${P[1]}" style="width:min(320px,70%);border-radius:10px;display:block;margin:6px 0"><p>Your side app took off. <b>Meta wants to buy it for $2 billion.</b> In real life, Facebook bought Palmer Luckey's Oculus for about $2 billion, and he later left and started Anduril.</p>
+ <p><button class="big" id="sell">Sell it for $2B</button> <button class="fsBtn" id="keep" style="padding:9px 14px">Keep it and grow it</button></p></div>`;o.style.display='flex';
+ AU.narrate('Your side app took off. Meta wants to buy it for two billion dollars. Sell it, or keep it and grow it yourself?','m');
+ document.getElementById('sell').onclick=()=>{const C=S.career;C.sav+=2e6;C.sold=true;C.side=0;log('<b>You sold your app to Meta for $2B.</b>');
+  o.innerHTML=`<div class="modal"><h2>A QUARTER <b>LATER</b></h2><p>Meta folded your app into its own and let you go. You walk out with ${fmtK(C.sav)}, just like Palmer Luckey did before Anduril.</p><p><button class="big" id="startCo">Start my own company</button> <button class="fsBtn" id="stay" style="padding:9px 14px">Stay at ${me().n} for now</button></p></div>`;
+  document.getElementById('startCo').onclick=()=>{o.style.display='none';foundCompany()};document.getElementById('stay').onclick=()=>{o.style.display='none';AU.say('Okay. You can start your own company any time from the actions list.')}};
+ document.getElementById('keep').onclick=()=>{o.style.display='none';AU.say('Keeping it! Grow your side app to five and it can become your own company.')}}
 
 // ---------- BOARD DRAW ----------
 const NS='http://www.w3.org/2000/svg';
@@ -381,7 +409,7 @@ function render(){
  const m=me();
  document.getElementById('calQ').textContent=QN(S.q);
  document.getElementById('calLeft').textContent=`${S.maxQ-S.q} quarters to year five`;
- document.getElementById('meCard').innerHTML=`<h2><span class="tag ${m.side}">${m.side}</span> ${m.n}${m.open?' · open source':''}</h2>
+ document.getElementById('meCard').innerHTML=careerStrip()+`<h2><span class="tag ${m.side}">${m.side}</span> ${m.n}${m.open?' · open source':''}</h2>
  <div class="me"><div class="stat"><small>Money</small><b>$${m.money}B</b></div><div class="stat"><small>Chips</small><b>${m.chips}</b></div><div class="stat"><small>Power cap.</small><b>${m.cap}</b></div>
  <div class="stat"><small>Talent</small><b>${m.talent}</b></div><div class="stat"><small>Products</small><b>${m.level2}</b></div><div class="stat"><small>Loops</small><b>${m.loops}</b></div></div>
  <div style="margin-top:8px;font-size:12px;color:var(--dim)">AI progress <b style="color:var(--ink)">${Math.min(100,Math.round(m.prog))}/100</b> · Factory: ${fabTxt(m)} · Favor ${m.favor}${m.equity<100?' · Own '+m.equity+'%':''}</div>
@@ -389,7 +417,7 @@ function render(){
  // actions
  const acts=document.getElementById('acts');acts.innerHTML='';
  if(S.phase==='act'&&!S.over){document.getElementById('actTitle').textContent='Do one big thing at '+SPOTS[m.pos].n;
-  actionsFor(m).forEach(a=>{const b=document.createElement('button');b.innerHTML=`${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();finishMyTurn()};acts.appendChild(b)});
+  actionsFor(m).forEach(a=>{const b=document.createElement('button');b.innerHTML=`${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();if(!['side','found'].includes(a.k))careerXP(['asml','land','power'].includes(a.k)?2:1);finishMyTurn()};acts.appendChild(b)});
   const e=document.createElement('button');e.className='end';e.textContent='Skip · end turn';e.onclick=finishMyTurn;acts.appendChild(e);
  } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent='Step 2 · Move: tap the map or a place below';
   Object.keys(SPOTS).forEach(id=>{const blocked=(id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0);const cost=travelCost(m.pos,id);
@@ -425,6 +453,9 @@ function actionsFor(c,forCpu){
  if(T.includes('quartz'))A.push({k:'quartz',l:'Quartz contract',d:'$2B · factory makes +2 chips a quarter',ok:!S.quartz[c.id]&&c.money>=2,run:()=>{c.money-=2;S.quartz[c.id]=true;say(c,'signed a Spruce Pine quartz contract')}});
  if(T.includes('ai'))A.push({k:'open',l:c.open?'Go closed (paid)':'Go open source',d:c.open?'Full income, lose the free-model boost':'Half income, +25% progress if your model is good',ok:true,run:()=>{c.open=!c.open;say(c,c.open?'went open source':'went back to a paid model')}});
  if(T.includes('wafer'))A.push({k:'diamond',l:'Diamond wafer research',d:'$5B · 40% chance: +3 talent',ok:c.money>=5,run:()=>{c.money-=5;if(Math.random()<.4){c.talent+=3;say(c,'<b>cracked diamond wafers!</b> talent +3')}else say(c,'spent on diamond wafers, no luck yet')}});
+ if(!forCpu&&c.id===S.me&&S.career&&!S.career.founded){const C=S.career;
+  if(C.t>=1&&!C.sold&&(T.includes('ai')||T.includes('talent')))A.push({k:'side',l:'Build your side app',d:`Nights and weekends on your own AI app (${C.side}/5)`,ok:C.side<5,run:()=>{C.side++;log(`You worked on your side app (${C.side}/5).`)}});
+  if(C.t>=4||C.sold||C.side>=5)A.push({k:'found',l:'Quit & start your own company',d:`Use your ${fmtK(C.sav)}${C.sav<4e6?' plus investor money':''}`,ok:true,run:()=>foundCompany()});}
  return A;
 }
 function checkFab(c){if(c.fab.land&&c.fab.power&&c.fab.machine&&!c.fab.done){c.fab.done=true;if(c.fab.site&&REGION_GROUP[SPOTS[c.fab.site].r]===(c.side==='US'?'west':'asia'))c.favor++;say(c,'<b style="color:var(--gold)">opened its own chip factory!</b> +6 chips every quarter')}}
@@ -468,10 +499,12 @@ function endQuarter(){
   const prodChips=Math.min(c.level2,c.chips);c.chips-=prodChips;
   let gain=use*(0.32+0.1*c.talent);
   if(c.open)gain*=c.prog>=S.cos.reduce((m,x)=>Math.max(m,x.prog),0)-12?1.25:1.0;
+  if(c.id==='you')gain*=1.8; // a small startup moves faster
   c.prog+=gain;
   let inc=2+c.prog*0.1+prodChips*2;if(c.open)inc*=0.5;inc*=c.equity/100;
   c.money=Math.round(c.money+inc);
  });
+ careerPay();
  // president / news event
  const ev=S.bossOut?{t:'Chip boss back',d:'A president makes a call. Nvidia\'s boss is reinstated: market bounces, bubble -1.',f:s=>{s.bossOut=false;s.bubble=Math.max(0,s.bubble-1);s.cos.forEach(c=>{if(c.side==='US')c.stock*=1.2})}}:EVENTS[Math.floor(Math.random()*EVENTS.length)];
  S.ban=Math.max(0,S.ban-1);S.taiwan=Math.max(0,S.taiwan-1);S.nvidia=Math.max(0,S.nvidia-1);
@@ -492,21 +525,29 @@ function endQuarter(){
 }
 function showQuarter(ev,popped){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>${QN(S.q)}</h2><div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p></div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
- o.style.display='flex';document.getElementById('go').onclick=()=>{o.style.display='none'}}
+ o.style.display='flex';document.getElementById('go').onclick=()=>{o.style.display='none';if(S.pendingOffer){S.pendingOffer=false;showOffer()}}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
- o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Year five is over. '+champ.n+' got closest to real AI.'}</p>
+ o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Year five is over. '+champ.n+' got closest to real AI.'}</p><p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${Math.min(100,Math.round(c.prog))}%</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
- <p style="margin-top:12px"><button class="big" onclick="startPick()">Play again</button></p></div>`;o.style.display='flex'}
+ <p style="margin-top:12px"><button class="big" onclick="startIntro()">Play again</button></p></div>`;o.style.display='flex'}
 
 // ---------- START ----------
+function startIntro(){const o=document.getElementById('overlay');
+ o.innerHTML=`<div class="modal intro"><h2>AI <b>RACE</b></h2><div class="grad"><div class="cap">🎓</div><div><b>YOU · AI GRADUATE</b><br><span>December 2026</span></div></div>
+ <p>You just finished your AI certificates, from courses like Nvidia's Deep Learning Institute. Your skills:</p>
+ <div class="badges"><span>🧠 Deep learning</span><span>⚡ GPU computing (CUDA)</span><span>💬 Generative AI and chatbots</span><span>🤖 AI for robots</span></div>
+ <p>Now the biggest AI companies in the world want to hire you.</p><button class="big" id="seeOffers">See my job offers</button></div>`;
+ o.style.display='flex';document.getElementById('seeOffers').onclick=()=>{try{speechSynthesis.cancel()}catch{};startPick()};
+ setTimeout(()=>AU.say("Hey, congrats! You just finished your AI certificates, from courses like Nvidia's Deep Learning Institute. Now the big AI companies want to hire you. Tap See my job offers."),600)}
+
 function startPick(){const o=document.getElementById('overlay');
- o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b></h2><p>The board starts where the real world is today, December 2026. Pick your company and race to real AI before year five ends.</p>
+ o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b> · JOB OFFERS</h2><p>December 2026. You just finished your AI certificates (Nvidia Deep Learning Institute and more), and <b>job offers are coming in</b>. Pick where to work. Solve problems, get promoted, build a side app, and maybe start your own company. The world races to real AI before year five ends.</p>
  <ol class="how"><li><b>Calendar</b> moves a quarter; a president or news card goes off.</li><li><b>Move</b>: tap a spot. Short hops $1B, across the world $3B.</li><li><b>Draw</b>: every spot has its own card pile.</li><li><b>Act</b>: one big thing (buy chips, build data centers, hire, build your chip factory piece by piece, or make a loop deal).</li><li><b>Get paid</b>: chips + power train your model, customers pay you.</li></ol>
  <p>Gold triangle: <b style="color:var(--gold)">ASML → TSMC → Nvidia</b>. Orange loops are deals that pump the bubble. In the red, it can pop.</p>
- <div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Start: AI ${c.prog}% · $${c.money}B</small></button>`).join('')}</div></div>`;
+ <div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start · company AI ${c.prog}%</small></button>`).join('')}</div></div>`;
  o.style.display='flex';o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S=fresh(b.dataset.id);o.style.display='none';
   log('<b>Dec 2026:</b> Jensen Huang is back at Nvidia. Terafab is going up in Austin. The US blocks its newest chips from China. The race is on.');render();
-  const m=me();showLeader(BOSSES[m.id],'YOUR COMPANY',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora, your guide. Each turn, tap a glowing spot to travel, draw a card there, then do one big thing. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
+  const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora, your guide. Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
 
 // ---------- AURORA, the guide (brought over from My Echo Vision) ----------
 const AU=(()=>{
@@ -556,10 +597,10 @@ A turn: 1) Move: tap a spot on the map or the list; short hops cost $1B, across 
 Getting paid: each quarter your chips are used up to your power capacity to train your model (more talent trains faster), customers pay you based on your AI progress, product lines earn $2B each if you have a chip for them. Open-source players earn half but train 25% faster if their model keeps up with the leaders.
 The gold triangle is where chips come from: ASML in Veldhoven makes the only top chip-printing machines, TSMC in Hsinchu prints the chips, Nvidia in Silicon Valley designs and sells them. Block any corner and everyone is short of chips.
 Places: Silicon Valley buy Nvidia chips (US 8 for $6B; China only 4 older H200s for $5B and none during a US ban) or make a loop deal (+$8B, bubble +1). Hsinchu buy 6 TSMC chips for $4B (closed if Taiwan tension). Veldhoven buy an ASML machine $6B (only 4 in the game, China blocked during a ban). Austin, Dresden, Shanghai: chip factory land $4B then power and water $4B. Seattle, Austin, Beijing, Shenzhen: build a data center $5B for +4 power capacity; cloud loop deal +$6B bubble +1. Cambridge, Paris, Bengaluru, Beijing, Hangzhou: hire researchers $3B talent +1. Austin, Shenzhen, Tokyo: product line $4B. Tokyo: raise $12B from SoftBank but they take 10% of your income, and diamond wafer research. Seoul: memory chips $3B for 3. Spruce Pine: quartz contract $2B, your factory makes 2 more chips a quarter.
-Your own chip factory is built like Monopoly houses: land, an ASML machine and power and water; when all three are in it makes 6 free chips every quarter. Finishing it in your home region earns a president favor, which bails you out once when the bubble pops.
+Career: the player starts as a new hire who just earned AI certificates and picks a company to work for. Every big action solves a problem and counts toward promotions: Engineer at 3, Senior engineer at 7, Team lead at 12, VP at 18. Pay goes into savings each quarter, with a bonus when the company's AI jumps. From Engineer up they can build a side app at AI or talent spots; at 3 of 5 a big company (Meta) may offer $2B for it, like Facebook buying Oculus from Palmer Luckey. After selling, reaching VP, or a side app at 5, they can quit and start their own company. Your own chip factory is built like Monopoly houses: land, an ASML machine and power and water; when all three are in it makes 6 free chips every quarter. Finishing it in your home region earns a president favor, which bails you out once when the bubble pops.
 The AI bubble meter: every loop deal pushes it up. Yellow is calm, orange is hot, red can pop any quarter, and at 10 it pops: everyone loses $4B per loop deal and stocks crash.
 President and news cards: US chip ban, H200 deal, Taiwan tension, chip boss out (then back next quarter), DeepSeek moment, power crunch, data center subsidies, Xi bans Nvidia at home.`;
- function stateTxt(){if(!S)return '';const m=me();return `Right now: ${QN(S.q)}, ${S.maxQ-S.q} quarters left. Player is ${m.n} (${m.side}) at ${SPOTS[m.pos].n}, phase ${S.phase==='move'?'move (choose where to travel)':S.phase==='act'?'act (do one thing here)':'waiting'}. Money $${m.money}B, chips ${m.chips}, power capacity ${m.cap}, talent ${m.talent}, products ${m.level2}, loops ${m.loops}, AI progress ${Math.round(m.prog)}%, open source ${m.open?'yes':'no'}, factory ${fabTxt(m)}. Bubble ${S.bubble}/10. US ban ${S.ban?'on':'off'}, Taiwan ${S.taiwan?'closed':'open'}, Nvidia ${S.nvidia?'boss out, closed':'open'}, ASML machines left ${S.machines}. Leader: ${[...S.cos].sort((a,b)=>b.prog-a.prog)[0].n}.`}
+ function stateTxt(){if(!S)return '';const m=me();return `Career: ${careerTitle()} at ${me().n}, savings ${fmtK(S.career.sav)}, problems solved ${S.career.xp}, side app ${S.career.side}/5. Right now: ${QN(S.q)}, ${S.maxQ-S.q} quarters left. Player is ${m.n} (${m.side}) at ${SPOTS[m.pos].n}, phase ${S.phase==='move'?'move (choose where to travel)':S.phase==='act'?'act (do one thing here)':'waiting'}. Money $${m.money}B, chips ${m.chips}, power capacity ${m.cap}, talent ${m.talent}, products ${m.level2}, loops ${m.loops}, AI progress ${Math.round(m.prog)}%, open source ${m.open?'yes':'no'}, factory ${fabTxt(m)}. Bubble ${S.bubble}/10. US ban ${S.ban?'on':'off'}, Taiwan ${S.taiwan?'closed':'open'}, Nvidia ${S.nvidia?'boss out, closed':'open'}, ASML machines left ${S.machines}. Leader: ${[...S.cos].sort((a,b)=>b.prog-a.prog)[0].n}.`}
  async function answer(q){say('Let me think…',{keep:true});
   try{const r=await fetch(BRAIN+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:MODEL,max_tokens:400,messages:[{role:'system',content:RULES+'\n'+stateTxt()},{role:'user',content:q}]})});
    if(!r.ok)throw Error(r.status);const j=await r.json();let a=(j.choices?.[0]?.message?.content||'').replace(/[*#_`]/g,'').trim();if(!a)throw Error('empty');say(a,{keep:true})}
@@ -607,7 +648,7 @@ const FULL={x:0,y:0,w:1672,h:941};const VIEW={...FULL};
  document.getElementById('zIn').onclick=()=>zoomAt(1.4);document.getElementById('zOut').onclick=()=>zoomAt(1/1.4);
  document.getElementById('zReset').onclick=()=>{Object.assign(VIEW,FULL);clamp()};
 })();
-S=fresh('openai');render();startPick();
+S=fresh('openai');render();startIntro();
 window.__AIRACE={get S(){return S},moveTo,finishMyTurn,actionsFor,me};
 </script>
 </body>
