@@ -161,7 +161,7 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.4</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.5</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -272,7 +272,7 @@ function fresh(meId){BEACONS.forEach(b=>{b.done=false;b.by=null});
 }
 function price(c,b){if(c.nonRacer)return Math.round(60+c.sales*1.5+(b??S.bubble)*6);return Math.round(40+c.prog*3+(b??S.bubble)*6+c.loops*8)}
 const me=()=>S.cos.find(c=>c.id===S.me);
-let START=12; // 3 = Q4 2022 (ChatGPT), 12 = Q1 2025 (Trump)
+let START=3; // 3 = Q4 2022 (ChatGPT), 12 = Q1 2025 (Trump)
 const AQ=()=>S.q+(S.startA??START);
 const QN=q=>{const a=q+((S&&S.startA)??START);return 'Q'+(a%4+1)+' '+(2022+Math.floor(a/4))};
 function log(h){S.log.unshift(h);if(S.log.length>60)S.log.pop()}
@@ -652,9 +652,9 @@ function startStory(i=0){const o=document.getElementById('overlay'),x=STORY[i];
 
 function startChoose(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b></h2><p>When do you want to start? Act one is real history. After November 2026, it's what-if and up to you.</p>
- <div class="pick"><button id="y2022"><b>Nov 2022 · ChatGPT launches</b><small>Live the whole real story: the chip war, Nvidia's rise, Sam Altman fired and rehired, Hurricane Helene, DeepSeek, the Jensen drama. About 40 turns to 2032.</small></button>
- <button id="y2025"><b>Jan 2025 · Trump takes office</b><small>A quick recap of 2022 to 2024, then start with Stargate and the DeepSeek shock. 32 turns to 2032.</small></button></div></div>`;
- o.style.display='flex';AU.say('Hi, I\'m Aurora. When do you want to start the race? Back in 2022 when ChatGPT launched, or in 2025 when Trump took office?');
+ <div class="pick"><button id="y2022"><b>Nov 2022 · ChatGPT launches</b> <span class="tag US" style="background:var(--gold);color:#1a1200">MAIN GAME</span><small>Live the whole real story: the chip war, Nvidia's rise, Sam Altman fired and rehired, Hurricane Helene, DeepSeek, the Jensen drama. About 40 turns to 2032.</small></button>
+ <button id="y2025"><b>Jan 2025 · Trump takes office</b> <span style="color:var(--dim);font-size:12px">(shorter)</span><small>A quick recap of 2022 to 2024, then start with Stargate and the DeepSeek shock. 32 turns to 2032.</small></button></div></div>`;
+ o.style.display='flex';AU.say('Hi, I\'m Aurora. The main game starts in November 2022, when ChatGPT launched, and you live the whole real story. Or pick the shorter game that starts in 2025.');
  document.getElementById('y2022').onclick=()=>{START=3;startIntro()};document.getElementById('y2025').onclick=()=>{START=12;startStory()}}
 function startIntro(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal intro"><h2>AI <b>RACE</b></h2><div class="grad"><div class="cap">🎓</div><div><b>YOU · AI GRADUATE</b><br><span>${START<12?'November 2022':'January 2025'}</span></div></div>
