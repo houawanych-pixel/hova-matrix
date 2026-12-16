@@ -198,7 +198,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.1</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.2</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -223,22 +223,22 @@ body.immersive #unImm{display:block}
 <script>
 // ---------- MAP SPOTS (pixel spots on the ASI Race map art) ----------
 const SPOTS={
- seattle:{n:'Seattle',x:330,y:235,r:'US',tags:['cloud'],info:'Cloud capital: Amazon and Microsoft run huge data centers. Rent out computing power by the hour.'},
- valley:{n:'Silicon Valley',x:325,y:275,r:'US',tags:['nvidia','ai','loop'],info:'Nvidia designs the top AI chips here, and OpenAI, Google and Anthropic build models. Gold triangle corner.'},
- austin:{n:'Austin',x:400,y:308,r:'US',tags:['fab','level2','cloud'],info:"Musk's Terafab chip plant (Tesla, SpaceX, xAI) and Tesla's robots and cars."},
- spruce:{n:'Spruce Pine',x:468,y:296,r:'US',tags:['quartz'],info:'Tiny North Carolina town. Much of the ultra-pure quartz used to make chip wafers comes from here.'},
- cambridge:{n:'Cambridge',x:248,y:660,r:'EU',tags:['talent'],info:'Chip design (Arm) and AI research talent.'},
- veldhoven:{n:'Veldhoven',x:300,y:673,r:'EU',tags:['asml'],info:'ASML: the only company that makes the top chip-printing machines. Only a few each year. Gold triangle corner.'},
- paris:{n:'Paris',x:259,y:723,r:'EU',tags:['talent','ai'],info:"Europe's AI hub (Mistral). Good place to hire."},
- dresden:{n:'Dresden',x:335,y:694,r:'EU',tags:['fab'],info:"'Silicon Saxony': Europe's biggest chip-making cluster."},
- bengaluru:{n:'Bengaluru',x:1123,y:387,r:'IN',tags:['talent'],info:'Software and engineering talent for the whole world.'},
- beijing:{n:'Beijing',x:1310,y:634,r:'CN',tags:['ai','talent','cloud'],info:"China's AI labs and government. Trains huge numbers of AI engineers."},
- hangzhou:{n:'Hangzhou',x:1313,y:711,r:'CN',tags:['ai','talent'],info:'Home of DeepSeek and Alibaba. Cheap, open models that everybody downloads.'},
- shanghai:{n:'Shanghai',x:1341,y:703,r:'CN',tags:['fab'],info:"China's chip makers (SMIC). Racing to build chips without ASML's best machines."},
- shenzhen:{n:'Shenzhen',x:1288,y:761,r:'CN',tags:['level2','cloud'],info:'Huawei, BYD, electronics factories. Builds the robots, cars and phones that eat chips.'},
- hsinchu:{n:'Hsinchu',x:1339,y:757,r:'TW',tags:['tsmc'],info:'TSMC prints almost all the top AI chips. Most valuable spot on the board. Gold triangle corner.'},
- seoul:{n:'Seoul',x:1389,y:651,r:'KR',tags:['memory'],info:'Samsung and SK Hynix make the memory chips every AI needs.'},
- tokyo:{n:'Tokyo',x:1443,y:669,r:'JP',tags:['money','level2','wafer'],info:"SoftBank's billions, robotics, and Japan's silicon wafer makers (the bread and butter of chips)."}
+ seattle:{n:'Seattle',x:213,y:285,r:'US',tags:['cloud'],info:'Cloud capital: Amazon and Microsoft run huge data centers. Rent out computing power by the hour.'},
+ valley:{n:'Silicon Valley',x:187,y:353,r:'US',tags:['nvidia','ai','loop'],info:'Nvidia designs the top AI chips here, and OpenAI, Google and Anthropic build models. Gold triangle corner.'},
+ austin:{n:'Austin',x:265,y:409,r:'US',tags:['fab','level2','cloud'],info:"Musk's Terafab chip plant (Tesla, SpaceX, xAI) and Tesla's robots and cars."},
+ spruce:{n:'Spruce Pine',x:383,y:388,r:'US',tags:['quartz'],info:'Tiny North Carolina town. Much of the ultra-pure quartz used to make chip wafers comes from here.'},
+ cambridge:{n:'Cambridge',x:780,y:244,r:'EU',tags:['talent'],info:'Chip design (Arm) and AI research talent.'},
+ veldhoven:{n:'Veldhoven',x:837,y:242,r:'EU',tags:['asml'],info:'ASML: the only company that makes the top chip-printing machines. Only a few each year. Gold triangle corner.'},
+ paris:{n:'Paris',x:808,y:273,r:'EU',tags:['talent','ai'],info:"Europe's AI hub (Mistral). Good place to hire."},
+ dresden:{n:'Dresden',x:848,y:272,r:'EU',tags:['fab'],info:"'Silicon Saxony': Europe's biggest chip-making cluster."},
+ bengaluru:{n:'Bengaluru',x:1129,y:521,r:'IN',tags:['talent'],info:'Software and engineering talent for the whole world.'},
+ beijing:{n:'Beijing',x:1385,y:319,r:'CN',tags:['ai','talent','cloud'],info:"China's AI labs and government. Trains huge numbers of AI engineers."},
+ hangzhou:{n:'Hangzhou',x:1397,y:371,r:'CN',tags:['ai','talent'],info:'Home of DeepSeek and Alibaba. Cheap, open models that everybody downloads.'},
+ shanghai:{n:'Shanghai',x:1397,y:406,r:'CN',tags:['fab'],info:"China's chip makers (SMIC). Racing to build chips without ASML's best machines."},
+ shenzhen:{n:'Shenzhen',x:1384,y:439,r:'CN',tags:['level2','cloud'],info:'Huawei, BYD, electronics factories. Builds the robots, cars and phones that eat chips.'},
+ hsinchu:{n:'Hsinchu',x:1417,y:467,r:'TW',tags:['tsmc'],info:'TSMC prints almost all the top AI chips. Most valuable spot on the board. Gold triangle corner.'},
+ seoul:{n:'Seoul',x:1454,y:332,r:'KR',tags:['memory'],info:'Samsung and SK Hynix make the memory chips every AI needs.'},
+ tokyo:{n:'Tokyo',x:1527,y:364,r:'JP',tags:['money','level2','wafer'],info:"SoftBank's billions, robotics, and Japan's silicon wafer makers (the bread and butter of chips)."}
 };
 const REGION_GROUP={US:'west',EU:'europe',IN:'asia',CN:'asia',TW:'asia',KR:'asia',JP:'asia'};
 function travelCost(a,b){if(a===b)return 0;return REGION_GROUP[SPOTS[a].r]===REGION_GROUP[SPOTS[b].r]?1:3}
@@ -287,7 +287,7 @@ const STACKS={
 // ---------- PRESIDENT / NEWS EVENTS ----------
 // ---------- ARTWORK (Hova's GPT scenes, cut from his sheets into art/) ----------
 const ART_EV={'US chip ban tightens':'card-ban','H200 deal':'event-17','Taiwan tension':'card-taiwan','Chip boss out':'event-19','Chip boss back':'event-19','DeepSeek moment':'card-deepseek','Power crunch':'card-power','Big data center subsidies':'card-subsidy','Xi bans Nvidia at home':'event-18','Drone war demand':'card-drones','Energy shock':'card-energy','Calm quarter':'card-calm'};
-const ART_PLACE={cambridge:1,veldhoven:1,paris:1,dresden:1};
+const ART_PLACE={seattle:1,valley:1,austin:1,spruce:1,cambridge:1,veldhoven:1,paris:1,dresden:1,bengaluru:1,beijing:1,hangzhou:1,shanghai:1,shenzhen:1,hsinchu:1,seoul:1,tokyo:1};
 const ART_PRODUCT={dog:'product-dog',drone:'product-drone',car:'product-car',humanoid:'product-humanoid'};
 function artFor(ev){const q=AQ();if(REAL[q]&&ev.t.startsWith('REAL'))return 'event-'+String(q).padStart(2,'0');return ART_EV[ev.t]||null}
 function presFor(ev){const x=ev.t+' '+ev.d;return /Trump/.test(x)?'trump':/\bXi\b|China pushes/.test(x)?'xi':null}
@@ -709,7 +709,7 @@ function showQuarter(ev,popped){const o=document.getElementById('overlay');
  const im=popped?'card-bubble':artFor(ev);o.innerHTML=`<div class="modal">${im?`<img class="art" src="art/${im}.webp" alt="">`:''}<h2>${QN(S.q)}</h2><div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p></div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
  o.style.display='flex';AU.read(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,true);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
- o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved, ${fmtK(portfolio())} in shares (net worth ${fmtK(S.career.sav+portfolio())}), and ${S.career.xp} problems solved.</p>
+ o.innerHTML=`<div class="modal"><img class="art" src="art/${win&&win.id===S.me?'screen-win':'screen-end'}.webp" alt=""><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved, ${fmtK(portfolio())} in shares (net worth ${fmtK(S.career.sav+portfolio())}), and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
  <p style="margin-top:12px"><button class="big" onclick="startChoose()">Play again</button></p></div>`;o.style.display='flex';AU.read(o.querySelector('h2').textContent+'. '+[...o.querySelectorAll('.modal>p')].slice(0,3).map(p=>p.textContent).join(' '),true)}
 
