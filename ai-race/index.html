@@ -74,14 +74,51 @@ svg.board{display:block;width:100%;height:auto}
 .ev{border-left:4px solid var(--orange);padding-left:10px;margin:8px 0}
 .how{font-size:13px;color:var(--dim);margin:0;padding-left:18px}
 .how li{margin:3px 0}
+
+#aurora{position:fixed;left:12px;bottom:12px;z-index:15;width:132px;touch-action:none;user-select:none}
+#aurora canvas{width:132px;height:auto;display:block;cursor:pointer;filter:drop-shadow(0 0 10px rgba(63,224,255,.55));opacity:.96}
+#aurora .lbl{font:700 11px Rajdhani;letter-spacing:.08em;text-align:center;color:var(--cyan);background:rgba(5,12,28,.8);border-radius:8px;padding:2px 4px;margin-top:-4px}
+#aurora .tools{position:absolute;top:0;right:-6px;display:flex;flex-direction:column;gap:4px}
+#aurora .tools button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#0b1a33;font-size:12px;padding:0}
+#auBubble{position:fixed;left:150px;bottom:20px;z-index:16;max-width:min(360px,calc(100vw - 170px));background:rgba(11,26,51,.97);border:1px solid var(--cyan);border-radius:12px;padding:10px 12px;font-size:13px;display:none;box-shadow:0 0 18px rgba(63,224,255,.25)}
+#auBubble b.n{color:var(--cyan);font-family:Rajdhani;letter-spacing:.06em}
+#auAsk{display:none;margin-top:8px}
+#auAsk form{display:flex;gap:6px}
+#auAsk input{flex:1;min-width:0;background:#061329;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:7px 8px;font:inherit}
+#auAsk button{background:#12305a;border:1px solid #2b5590;border-radius:8px;padding:6px 9px}
+#auAsk .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#auAsk .chips button{font-size:11px;padding:3px 8px;border-radius:12px}
+#auAsk .mic.on{background:#5a1220;border-color:var(--red)}
+@media (max-width:600px){#aurora{width:96px}#aurora canvas{width:96px}#auBubble{left:112px;max-width:calc(100vw - 124px)}}
+
+.fsBtn{background:#0b1a33;border:1px solid var(--line);border-radius:8px;padding:3px 8px;color:var(--ink);font-size:12px}
+.rotate{display:none;margin:8px 10px 0;padding:8px 10px;border:1px dashed var(--gold);border-radius:10px;color:var(--gold);font-size:13px;align-items:center;gap:8px}
+@media (orientation:portrait) and (max-width:700px){.rotate{display:flex}}
+#auClose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--dim);font-size:16px;padding:2px 6px}
+/* sideways phone: the big map fills the screen, controls in a slim column */
+@media (orientation:landscape) and (max-height:600px){
+ .top{padding:3px 8px;gap:8px}.top h1{font-size:16px}.top h1 span{display:none}.cal{font-size:13px}#calLeft{display:none}
+ .game{grid-template-columns:minmax(0,1fr) 230px;height:calc(100dvh - 34px);padding:4px;gap:5px;max-width:none}
+ .boardwrap{height:100%;display:flex;align-items:center;justify-content:center;border-radius:6px}
+ svg.board{width:auto;height:100%;max-width:100%}
+ .side{height:100%;overflow-y:auto;gap:5px;-webkit-overflow-scrolling:touch}
+ .card{padding:6px 8px;border-radius:8px}.card h2{font-size:12px;margin-bottom:4px}
+ .me{gap:4px}.stat{padding:3px 6px}.stat b{font-size:15px}.stat small{font-size:10px}
+ .acts{gap:4px}.acts button{min-height:36px;padding:4px 6px;font-size:12px}.acts button small{font-size:10px}
+ .draw p{font-size:12px}.log{max-height:90px}
+ #aurora{width:74px;left:6px;bottom:6px}#aurora canvas{width:74px}#aurora .lbl{font-size:9px}
+ #auBubble{left:86px;bottom:8px;max-width:min(270px,calc(100vw - 330px));font-size:12px;padding:7px 9px}
+ .modal{padding:12px}.modal h2{font-size:20px}.pick{grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}.pick button{padding:6px}.pick small{font-size:11px}.how{font-size:12px}.how li{margin:1px 0}
+}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.1</span></h1>
-  <div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.2</span></h1>
+  <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
+<div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
 <div class="game">
   <div class="boardwrap"><svg class="board" id="board" viewBox="0 0 1672 941" aria-label="World technology map board"></svg></div>
   <div class="side">
@@ -93,6 +130,9 @@ svg.board{display:block;width:100%;height:auto}
     <div class="card"><h2>News</h2><div class="log" id="log"></div></div>
   </div>
 </div>
+<div id="aurora"><canvas id="auCanvas" width="300" height="320" aria-label="Aurora, your guide. Tap to ask her anything."></canvas><div class="lbl">AURORA · tap to ask</div><div class="tools"><button id="auMute" title="Voice on/off">🔊</button><button id="auHide" title="Hide Aurora">–</button></div>
+<video id="auIdle" src="aurora/idle.mp4" muted loop playsinline preload="auto" style="display:none"></video><video id="auTalk" src="aurora/talk.mp4" muted loop playsinline preload="auto" style="display:none"></video><video id="auWave" src="aurora/wave.mp4" muted playsinline preload="auto" style="display:none"></video></div>
+<div id="auBubble"><button id="auClose" aria-label="Close">×</button><b class="n">AURORA</b><div id="auText"></div><div id="auAsk"><form id="auForm"><input id="auQ" placeholder="Ask me anything about the game" autocomplete="off"><button type="button" class="mic" id="auMic" title="Speak">🎤</button><button>Ask</button></form><div class="chips"><button type="button" data-q="What should I do now?">What should I do now?</button><button type="button" data-q="What is the gold triangle?">Gold triangle?</button><button type="button" data-q="What is the AI bubble?">The bubble?</button><button type="button" data-q="How do I build my own chip factory?">My chip factory?</button><button type="button" data-q="How do I win?">How do I win?</button></div></div></div>
 <div class="overlay" id="overlay"></div>
 
 <script>
@@ -262,7 +302,7 @@ function say(c,t){log(`<b style="color:${c.c}">${c.n}</b> ${t}`)}
 function moveTo(id){const m=me();if(S.phase!=='move'||S.over)return;
  if((id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0))return;
  const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;m.pos=id;
- const d=drawCard(m,id);showDraw(d,id);S.phase='act';render()}
+ const d=drawCard(m,id);showDraw(d,id);S.phase='act';render();if(S.q===0)AU.say(`${d[1]} Now pick one big thing to do here, or skip.`)}
 function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const card=st[Math.floor(Math.random()*st.length)];if(card[2])card[2](c);return card}
 function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
  d.innerHTML=`<div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div><p style="margin:4px 0">${card[1]}</p><p style="margin:0;font-size:12px;color:var(--dim)">${SPOTS[id].info}</p>`}
@@ -312,6 +352,8 @@ function endQuarter(){
  const win=S.cos.filter(c=>c.prog>=100).sort((a,b)=>b.prog-a.prog)[0];
  if(win||S.q>=S.maxQ){S.over=true;render();showEnd(win);return}
  render();showQuarter(ev2,popped);
+ if(popped)setTimeout(()=>AU.say('The bubble popped! Everyone in loop deals just lost money. Time to rebuild.'),400);else if(S.bubble>=7&&!S.warnedRed){S.warnedRed=1;setTimeout(()=>AU.say('Careful, the bubble meter is in the red. It could pop any quarter.'),400)}else if(S.q<=2)setTimeout(()=>AU.say(AU.hint()),400);
+ if(S.bubble<7)S.warnedRed=0;
  const d=document.getElementById('drawCard');d.className='card draw';d.innerHTML=`<div class="kind">${QN(S.q)} · YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there (cost shown). The gold triangle is where chips come from.</p>`;
 }
 function showQuarter(ev,popped){const o=document.getElementById('overlay');
@@ -329,7 +371,79 @@ function startPick(){const o=document.getElementById('overlay');
  <p>Gold triangle: <b style="color:var(--gold)">ASML → TSMC → Nvidia</b>. Orange loops are deals that pump the bubble. In the red, it can pop.</p>
  <div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Start: AI ${c.prog}% · $${c.money}B</small></button>`).join('')}</div></div>`;
  o.style.display='flex';o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S=fresh(b.dataset.id);o.style.display='none';
-  log('<b>Dec 2026:</b> Jensen Huang is back at Nvidia. Terafab is going up in Austin. The US blocks its newest chips from China. The race is on.');render()})}
+  log('<b>Dec 2026:</b> Jensen Huang is back at Nvidia. Terafab is going up in Austin. The US blocks its newest chips from China. The race is on.');render();
+  const m=me();AU.wave();AU.say(`Hi, I'm Aurora. You're running ${m.n}. Each turn, tap a glowing spot to travel, draw a card there, then do one big thing. ${AU.hint()} Tap me any time to ask a question.`)})}
+
+// ---------- AURORA, the guide (brought over from My Echo Vision) ----------
+const AU=(()=>{
+ const cv=document.getElementById('auCanvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ const V={idle:document.getElementById('auIdle'),talk:document.getElementById('auTalk'),wave:document.getElementById('auWave')};
+ let cur=V.idle,muted=false,said=0;try{muted=localStorage.getItem('airace-au-mute')==='1'}catch{}
+ const bub=document.getElementById('auBubble'),txt=document.getElementById('auText'),ask=document.getElementById('auAsk');
+ document.getElementById('auMute').textContent=muted?'🔇':'🔊';
+ function use(v){if(cur===v)return;cur.pause();cur=v;v.currentTime=0;v.play().catch(()=>{})}
+ V.wave.onended=()=>use(V.idle);
+ function draw(){const v=cur;if(v.readyState>=2){cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
+  for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2];if(g>90&&g>r*1.25&&g>b*1.25){a[i+3]=0}else if(g>r&&g>b){a[i+1]=(r+b)/2;}}cx.putImageData(d,0,0)}requestAnimationFrame(draw)}
+ V.idle.play().catch(()=>{});draw();
+ let voice=null;const pickVoice=()=>{const vs=speechSynthesis?.getVoices?.()||[];voice=vs.find(v=>/en/i.test(v.lang)&&/female|samantha|zira|aria|jenny|google us english/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang))||null};
+ try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch{}
+ let hideT;
+ function say(t,{keep}={}){bub.style.display='block';txt.textContent=t;clearTimeout(hideT);
+  const done=()=>{use(V.idle);if(!keep&&ask.style.display!=='block')hideT=setTimeout(()=>bub.style.display='none',6000)};
+  if(muted||!window.speechSynthesis){use(V.talk);setTimeout(done,Math.min(9000,1200+t.length*45));return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=1.03;u.pitch=1.1;u.onstart=()=>use(V.talk);u.onend=done;u.onerror=done;speechSynthesis.speak(u);use(V.talk)}catch{done()}}
+ function wave(){use(V.wave)}
+ // drag
+ const box=document.getElementById('aurora');let drag=null;
+ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,l:box.offsetLeft,t:box.offsetTop,moved:false};cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved){box.style.left=Math.max(0,Math.min(innerWidth-box.offsetWidth,drag.l+dx))+'px';box.style.top=Math.max(0,Math.min(innerHeight-box.offsetHeight,drag.t+dy))+'px';box.style.bottom='auto';const r=box.getBoundingClientRect();bub.style.left=Math.min(innerWidth-200,r.right+6)+'px';bub.style.bottom=Math.max(8,innerHeight-r.bottom)+'px'}});
+ cv.addEventListener('pointerup',()=>{if(drag&&!drag.moved)openAsk();drag=null});
+ document.getElementById('auMute').onclick=()=>{muted=!muted;try{localStorage.setItem('airace-au-mute',muted?'1':'0')}catch{};document.getElementById('auMute').textContent=muted?'🔇':'🔊';if(muted)try{speechSynthesis.cancel()}catch{}};
+ document.getElementById('auHide').onclick=()=>{box.style.display='none';bub.style.display='none';try{speechSynthesis.cancel()}catch{};document.getElementById('auShow').style.display='inline-block'};
+ function openAsk(){ask.style.display='block';say(S&&S.phase!=='pick'?'Hi! What do you want to know? Ask me anything about the race.':'Hi! Pick a company to start, or ask me anything.',{keep:true});setTimeout(()=>document.getElementById('auQ').focus({preventScroll:true}),50)}
+ document.getElementById('auForm').onsubmit=e=>{e.preventDefault();const q=document.getElementById('auQ').value.trim();if(q){document.getElementById('auQ').value='';answer(q)}};
+ ask.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>answer(b.dataset.q));
+ // speak your question
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=document.getElementById('auMic');
+ if(!SR)mic.style.display='none';else mic.onclick=()=>{try{speechSynthesis.cancel()}catch{};const r=new SR();r.lang='en-US';r.interimResults=false;mic.classList.add('on');r.onresult=e=>{const q=e.results[0][0].transcript;answer(q)};r.onend=()=>mic.classList.remove('on');r.onerror=()=>mic.classList.remove('on');r.start()};
+ // brain: the free My Echo Vision brain, with a built-in fallback
+ const BRAIN='https://echo-brain.houawan-ych.workers.dev',MODEL='openai/gpt-oss-120b';
+ const RULES=`You are Aurora, the friendly android guide inside AI Race, a board game on the Hova Matrix site. Answer in 1 to 3 short, plain spoken sentences, warm and simple, no lists, no markdown, no emojis. Give one clear next step when it helps.
+How AI Race works: the board is a world map and starts where the real world is in December 2026. You run one company (OpenAI, Google, xAI/Musk, DeepSeek, Huawei or Alibaba) against five computer rivals. First to 100% AI progress (real AI) wins; otherwise whoever is closest when year five ends (20 quarters).
+A turn: 1) Move: tap a spot on the map or the list; short hops cost $1B, across the world $3B. 2) Draw: each spot has its own card pile (fact, deal, trouble or travel). 3) Act: do one big thing there, or skip. 4) Then the quarter ends: a president or news card goes off, and you get paid.
+Getting paid: each quarter your chips are used up to your power capacity to train your model (more talent trains faster), customers pay you based on your AI progress, product lines earn $2B each if you have a chip for them. Open-source players earn half but train 25% faster if their model keeps up with the leaders.
+The gold triangle is where chips come from: ASML in Veldhoven makes the only top chip-printing machines, TSMC in Hsinchu prints the chips, Nvidia in Silicon Valley designs and sells them. Block any corner and everyone is short of chips.
+Places: Silicon Valley buy Nvidia chips (US 8 for $6B; China only 4 older H200s for $5B and none during a US ban) or make a loop deal (+$8B, bubble +1). Hsinchu buy 6 TSMC chips for $4B (closed if Taiwan tension). Veldhoven buy an ASML machine $6B (only 4 in the game, China blocked during a ban). Austin, Dresden, Shanghai: chip factory land $4B then power and water $4B. Seattle, Austin, Beijing, Shenzhen: build a data center $5B for +4 power capacity; cloud loop deal +$6B bubble +1. Cambridge, Paris, Bengaluru, Beijing, Hangzhou: hire researchers $3B talent +1. Austin, Shenzhen, Tokyo: product line $4B. Tokyo: raise $12B from SoftBank but they take 10% of your income, and diamond wafer research. Seoul: memory chips $3B for 3. Spruce Pine: quartz contract $2B, your factory makes 2 more chips a quarter.
+Your own chip factory is built like Monopoly houses: land, an ASML machine and power and water; when all three are in it makes 6 free chips every quarter. Finishing it in your home region earns a president favor, which bails you out once when the bubble pops.
+The AI bubble meter: every loop deal pushes it up. Yellow is calm, orange is hot, red can pop any quarter, and at 10 it pops: everyone loses $4B per loop deal and stocks crash.
+President and news cards: US chip ban, H200 deal, Taiwan tension, chip boss out (then back next quarter), DeepSeek moment, power crunch, data center subsidies, Xi bans Nvidia at home.`;
+ function stateTxt(){if(!S)return '';const m=me();return `Right now: ${QN(S.q)}, ${S.maxQ-S.q} quarters left. Player is ${m.n} (${m.side}) at ${SPOTS[m.pos].n}, phase ${S.phase==='move'?'move (choose where to travel)':S.phase==='act'?'act (do one thing here)':'waiting'}. Money $${m.money}B, chips ${m.chips}, power capacity ${m.cap}, talent ${m.talent}, products ${m.level2}, loops ${m.loops}, AI progress ${Math.round(m.prog)}%, open source ${m.open?'yes':'no'}, factory ${fabTxt(m)}. Bubble ${S.bubble}/10. US ban ${S.ban?'on':'off'}, Taiwan ${S.taiwan?'closed':'open'}, Nvidia ${S.nvidia?'boss out, closed':'open'}, ASML machines left ${S.machines}. Leader: ${[...S.cos].sort((a,b)=>b.prog-a.prog)[0].n}.`}
+ async function answer(q){say('Let me think…',{keep:true});
+  try{const r=await fetch(BRAIN+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:MODEL,max_tokens:400,messages:[{role:'system',content:RULES+'\n'+stateTxt()},{role:'user',content:q}]})});
+   if(!r.ok)throw Error(r.status);const j=await r.json();let a=(j.choices?.[0]?.message?.content||'').replace(/[*#_`]/g,'').trim();if(!a)throw Error('empty');say(a,{keep:true})}
+  catch{say(localAnswer(q),{keep:true})}}
+ function localAnswer(q){q=q.toLowerCase();
+  if(q.includes('triangle'))return 'The gold triangle is where every top chip comes from. ASML in the Netherlands makes the printing machines, TSMC in Taiwan prints the chips, and Nvidia in Silicon Valley designs and sells them. Block one corner and everyone runs short.';
+  if(q.includes('bubble'))return 'Every loop deal gives you fast money but pushes the bubble meter up. In the red it can pop any quarter, and then everyone in loop deals loses four billion per loop.';
+  if(q.includes('factory'))return 'Build it like Monopoly houses. Buy land in Austin, Dresden or Shanghai, add power and water there, and bring an ASML machine from Veldhoven. Then it makes six free chips every quarter.';
+  if(q.includes('win'))return 'Be first to one hundred percent AI progress. Chips plus power train your model each quarter, so keep both growing.';
+  return hint()}
+ function hint(){if(!S||S.over)return 'Pick a company to start the race.';const m=me();
+  if(S.phase==='act')return `You're in ${SPOTS[m.pos].n}. Pick one big thing from the actions, or skip to end your turn.`;
+  if(m.chips<m.cap*0.6)return m.side==='CN'&&S.ban?`You're low on chips and the US ban blocks Nvidia. Try TSMC in Hsinchu, memory in Seoul, or build your own factory.`:`You're low on chips. Go to Silicon Valley for Nvidia, or Hsinchu for TSMC.`;
+  if(m.chips>m.cap+3)return `You have more chips than power to run them. Build a data center in ${m.side==='US'?'Seattle or Austin':'Beijing or Shenzhen'}.`;
+  if(m.fab.land&&!m.fab.power)return `Your factory has land. Go back to ${SPOTS[m.fab.site||m.pos].n} and add power and water.`;
+  if(m.fab.land&&m.fab.power&&!m.fab.machine)return S.machines&&!(m.side==='CN'&&S.ban)?'Your factory only needs an ASML machine. Go to Veldhoven in the Netherlands.':'Your factory needs an ASML machine, but none can reach you right now. Keep buying chips meanwhile.';
+  if(m.money<5)return 'Money is tight. A loop deal or SoftBank in Tokyo gets you cash, but loop deals pump the bubble.';
+  if(S.bubble>=7)return 'The bubble is in the red. Stay away from loop deals for now.';
+  return 'Good spot to hire researchers or start a product line. More talent trains your model faster.'}
+ return {say,wave,hint,open:openAsk,get saidCount(){return said},bump(){said++}};
+})();
+
+function goFull(){const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen():d.webkitRequestFullscreen?.();Promise.resolve(p).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}
+document.getElementById('fsBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else goFull()};
+document.getElementById('auClose').onclick=()=>{document.getElementById('auBubble').style.display='none';document.getElementById('auAsk').style.display='none';try{speechSynthesis.cancel()}catch{}};
 S=fresh('openai');render();startPick();
 window.__AIRACE={get S(){return S},moveTo,finishMyTurn,actionsFor,me};
 </script>
