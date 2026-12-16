@@ -156,12 +156,23 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
 .row{grid-template-columns:14px 1fr 40px 74px!important}.row .trade{grid-column:2/-1;margin:-2px 0 4px}.row .chg{font-style:normal;font-size:10px;margin-left:3px}.row .chg.up{color:var(--ok)}.row .chg.dn{color:var(--red)}
 .trade{display:flex;gap:3px;align-items:center;flex-wrap:wrap}.trade button{font-size:10.5px;padding:2px 6px;border-radius:6px;border:1px solid #2b5590;background:#12305a}.trade button:disabled{opacity:.35}.trade small{font-size:10px;color:var(--gold);width:100%}
 .pf{font-size:12px;margin:8px 0 0}.pf b{color:var(--gold)}.pf span{color:var(--dim);font-size:11px}
+
+/* sideways phone: no page scrolling, top bar becomes a small floating strip so the map gets the whole height */
+@media (orientation:landscape) and (max-height:600px){
+ html,body{height:100dvh;overflow:hidden;overscroll-behavior:none}
+ .top{position:fixed;top:4px;left:8px;z-index:12;background:rgba(7,19,40,.88);border:1px solid var(--line);border-radius:10px;padding:2px 8px;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+ .top h1{display:none}.top .fsBtn{padding:2px 6px;font-size:11px}.cal{font-size:12px;margin-left:0}
+ .game{height:100dvh;padding:4px}
+ body.immersive .top{display:none}
+}
+#unImm{display:none;position:fixed;top:4px;right:4px;z-index:13;background:rgba(7,19,40,.85);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:13px;padding:3px 7px}
+body.immersive #unImm{display:block}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.5</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.6</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -180,6 +191,7 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
 <div id="aurora"><canvas id="auCanvas" width="300" height="320" aria-label="Aurora, your guide. Tap to ask her anything."></canvas><div class="lbl" id="auLbl">AURORA · tap to ask</div><div class="tools"><button id="auMute" title="Voice on/off">🔊</button><button id="auHide" title="Hide Aurora">–</button></div>
 <video id="auIdle" src="aurora/idle.mp4" muted loop playsinline preload="auto" style="display:none"></video><video id="auTalk" src="aurora/talk.mp4" muted loop playsinline preload="auto" style="display:none"></video><video id="auWave" src="aurora/wave.mp4" muted playsinline preload="auto" style="display:none"></video></div>
 <div id="auBubble"><button id="auClose" aria-label="Close">×</button><b class="n">AURORA</b><div id="auText"></div><div id="auAsk"><form id="auForm"><input id="auQ" placeholder="Ask me anything about the game" autocomplete="off"><button type="button" class="mic" id="auMic" title="Speak">🎤</button><button>Ask</button></form><div class="chips"><button type="button" data-q="What should I do now?">What should I do now?</button><button type="button" data-q="What is the gold triangle?">Gold triangle?</button><button type="button" data-q="What is the AI bubble?">The bubble?</button><button type="button" data-q="How do I build my own chip factory?">My chip factory?</button><button type="button" data-q="How do I win?">How do I win?</button></div></div></div>
+<button id="unImm" onclick="document.body.classList.remove('immersive')" aria-label="Show the top bar">☰</button>
 <div class="overlay" id="overlay"></div>
 
 <script>
@@ -353,7 +365,7 @@ const BOSSES={nvidia:[...PEOPLE.huang.slice(0,3),'Jensen Huang runs Nvidia. You 
 function openCast(){const o=document.getElementById('overlay');const met=(S&&S.met)||{};
  o.innerHTML=`<div class="modal"><h2>THE <b>CAST</b></h2><p>Everyone in the race. Tap someone to hear who they are. You meet them by flying to their place on the map.</p><div class="castGrid">${Object.entries(PEOPLE).map(([k,P])=>`<button data-k="${k}"><img src="cards/${P[0]}.webp" alt="${P[1]}" loading="lazy"><small>${met[k]?'✓ met':Object.entries(AT).find(([,l])=>l.includes(k))?.[0]?'At '+SPOTS[Object.entries(AT).find(([,l])=>l.includes(k))[0]].n:''}</small></button>`).join('')}</div><button class="big" id="castClose">Back to the game</button></div>`;
  o.style.display='flex';o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{o.style.display='none';showLeader(PEOPLE[b.dataset.k],'MEET')});document.getElementById('castClose').onclick=()=>{o.style.display='none'}}
-function showLeader(L,tag,speak=true){if(!L)return;const box=document.getElementById('meet');
+function showLeader(L,tag,speak=true){try{window.scrollTo(0,0)}catch{}if(!L)return;const box=document.getElementById('meet');
  box.innerHTML=`<div class="frame"><img src="cards/${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
  box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
  box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');try{speechSynthesis.cancel()}catch{}};if(speak)AU.narrate(L[3],L[4]||'m')}
@@ -747,7 +759,7 @@ Stock market: the player can buy and sell 100 shares of any company at a time wi
  return {say,wave,narrate,hint,open:openAsk,get saidCount(){return said},bump(){said++}};
 })();
 
-function goFull(){const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen():d.webkitRequestFullscreen?.();Promise.resolve(p).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}
+function goFull(){const d=document.documentElement;if(!d.requestFullscreen&&!d.webkitRequestFullscreen){document.body.classList.add('immersive');window.scrollTo(0,0);return}const p=d.requestFullscreen?d.requestFullscreen():d.webkitRequestFullscreen();Promise.resolve(p).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{document.body.classList.add('immersive')})}
 document.getElementById('fsBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else goFull()};
 document.getElementById('auClose').onclick=()=>{document.getElementById('auBubble').style.display='none';document.getElementById('auAsk').style.display='none';try{speechSynthesis.cancel()}catch{}};
 
