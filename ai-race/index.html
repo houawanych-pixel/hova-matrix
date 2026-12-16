@@ -150,12 +150,13 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
 .career{background:#10233f;border:1px solid #2b4b7a;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12px}.career b{color:var(--gold)}.cstats{display:flex;gap:10px;flex-wrap:wrap;color:var(--dim);margin-top:2px}.cbar{height:6px;background:#0a1830;border-radius:4px;overflow:hidden;margin:4px 0 2px}.cbar i{display:block;height:100%;background:var(--gold)}.career small{color:var(--dim);font-size:11px}
 .intro .grad{display:flex;gap:12px;align-items:center;background:#10233f;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin:8px 0}.intro .grad .cap{font-size:34px}.intro .grad b{color:var(--gold);font-family:Rajdhani;letter-spacing:.08em}.intro .grad span{color:var(--dim);font-size:12px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.badges span{background:#0f2445;border:1px solid #2b5590;border-radius:14px;padding:4px 10px;font-size:12px}
+.tag.TW{background:#3a3a3a;color:#eee}.tag.NL{background:#0f3a5a;color:#bfe3ff}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.6</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.7</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -207,6 +208,12 @@ const COMPANIES=[
  {id:'huawei',n:'Huawei',side:'CN',c:'#ff4d4d',home:'shenzhen',money:22,prog:18,chips:8,cap:8,talent:1,loops:0,open:false,fab:{land:true,power:true},note:'Building its own chips. Needs printing machines it can\'t buy.'},
  {id:'alibaba',n:'Alibaba',side:'CN',c:'#ffa24d',home:'hangzhou',money:26,prog:22,chips:7,cap:7,talent:1,loops:0,open:true,note:'Cloud giant with free Qwen models.'}
 ];
+const SUPPLIERS=[
+ {id:'nvidia',n:'Nvidia',lbl:'US',c:'#76b900',home:'valley',note:'Sell the chips everyone needs. Jensen Huang\'s team.'},
+ {id:'tsmc',n:'TSMC',lbl:'TW',c:'#d9d9d9',home:'hsinchu',note:'Print the world\'s top chips in Taiwan.'},
+ {id:'asml',n:'ASML',lbl:'NL',c:'#4db8ff',home:'veldhoven',note:'Build the only top chip-printing machines.'}];
+function makeSupplier(d){return {...d,side:'US',pos:d.home,money:30,prog:0,chips:0,cap:0,talent:1,loops:0,loopTo:[],open:false,fab:{land:false,power:false,machine:false,done:false},level2:0,favor:0,equity:100,nonRacer:true,sales:0,prod:1,stock:0}}
+function supSale(id,amt){const x=S&&S.cos.find(c=>c.id===id);if(x){x.money+=amt;x.sales+=amt}}
 const FAB_SITES=['austin','dresden','shanghai'];
 
 // ---------- SPOT CARD STACKS ----------
@@ -246,10 +253,11 @@ const EVENTS=[
 let S=null;
 function fresh(meId){
  const cos=COMPANIES.map(c=>Object.assign({fab:{},level2:0,favor:0,equity:100,pos:c.home,stock:0},JSON.parse(JSON.stringify(c))));
+ const sup=SUPPLIERS.find(x=>x.id===meId);if(sup)cos.push(makeSupplier(sup));
  cos.forEach(c=>{c.fab=Object.assign({land:false,power:false,machine:false,done:false},c.fab);c.stock=price(c,2)});
  return {career:{t:0,xp:0,sav:0,side:0,offered:false,sold:false,founded:false,employer:meId},q:0,maxQ:20,cos,me:meId,turn:0,bubble:3,machines:4,ban:2,taiwan:0,nvidia:0,bossOut:false,phase:'move',over:false,log:[],quartz:{}};
 }
-function price(c,b){return Math.round(40+c.prog*3+(b??S.bubble)*6+c.loops*8)}
+function price(c,b){if(c.nonRacer)return Math.round(60+c.sales*1.5+(b??S.bubble)*6);return Math.round(40+c.prog*3+(b??S.bubble)*6+c.loops*8)}
 const me=()=>S.cos.find(c=>c.id===S.me);
 const QN=q=>'Q'+(q%4+1)+' '+(2027+Math.floor(q/4));
 function log(h){S.log.unshift(h);if(S.log.length>60)S.log.pop()}
@@ -321,7 +329,7 @@ const PEOPLE={
 const AT={valley:['huang','altman','pichai','amodei','su','zuckerberg','tan','luckey','adcock','ternus','karp'],austin:['musk'],seattle:['nadella','bezos'],hsinchu:['wei'],veldhoven:['fouquet'],tokyo:['son'],seoul:['lee'],
  shenzhen:['ren','ma','wang-chuanfu'],hangzhou:['liang-wenfeng','wu','wang-xingxing'],beijing:['li','lei-jun','liang-rubo'],cambridge:['haas','hassabis'],paris:['mensch']};
 const LEADERS=new Proxy({},{get:(_,id)=>{const list=AT[id];if(!list)return undefined;const met=(S&&S.met)||{};const k=list.find(k=>!met[k]);return k?PEOPLE[k]:undefined}});
-const BOSSES={openai:[...PEOPLE.altman.slice(0,3),'Sam Altman runs OpenAI, the maker of ChatGPT. You just got hired at OpenAI.'],
+const BOSSES={nvidia:[...PEOPLE.huang.slice(0,3),'Jensen Huang runs Nvidia. You just got hired on his team, selling the chips everyone needs.'],tsmc:[...PEOPLE.wei.slice(0,3),'C.C. Wei leads TSMC. You just got hired to help print the world\'s top chips.'],asml:[...PEOPLE.fouquet.slice(0,3),'Christophe Fouquet leads ASML. You just got hired to build the chip-printing machines.'],openai:[...PEOPLE.altman.slice(0,3),'Sam Altman runs OpenAI, the maker of ChatGPT. You just got hired at OpenAI.'],
  google:[...PEOPLE.pichai.slice(0,3),'Sundar Pichai runs Google and Alphabet. You just got hired at Google.'],
  xai:[...PEOPLE.musk.slice(0,3),'Elon Musk runs xAI, Tesla and SpaceX. You just got hired at xAI.'],
  deepseek:[...PEOPLE['liang-wenfeng'].slice(0,3),'Liang Wenfeng founded DeepSeek. You just got hired at DeepSeek.'],
@@ -409,10 +417,10 @@ function render(){
  const m=me();
  document.getElementById('calQ').textContent=QN(S.q);
  document.getElementById('calLeft').textContent=`${S.maxQ-S.q} quarters to year five`;
- document.getElementById('meCard').innerHTML=careerStrip()+`<h2><span class="tag ${m.side}">${m.side}</span> ${m.n}${m.open?' · open source':''}</h2>
+ document.getElementById('meCard').innerHTML=careerStrip()+`<h2><span class="tag ${m.lbl||m.side}">${m.lbl||m.side}</span> ${m.n}${m.open?' · open source':''}</h2>
  <div class="me"><div class="stat"><small>Money</small><b>$${m.money}B</b></div><div class="stat"><small>Chips</small><b>${m.chips}</b></div><div class="stat"><small>Power cap.</small><b>${m.cap}</b></div>
  <div class="stat"><small>Talent</small><b>${m.talent}</b></div><div class="stat"><small>Products</small><b>${m.level2}</b></div><div class="stat"><small>Loops</small><b>${m.loops}</b></div></div>
- <div style="margin-top:8px;font-size:12px;color:var(--dim)">AI progress <b style="color:var(--ink)">${Math.min(100,Math.round(m.prog))}/100</b> · Factory: ${fabTxt(m)} · Favor ${m.favor}${m.equity<100?' · Own '+m.equity+'%':''}</div>
+ ${m.nonRacer?`<div style="margin-top:8px;font-size:12px;color:var(--dim)">${m.n} sells to the racers. Sales so far <b style="color:var(--ink)">$${m.sales}B</b> · Production ${m.prod}</div>`:''}<div style="margin-top:8px;font-size:12px;color:var(--dim)${m.nonRacer?';display:none':''}">AI progress <b style="color:var(--ink)">${Math.min(100,Math.round(m.prog))}/100</b> · Factory: ${fabTxt(m)} · Favor ${m.favor}${m.equity<100?' · Own '+m.equity+'%':''}</div>
  <div class="prog"><i style="width:${Math.min(100,m.prog)}%"></i></div>`;
  // actions
  const acts=document.getElementById('acts');acts.innerHTML='';
@@ -429,19 +437,34 @@ function render(){
  document.getElementById('flags').innerHTML=f.map(x=>`<span class="flag${x.startsWith('ASML')?' good':''}">${x}</span>`).join('');
  // stocks
  const sorted=[...S.cos].sort((a,b)=>b.prog-a.prog);
- document.getElementById('stocks').innerHTML=sorted.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}<div class="bar"><i style="width:${Math.min(100,c.prog)}%;background:${c.c}"></i></div></span><span>${Math.min(100,Math.round(c.prog))}%</span><span>$${Math.round(c.stock)}</span></div>`).join('');
+ document.getElementById('stocks').innerHTML=sorted.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}<div class="bar"><i style="width:${Math.min(100,c.prog)}%;background:${c.c}"></i></div></span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('');
  document.getElementById('log').innerHTML=S.log.map(x=>`<p>${x}</p>`).join('');
 }
 function fabTxt(c){if(c.fab.done)return 'running ✓';const p=['land','machine','power'].filter(k=>c.fab[k]);return p.length?p.join('+')+' ('+p.length+'/3)':'none'}
 
 // ---------- ACTIONS ----------
 function chinaBlocked(c){return c.side==='CN'&&S.ban>0}
+
+function supplierActs(c,s,T,A){const here=Object.keys(SPOTS).find(k=>SPOTS[k]===s);
+ S.cos.filter(x=>!x.nonRacer&&x.home===here).forEach(x=>{const blocked=x.side==='CN'&&S.ban>0&&c.id!=='tsmc';
+  A.push({k:'deal',l:`Close a deal with ${x.n}`,d:blocked?'Blocked by the US chip ban':`+$3B for ${c.n} · ${x.n} gets 3 chips`,ok:!blocked,run:()=>{c.money+=3;c.sales+=3;x.chips+=3;x.money=Math.max(0,x.money-3);say(c,`closed a chip deal with ${x.n}`)}})});
+ if(here===c.home)A.push({k:'ramp',l:'Ramp up production',d:'$4B · sell more every quarter',ok:c.money>=4,run:()=>{c.money-=4;c.prod++;say(c,'ramped up production')}});
+ if(T.includes('loop')||T.includes('cloud'))A.push({k:'loop',l:'Invest in a customer (loop deal)',d:'+$6B in sales now · bubble +1',ok:true,run:()=>{c.money+=6;c.sales+=6;c.loops++;(c.loopTo=c.loopTo||[]).push(here==='valley'?'seattle':here);S.bubble++;say(c,'made a <b style="color:var(--orange)">loop deal</b> with a customer')}});
+ if(T.includes('talent'))A.push({k:'hire',l:'Hire engineers',d:'$3B · production +1',ok:c.money>=3,run:()=>{c.money-=3;c.prod++;say(c,`hired engineers in ${s.n}`)}});
+ A.push({k:'scout',l:'Scout the race',d:'Learn who is winning and who needs chips',ok:true,run:()=>{const r=S.cos.filter(x=>!x.nonRacer).sort((a,b)=>b.prog-a.prog);const low=[...r].sort((a,b)=>a.chips-b.chips)[0];setTimeout(()=>AU.say(`${r[0].n} is leading at ${Math.round(r[0].prog)} percent. ${low.n} is shortest on chips, so they're your best customer right now.`),2600)}});
+}
+function careerActs(c,T,A,forCpu){
+ if(!forCpu&&c.id===S.me&&S.career&&!S.career.founded){const C=S.career;
+  if(C.t>=1&&!C.sold&&(T.includes('ai')||T.includes('talent')))A.push({k:'side',l:'Build your side app',d:`Nights and weekends on your own AI app (${C.side}/5)`,ok:C.side<5,run:()=>{C.side++;log(`You worked on your side app (${C.side}/5).`)}});
+  if(C.t>=4||C.sold||C.side>=5)A.push({k:'found',l:'Quit & start your own company',d:`Use your ${fmtK(C.sav)}${C.sav<4e6?' plus investor money':''}`,ok:true,run:()=>foundCompany()});}
+}
 function actionsFor(c,forCpu){
  const s=SPOTS[c.pos],T=s.tags,A=[];
- if(T.includes('nvidia')){A.push({k:'nvidia',l:'Buy Nvidia chips',d:chinaBlocked(c)?'Blocked by US ban':(c.side==='CN'?'Older H200s: 4 chips for $5B':'8 chips for $6B'),ok:!chinaBlocked(c)&&S.nvidia===0&&c.money>=(c.side==='CN'?5:6),run:()=>{const cn=c.side==='CN';c.money-=cn?5:6;c.chips+=cn?4:8;say(c,`bought ${cn?4:8} Nvidia chips`)}});
+ if(c.nonRacer){supplierActs(c,s,T,A);careerActs(c,T,A,forCpu);return A}
+ if(T.includes('nvidia')){A.push({k:'nvidia',l:'Buy Nvidia chips',d:chinaBlocked(c)?'Blocked by US ban':(c.side==='CN'?'Older H200s: 4 chips for $5B':'8 chips for $6B'),ok:!chinaBlocked(c)&&S.nvidia===0&&c.money>=(c.side==='CN'?5:6),run:()=>{const cn=c.side==='CN';c.money-=cn?5:6;supSale('nvidia',cn?5:6);c.chips+=cn?4:8;say(c,`bought ${cn?4:8} Nvidia chips`)}});
   A.push({k:'loop',l:'Loop deal with Nvidia',d:'+$8B now · bubble +1',ok:S.nvidia===0,run:()=>{c.money+=8;c.loops++;(c.loopTo=c.loopTo||[]).push('valley');S.bubble++;say(c,'made a <b style="color:var(--orange)">loop deal</b> with Nvidia (+$8B, bubble up)')}})}
- if(T.includes('tsmc'))A.push({k:'tsmc',l:'Buy TSMC chips',d:'6 custom chips for $4B',ok:S.taiwan===0&&c.money>=4,run:()=>{c.money-=4;c.chips+=6;say(c,'bought 6 chips from TSMC')}});
- if(T.includes('asml')){const own=c.fab.machine;A.push({k:'asml',l:'Buy ASML machine',d:chinaBlocked(c)?'Blocked by US ban':`$6B · ${S.machines} left`,ok:!own&&!chinaBlocked(c)&&S.machines>0&&c.money>=6,run:()=>{c.money-=6;S.machines--;c.fab.machine=true;say(c,'bought an <b style="color:var(--gold)">ASML printing machine</b>');checkFab(c)}})}
+ if(T.includes('tsmc'))A.push({k:'tsmc',l:'Buy TSMC chips',d:'6 custom chips for $4B',ok:S.taiwan===0&&c.money>=4,run:()=>{c.money-=4;supSale('tsmc',4);c.chips+=6;say(c,'bought 6 chips from TSMC')}});
+ if(T.includes('asml')){const own=c.fab.machine;A.push({k:'asml',l:'Buy ASML machine',d:chinaBlocked(c)?'Blocked by US ban':`$6B · ${S.machines} left`,ok:!own&&!chinaBlocked(c)&&S.machines>0&&c.money>=6,run:()=>{c.money-=6;supSale('asml',6);S.machines--;c.fab.machine=true;say(c,'bought an <b style="color:var(--gold)">ASML printing machine</b>');checkFab(c)}})}
  if(T.includes('fab')){A.push({k:'land',l:'Buy factory land',d:'$4B · step 1 of your chip factory',ok:!c.fab.land&&c.money>=4,run:()=>{c.money-=4;c.fab.land=true;c.fab.site=c.pos;say(c,`bought factory land in ${s.n}`);checkFab(c)}});
   A.push({k:'power',l:'Add factory power & water',d:'$4B · needs land first',ok:c.fab.land&&!c.fab.power&&c.money>=4,run:()=>{c.money-=4;c.fab.power=true;say(c,'hooked up factory power and water');checkFab(c)}})}
  if(T.includes('cloud'))A.push({k:'dc',l:'Build data center',d:'$5B · +4 power capacity',ok:c.money>=5,run:()=>{c.money-=5;c.cap+=4;say(c,`built a data center in ${s.n}`)}});
@@ -453,9 +476,7 @@ function actionsFor(c,forCpu){
  if(T.includes('quartz'))A.push({k:'quartz',l:'Quartz contract',d:'$2B · factory makes +2 chips a quarter',ok:!S.quartz[c.id]&&c.money>=2,run:()=>{c.money-=2;S.quartz[c.id]=true;say(c,'signed a Spruce Pine quartz contract')}});
  if(T.includes('ai'))A.push({k:'open',l:c.open?'Go closed (paid)':'Go open source',d:c.open?'Full income, lose the free-model boost':'Half income, +25% progress if your model is good',ok:true,run:()=>{c.open=!c.open;say(c,c.open?'went open source':'went back to a paid model')}});
  if(T.includes('wafer'))A.push({k:'diamond',l:'Diamond wafer research',d:'$5B · 40% chance: +3 talent',ok:c.money>=5,run:()=>{c.money-=5;if(Math.random()<.4){c.talent+=3;say(c,'<b>cracked diamond wafers!</b> talent +3')}else say(c,'spent on diamond wafers, no luck yet')}});
- if(!forCpu&&c.id===S.me&&S.career&&!S.career.founded){const C=S.career;
-  if(C.t>=1&&!C.sold&&(T.includes('ai')||T.includes('talent')))A.push({k:'side',l:'Build your side app',d:`Nights and weekends on your own AI app (${C.side}/5)`,ok:C.side<5,run:()=>{C.side++;log(`You worked on your side app (${C.side}/5).`)}});
-  if(C.t>=4||C.sold||C.side>=5)A.push({k:'found',l:'Quit & start your own company',d:`Use your ${fmtK(C.sav)}${C.sav<4e6?' plus investor money':''}`,ok:true,run:()=>foundCompany()});}
+ careerActs(c,T,A,forCpu);
  return A;
 }
 function checkFab(c){if(c.fab.land&&c.fab.power&&c.fab.machine&&!c.fab.done){c.fab.done=true;if(c.fab.site&&REGION_GROUP[SPOTS[c.fab.site].r]===(c.side==='US'?'west':'asia'))c.favor++;say(c,'<b style="color:var(--gold)">opened its own chip factory!</b> +6 chips every quarter')}}
@@ -472,7 +493,7 @@ function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const car
 function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
  d.innerHTML=`<div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div><p style="margin:4px 0">${card[1]}</p><p style="margin:0;font-size:12px;color:var(--dim)">${SPOTS[id].info}</p>`}
 function finishMyTurn(){if(S.over)return;S.phase='wait';document.getElementById('arrive').style.display='none';hideLeader();zoomOut();render();
- const others=S.cos.filter(c=>c.id!==S.me);let i=0;
+ const others=S.cos.filter(c=>c.id!==S.me&&!c.nonRacer);let i=0;
  const step=()=>{if(i<others.length){cpuTurn(others[i++]);render();setTimeout(step,260)}else endQuarter()};setTimeout(step,200)}
 function cpuTurn(c){
  // pick a destination by need
@@ -494,6 +515,7 @@ function endQuarter(){
  S.q++;
  // get paid + train: chips + power -> model -> customers -> money
  S.cos.forEach(c=>{
+  if(c.nonRacer){c.money=Math.round(c.money+2+c.prod*2);c.sales+=c.prod*2;return}
   if(c.fab.done)c.chips+=6+(S.quartz[c.id]?2:0);
   const use=Math.min(c.chips,c.cap);c.chips-=use;
   const prodChips=Math.min(c.level2,c.chips);c.chips-=prodChips;
@@ -516,7 +538,7 @@ function endQuarter(){
   log('<b style="color:var(--red)">💥 THE AI BUBBLE POPPED.</b> Everyone in loop deals loses $4B per loop. Stocks crash.');S.bubble=2}
  S.cos.forEach(c=>{const target=price(c);c.stock=popped?c.stock:c.stock*0.5+target*0.5});
  const ev2=ev;S.phase='move';
- const win=S.cos.filter(c=>c.prog>=100).sort((a,b)=>b.prog-a.prog)[0];
+ const win=S.cos.filter(c=>!c.nonRacer&&c.prog>=100).sort((a,b)=>b.prog-a.prog)[0];
  if(win||S.q>=S.maxQ){S.over=true;render();showEnd(win);return}
  render();showQuarter(ev2,popped);
  if(popped)setTimeout(()=>AU.say('The bubble popped! Everyone in loop deals just lost money. Time to rebuild.'),400);else if(S.bubble>=7&&!S.warnedRed){S.warnedRed=1;setTimeout(()=>AU.say('Careful, the bubble meter is in the red. It could pop any quarter.'),400)}else if(S.q<=2)setTimeout(()=>AU.say(AU.hint()),400);
@@ -526,9 +548,9 @@ function endQuarter(){
 function showQuarter(ev,popped){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>${QN(S.q)}</h2><div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p></div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
  o.style.display='flex';document.getElementById('go').onclick=()=>{o.style.display='none';if(S.pendingOffer){S.pendingOffer=false;showOffer()}}}
-function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
+function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
  o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Year five is over. '+champ.n+' got closest to real AI.'}</p><p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved and ${S.career.xp} problems solved.</p>
- <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${Math.min(100,Math.round(c.prog))}%</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
+ <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
  <p style="margin-top:12px"><button class="big" onclick="startIntro()">Play again</button></p></div>`;o.style.display='flex'}
 
 // ---------- START ----------
@@ -544,7 +566,7 @@ function startPick(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b> · JOB OFFERS</h2><p>December 2026. You just finished your AI certificates (Nvidia Deep Learning Institute and more), and <b>job offers are coming in</b>. Pick where to work. Solve problems, get promoted, build a side app, and maybe start your own company. The world races to real AI before year five ends.</p>
  <ol class="how"><li><b>Calendar</b> moves a quarter; a president or news card goes off.</li><li><b>Move</b>: tap a spot. Short hops $1B, across the world $3B.</li><li><b>Draw</b>: every spot has its own card pile.</li><li><b>Act</b>: one big thing (buy chips, build data centers, hire, build your chip factory piece by piece, or make a loop deal).</li><li><b>Get paid</b>: chips + power train your model, customers pay you.</li></ol>
  <p>Gold triangle: <b style="color:var(--gold)">ASML → TSMC → Nvidia</b>. Orange loops are deals that pump the bubble. In the red, it can pop.</p>
- <div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start · company AI ${c.prog}%</small></button>`).join('')}</div></div>`;
+ <p style="margin:6px 0 2px"><b>AI builders</b> race to real AI:</p><div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start · company AI ${c.prog}%</small></button>`).join('')}</div><p style="margin:6px 0 2px"><b>Chip makers</b> sell to everyone (the gold triangle):</p><div class="pick">${SUPPLIERS.map(c=>`<button data-id="${c.id}"><span class="tag ${c.lbl}">${c.lbl}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start</small></button>`).join('')}</div></div>`;
  o.style.display='flex';o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S=fresh(b.dataset.id);o.style.display='none';
   log('<b>Dec 2026:</b> Jensen Huang is back at Nvidia. Terafab is going up in Austin. The US blocks its newest chips from China. The race is on.');render();
   const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora, your guide. Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
@@ -612,6 +634,7 @@ President and news cards: US chip ban, H200 deal, Taiwan tension, chip boss out 
   if(q.includes('win'))return 'Be first to one hundred percent AI progress. Chips plus power train your model each quarter, so keep both growing.';
   return hint()}
  function hint(){if(!S||S.over)return 'Pick a company to start the race.';const m=me();
+  if(m.nonRacer)return S.phase==='act'?'Close a deal with a company based here, scout the race, or ramp up production at home.':`You sell to everyone. Fly to where the companies are based, like Silicon Valley, Seattle, Austin, Hangzhou or Shenzhen, and close chip deals.`;
   if(S.phase==='act')return `You're in ${SPOTS[m.pos].n}. Pick one big thing from the actions, or skip to end your turn.`;
   if(m.chips<m.cap*0.6)return m.side==='CN'&&S.ban?`You're low on chips and the US ban blocks Nvidia. Try TSMC in Hsinchu, memory in Seoul, or build your own factory.`:`You're low on chips. Go to Silicon Valley for Nvidia, or Hsinchu for TSMC.`;
   if(m.chips>m.cap+3)return `You have more chips than power to run them. Build a data center in ${m.side==='US'?'Seattle or Austin':'Beijing or Shenzhen'}.`;
