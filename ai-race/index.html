@@ -153,12 +153,15 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
 .tag.TW{background:#3a3a3a;color:#eee}.tag.NL{background:#0f3a5a;color:#bfe3ff}
 .story .kind{font:700 12px Rajdhani;letter-spacing:.12em;color:var(--cyan)}.story img{width:min(300px,60%);display:block;border-radius:10px;margin:6px 0}.story small{color:var(--gold)}.story h2{margin-top:2px}
 @media (orientation:landscape) and (max-height:600px){.story img{width:min(200px,40%);float:left;margin:4px 12px 4px 0}}
+.row{grid-template-columns:14px 1fr 40px 74px!important}.row .trade{grid-column:2/-1;margin:-2px 0 4px}.row .chg{font-style:normal;font-size:10px;margin-left:3px}.row .chg.up{color:var(--ok)}.row .chg.dn{color:var(--red)}
+.trade{display:flex;gap:3px;align-items:center;flex-wrap:wrap}.trade button{font-size:10.5px;padding:2px 6px;border-radius:6px;border:1px solid #2b5590;background:#12305a}.trade button:disabled{opacity:.35}.trade small{font-size:10px;color:var(--gold);width:100%}
+.pf{font-size:12px;margin:8px 0 0}.pf b{color:var(--gold)}.pf span{color:var(--dim);font-size:11px}
 </style>
 </head>
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.1</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.4</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -170,7 +173,7 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
     <div class="card"><h2 id="actTitle">Actions</h2><div class="acts" id="acts"></div></div>
     <div class="card"><h2>★ Events on the map</h2><div id="beacons" style="font-size:12px"></div></div>
     <div class="card"><h2>AI bubble meter</h2><div class="bubble"><i id="bubbleMark"></i></div><div id="bubbleTxt" style="font-size:12px;color:var(--dim);margin-top:6px"></div><div class="flags" id="flags"></div></div>
-    <div class="card"><h2>Race &amp; stock prices</h2><div class="stocks" id="stocks"></div></div>
+    <div class="card"><h2>Race &amp; stock market</h2><div class="stocks" id="stocks"></div></div>
     <div class="card"><h2>News</h2><div class="log" id="log"></div></div>
   </div>
 </div>
@@ -204,12 +207,12 @@ function travelCost(a,b){if(a===b)return 0;return REGION_GROUP[SPOTS[a].r]===REG
 
 // ---------- COMPANIES (start where the real world is, Dec 2026) ----------
 const COMPANIES=[
- {id:'openai',n:'OpenAI',side:'US',c:'#7fd1ff',home:'valley',money:24,prog:30,chips:8,cap:8,talent:2,loops:1,loopTo:['seattle'],open:false,note:'Top model. Lives on loop deals with Nvidia and Microsoft.'},
- {id:'google',n:'Google',side:'US',c:'#ffd54a',home:'valley',money:40,prog:30,chips:10,cap:10,talent:2,loops:1,loopTo:['valley'],open:false,note:'Most money and its own TPU chips. Slow and steady.'},
- {id:'xai',n:'xAI · Musk',side:'US',c:'#c9c9ff',home:'austin',money:20,prog:24,chips:8,cap:8,talent:1,loops:0,open:false,fab:{land:true},note:'Owns the whole loop: Terafab land already bought in Austin.'},
- {id:'deepseek',n:'DeepSeek',side:'CN',c:'#ff7a8c',home:'hangzhou',money:12,prog:25,chips:6,cap:6,talent:2,loops:0,open:true,note:'Open source. Cheap, clever, cut off from top chips.'},
- {id:'huawei',n:'Huawei',side:'CN',c:'#ff4d4d',home:'shenzhen',money:22,prog:18,chips:8,cap:8,talent:1,loops:0,open:false,fab:{land:true,power:true},note:'Building its own chips. Needs printing machines it can\'t buy.'},
- {id:'alibaba',n:'Alibaba',side:'CN',c:'#ffa24d',home:'hangzhou',money:26,prog:22,chips:7,cap:7,talent:1,loops:0,open:true,note:'Cloud giant with free Qwen models.'}
+ {id:'openai',n:'OpenAI',side:'US',c:'#7fd1ff',home:'valley',money:20,prog:18,chips:8,cap:8,talent:2,loops:1,loopTo:['seattle'],open:false,note:'Top model. Lives on loop deals with Nvidia and Microsoft.'},
+ {id:'google',n:'Google',side:'US',c:'#ffd54a',home:'valley',money:36,prog:18,chips:10,cap:10,talent:2,loops:1,loopTo:['valley'],open:false,note:'Most money and its own TPU chips. Slow and steady.'},
+ {id:'xai',n:'xAI · Musk',side:'US',c:'#c9c9ff',home:'austin',money:18,prog:14,chips:8,cap:8,talent:1,loops:0,open:false,note:'Owns the whole loop: Wants his own chips, cars, rockets and AI.'},
+ {id:'deepseek',n:'DeepSeek',side:'CN',c:'#ff7a8c',home:'hangzhou',money:10,prog:15,chips:6,cap:6,talent:2,loops:0,open:true,note:'Open source. Cheap, clever, cut off from top chips.'},
+ {id:'huawei',n:'Huawei',side:'CN',c:'#ff4d4d',home:'shenzhen',money:20,prog:11,chips:8,cap:8,talent:1,loops:0,open:false,fab:{land:true,power:true},note:'Building its own chips. Needs printing machines it can\'t buy.'},
+ {id:'alibaba',n:'Alibaba',side:'CN',c:'#ffa24d',home:'hangzhou',money:24,prog:13,chips:7,cap:7,talent:1,loops:0,open:true,note:'Cloud giant with free Qwen models.'}
 ];
 const SUPPLIERS=[
  {id:'nvidia',n:'Nvidia',lbl:'US',c:'#76b900',home:'valley',note:'Sell the chips everyone needs. Jensen Huang\'s team.'},
@@ -217,6 +220,10 @@ const SUPPLIERS=[
  {id:'asml',n:'ASML',lbl:'NL',c:'#4db8ff',home:'veldhoven',note:'Build the only top chip-printing machines.'}];
 function makeSupplier(d){return {...d,side:'US',pos:d.home,money:30,prog:0,chips:0,cap:0,talent:1,loops:0,loopTo:[],open:false,fab:{land:false,power:false,machine:false,done:false},level2:0,favor:0,equity:100,nonRacer:true,sales:0,prod:1,stock:0}}
 function supSale(id,amt){const x=S&&S.cos.find(c=>c.id===id);if(x){x.money+=amt;x.sales+=amt}}
+
+// level two: start small (robot dogs, drones), grow into cars and humanoid robots
+const PRODUCTS={dog:{n:'robot dogs',cost:2,inc:1},drone:{n:'drones',cost:3,inc:1.5},car:{n:'self-driving cars',cost:5,inc:2.5},humanoid:{n:'humanoid robots',cost:7,inc:4,talent:3}};
+const PRODUCT_AT={shenzhen:['dog','drone','humanoid'],tokyo:['dog','humanoid'],austin:['drone','car','humanoid']};
 const FAB_SITES=['austin','dresden','shanghai'];
 
 // ---------- SPOT CARD STACKS ----------
@@ -249,6 +256,8 @@ const EVENTS=[
  {t:'Power crunch',d:'Grids can\'t keep up. Everyone loses 2 capacity.',f:s=>{s.cos.forEach(c=>c.cap=Math.max(4,c.cap-2))}},
  {t:'Big data center subsidies',d:'Both presidents pay for data centers. Everyone +2 capacity.',f:s=>{s.cos.forEach(c=>c.cap+=2)}},
  {t:'Xi bans Nvidia at home',d:'Xi card: Chinese firms told to skip Nvidia and buy local chips. Chinese players +$2B from the state.',f:s=>{s.cos.forEach(c=>{if(c.side==='CN')c.money+=2})}},
+ {t:'Drone war demand',d:'The war in Ukraine is the biggest drone war ever. Armies want AI for drones: drone makers +$3B per drone line.',f:s=>{s.cos.forEach(c=>{const d=(c.prods&&c.prods.drone)||0;if(d)c.money+=3*d;else if(c.level2>0)c.money+=1})}},
+ {t:'Energy shock',d:'War and tight supply push power prices up. Data centers cost more: everyone -$2B.',f:s=>{s.cos.forEach(c=>c.money=Math.max(0,c.money-2))}},
  {t:'Calm quarter',d:'Nothing big. Everyone keeps building.',f:s=>{}}
 ];
 
@@ -256,13 +265,16 @@ const EVENTS=[
 let S=null;
 function fresh(meId){BEACONS.forEach(b=>{b.done=false;b.by=null});
  const cos=COMPANIES.map(c=>Object.assign({fab:{},level2:0,favor:0,equity:100,pos:c.home,stock:0},JSON.parse(JSON.stringify(c))));
+ if(START<12)cos.forEach(c=>{c.prog=Math.max(2,Math.round(c.prog*0.4));c.money=Math.round(c.money*0.7);c.loops=0;c.loopTo=[]});
  const sup=SUPPLIERS.find(x=>x.id===meId);if(sup)cos.push(makeSupplier(sup));
  cos.forEach(c=>{c.fab=Object.assign({land:false,power:false,machine:false,done:false},c.fab);c.stock=price(c,2)});
- return {career:{t:0,xp:0,sav:0,side:0,offered:false,sold:false,founded:false,employer:meId},q:0,maxQ:40,cos,me:meId,turn:0,bubble:3,machines:4,ban:4,taiwan:0,nvidia:0,bossOut:false,phase:'move',over:false,log:[],quartz:{}};
+ return {startA:START,hold:{},career:{t:0,xp:0,sav:20,side:0,offered:false,sold:false,founded:false,employer:meId},q:0,maxQ:44-START,cos,me:meId,turn:0,bubble:3,machines:4,ban:4,taiwan:0,nvidia:0,bossOut:false,phase:'move',over:false,log:[],quartz:{}};
 }
 function price(c,b){if(c.nonRacer)return Math.round(60+c.sales*1.5+(b??S.bubble)*6);return Math.round(40+c.prog*3+(b??S.bubble)*6+c.loops*8)}
 const me=()=>S.cos.find(c=>c.id===S.me);
-const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const QN=q=>{const m=11+Math.round(q*1.8);return MON[m%12]+' '+(2026+Math.floor(m/12))};
+let START=12; // 3 = Q4 2022 (ChatGPT), 12 = Q1 2025 (Trump)
+const AQ=()=>S.q+(S.startA??START);
+const QN=q=>{const a=q+((S&&S.startA)??START);return 'Q'+(a%4+1)+' '+(2022+Math.floor(a/4))};
 function log(h){S.log.unshift(h);if(S.log.length>60)S.log.pop()}
 
 
@@ -375,6 +387,10 @@ function showOffer(){const o=document.getElementById('overlay'),P=PEOPLE.zuckerb
 
 // ---------- BEACONS: big future events light up on the map ("what if" events) ----------
 const BEACONS=[
+ {at:'austin',from:0,to:2,t:'REAL · Stargate breaks ground in Texas',d:'Get in early on the biggest data center plan ever: +6 power capacity.',f:c=>{c.cap+=6}},
+ {at:'hsinchu',from:1,to:3,t:'REAL · TSMC pledges $100 billion for US chip plants',d:'Be there for the deal: +6 chips.',f:c=>{c.chips+=6}},
+ {at:'valley',from:2,to:4,t:'REAL · Nvidia hits $4 trillion',d:'Ride the wave: +$6B.',f:c=>{c.money+=6}},
+ {at:'austin',from:4,to:6,t:'REAL · Terafab is announced',d:'Line up as an early partner: +4 chips.',f:c=>{c.chips+=4}},
  {at:'hsinchu',from:2,to:5,t:'TSMC opens its next chip line',d:'The first to show up gets a big early order: +10 chips.',f:c=>{c.chips+=10}},
  {at:'veldhoven',from:5,to:8,t:'ASML shows its next machine',d:'Be there to get one of the first: a free chip-printing machine for your factory.',f:c=>{if(!(c.side==='CN'&&S.ban)){c.fab.machine=true;checkFab(c)}else c.money+=5}},
  {at:'tokyo',from:7,to:10,t:'SoftBank launches a mega-fund',d:'Pitch it in person: +$15B, no strings.',f:c=>{c.money+=15}},
@@ -389,11 +405,43 @@ const BEACONS=[
  {at:'tokyo',from:30,to:33,t:'Diamond wafers finally work',d:'License it first: +3 talent.',f:c=>{c.talent+=3}},
  {at:'bengaluru',from:33,to:36,t:'The giant AI talent fair',d:'Hire the best: +2 talent.',f:c=>{c.talent+=2}},
  {at:'beijing',from:35,to:38,t:'China\'s own chip-printing machine',d:'Chinese players get a free machine; others get +$6B in deals.',f:c=>{if(c.side==='CN'){c.fab.machine=true;checkFab(c)}else c.money+=6}}];
-function activeBeacons(){return BEACONS.filter(b=>!b.done&&S.q>=b.from&&S.q<=b.to)}
+BEACONS.forEach(b=>{if(!b.t.startsWith('REAL')&&!b.shifted){b.shifted=1;b.from=8+Math.round(b.from*0.6);b.to=Math.max(b.from+2,8+Math.round(b.to*0.6));b.t='WHAT IF · '+b.t}});
+BEACONS.forEach(b=>{if(!b.abs){b.abs=1;b.from+=12;b.to+=12}});
+BEACONS.unshift({at:'valley',from:3,to:5,t:'REAL · ChatGPT goes viral',d:'Be in Silicon Valley for the launch: +$4B.',f:c=>{c.money+=4},abs:1},{at:'seattle',from:4,to:6,t:'REAL · Microsoft\'s $10 billion OpenAI deal',d:'Get in on the cloud deal: +$5B.',f:c=>{c.money+=5},abs:1},{at:'hsinchu',from:6,to:9,t:'REAL · TSMC builds in Arizona',d:'Help TSMC go global: +5 chips.',f:c=>{c.chips+=5},abs:1},{at:'spruce',from:10,to:11,t:'REAL · Help reopen the quartz mines after Helene',d:'Pitch in after the hurricane: a free quartz contract.',f:c=>{S.quartz[c.id]=true},abs:1});
+function activeBeacons(){const a=AQ();return BEACONS.filter(b=>!b.done&&a>=b.from&&a<=b.to)}
 function claimBeacon(c,id,isMe){const b=activeBeacons().find(b=>b.at===id);if(!b)return null;b.done=true;b.by=c.id;b.f(c);
  log(`<b style="color:var(--gold)">★ ${c.n}</b> grabbed "${b.t}" in ${SPOTS[id].n}.`);return b}
-function beaconsTick(){BEACONS.forEach(b=>{if(!b.done&&S.q>b.to){b.done=true;log(`The "${b.t}" event in ${SPOTS[b.at].n} is over. Nobody made it.`)}});
- const nw=BEACONS.find(b=>b.from===S.q);if(nw)S.newBeacon=nw}
+function beaconsTick(){BEACONS.forEach(b=>{if(!b.done&&AQ()>b.to){b.done=true;log(`The "${b.t}" event in ${SPOTS[b.at].n} is over. Nobody made it.`)}});
+ const nw=BEACONS.find(b=>b.from===AQ());if(nw)S.newBeacon=nw}
+
+
+// ---------- ACT ONE: real history, Q1 2025 to Q4 2026 ----------
+const REAL={
+ 3:{t:'ChatGPT launches · chip controls',d:'Fall 2022: the US blocks its best AI chips and chip tools from China. Then on November 30, OpenAI releases ChatGPT, and it becomes one of the fastest-growing apps ever. OpenAI +3 progress.',f:s=>{s.ban=Math.max(s.ban,2);s.bubble+=1;const o=s.cos.find(c=>c.id==='openai');if(o)o.prog+=3}},
+ 4:{t:'Microsoft bets $10 billion · GPT-4',d:'Early 2023: Microsoft invests about 10 billion dollars in OpenAI, and OpenAI releases GPT-4. OpenAI +$5B.',f:s=>{const o=s.cos.find(c=>c.id==='openai');if(o){o.money+=5;o.prog+=2}}},
+ 5:{t:'Nvidia passes $1 trillion',d:'May 2023: Nvidia becomes worth more than 1 trillion dollars as everyone scrambles for AI chips.',f:s=>{s.bubble+=1}},
+ 6:{t:'Big tech pours money into AI labs',d:'2023: Amazon, Google and Microsoft pour billions into AI labs like Anthropic and OpenAI. Every AI builder +$2B.',f:s=>{s.cos.forEach(c=>{if(!c.nonRacer)c.money+=2})}},
+ 7:{t:'OpenAI fires Sam Altman, then takes him back',d:'November 2023: OpenAI\'s board fires Sam Altman. Almost all the staff threaten to quit, and five days later he\'s back. Also, the US tightens its chip rules again.',f:s=>{s.ban=Math.max(s.ban,2);const o=s.cos.find(c=>c.id==='openai');if(o)o.stock*=0.92}},
+ 8:{t:'Nvidia passes $2 trillion',d:'Early 2024: Nvidia doubles again, to 2 trillion dollars.',f:s=>{s.bubble+=1}},
+ 9:{t:'Nvidia becomes the world\'s most valuable company',d:'June 2024: Nvidia passes 3 trillion dollars and briefly becomes the most valuable company in the world.',f:s=>{s.bubble+=1}},
+ 10:{t:'Hurricane Helene hits Spruce Pine',d:'September 2024: Hurricane Helene floods Spruce Pine, North Carolina, home of the ultra-pure quartz chips need. The mines shut down for weeks. Everyone loses 2 chips.',f:s=>{s.cos.forEach(c=>{if(!c.nonRacer)c.chips=Math.max(0,c.chips-2)})}},
+ 11:{t:'Trump wins · Colossus switches on',d:'Late 2024: Trump wins the election, and xAI switches on Colossus, a giant AI supercomputer in Memphis. xAI +4 power capacity.',f:s=>{const x=s.cos.find(c=>c.id==='xai');if(x)x.cap+=4}},
+ 12:{t:'Trump takes office · DeepSeek shock',d:'January 2025: Trump starts his term, and OpenAI, SoftBank and Oracle announce Stargate, a giant AI data center plan in Texas. A week later DeepSeek\'s cheap model shocks the market and Nvidia\'s stock drops about 17 percent in a day. Open-source players +4 progress.',f:s=>{s.bubble+=1;s.cos.forEach(c=>{if(c.open&&!c.nonRacer)c.prog+=4;if(c.id==='nvidia'||c.side==='US')c.stock*=0.9})}},
+ 13:{t:'Chip ban tightens',d:'April 2025: the US makes Nvidia get a license to sell its China chip, the H20, which stops sales. China is blocked from Nvidia and ASML for a while.',f:s=>{s.ban=Math.max(s.ban,2)}},
+ 14:{t:'Nvidia hits 4 trillion · H20 back',d:'July 2025: Nvidia becomes the first company ever worth 4 trillion dollars, and the US says it will allow H20 sales to China again.',f:s=>{s.ban=0;s.bubble+=1}},
+ 15:{t:'Circular mega-deals',d:'Fall 2025: Nvidia, AMD and Oracle sign giant deals with OpenAI, and much of the money flows back as chip and cloud sales. Everyone with a loop deal gets +$3B.',f:s=>{s.bubble+=2;s.cos.forEach(c=>{if(c.loops>0)c.money+=3})}},
+ 16:{t:'SpaceX buys xAI · Terafab',d:'Early 2026: SpaceX buys xAI, and Tesla, SpaceX and xAI announce Terafab, a 20 to 25 billion dollar chip plant in Austin. xAI gets factory land in Austin.',f:s=>{const x=s.cos.find(c=>c.id==='xai');if(x){x.fab.land=true;x.fab.site='austin';x.money+=6}}},
+ 17:{t:'H200 licenses for China',d:'2026: the US approves licenses for about 10 Chinese companies to buy Nvidia\'s H200, but keeps the newest chips blocked.',f:s=>{s.ban=0}},
+ 18:{t:'China pushes local chips',d:'2026: Beijing tells its companies to skip Nvidia and buy Chinese chips from Huawei and others. Chinese players +$2B from the state.',f:s=>{s.cos.forEach(c=>{if(c.side==='CN')c.money+=2})}},
+ 19:{t:'The chip king falls and returns',d:'November 2026: Jensen Huang resigns from Nvidia after a scandal and the stock falls as much as 19 percent. Eleven days later, after Trump and Musk push for it, the board brings him back and the stock jumps over 30 percent. This is where the real story ends. From here on, it\'s what-if.',f:s=>{s.bubble+=1;s.cos.forEach(c=>{if(c.side==='US')c.stock*=1.05})}}};
+
+
+// ---------- STOCK MARKET: trade shares with your own savings ----------
+function portfolio(){return Object.entries(S.hold||{}).reduce((t,[id,n])=>{const c=S.cos.find(x=>x.id===id);return t+(c?n*c.stock*0.1:0)},0)}
+function trade(id,dir){const c=S.cos.find(x=>x.id===id),C=S.career,cost=c.stock*0.1;if(!c)return;
+ if(dir>0){if(C.sav<cost)return;C.sav-=cost;S.hold[id]=(S.hold[id]||0)+1;log(`You bought 100 shares of ${c.n} at $${Math.round(c.stock)}.`)}
+ else{if(!(S.hold[id]>0))return;C.sav+=cost;S.hold[id]--;if(!S.hold[id])delete S.hold[id];log(`You sold 100 shares of ${c.n} at $${Math.round(c.stock)}.`)}
+ render()}
 
 // ---------- BOARD DRAW ----------
 const NS='http://www.w3.org/2000/svg';
@@ -445,7 +493,7 @@ function render(){
  drawBoard();
  const m=me();{const l=document.getElementById('auLbl');if(l)l.textContent=m.nonRacer?'AURORA · tap to ask':`AURORA · ${Math.min(100,Math.round(m.prog))}% smart`}
  document.getElementById('calQ').textContent=QN(S.q);
- document.getElementById('calLeft').textContent=`${S.maxQ-S.q} turns left`;
+ document.getElementById('calLeft').textContent=`${S.maxQ-S.q} quarters left`;
  document.getElementById('meCard').innerHTML=careerStrip()+`<h2><span class="tag ${m.lbl||m.side}">${m.lbl||m.side}</span> ${m.n}${m.open?' · open source':''}</h2>
  <div class="me"><div class="stat"><small>Money</small><b>$${m.money}B</b></div><div class="stat"><small>Chips</small><b>${m.chips}</b></div><div class="stat"><small>Power cap.</small><b>${m.cap}</b></div>
  <div class="stat"><small>Talent</small><b>${m.talent}</b></div><div class="stat"><small>Products</small><b>${m.level2}</b></div><div class="stat"><small>Loops</small><b>${m.loops}</b></div></div>
@@ -460,7 +508,7 @@ function render(){
   Object.keys(SPOTS).forEach(id=>{const blocked=(id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0);const cost=travelCost(m.pos,id);
    const b=document.createElement('button');b.innerHTML=`${SPOTS[id].n}${id===m.pos?' (stay)':''}<small>${blocked?'Closed':(cost?'$'+cost+'B':'free')} · ${SPOTS[id].tags.join(', ')}</small>`;b.disabled=blocked||cost>m.money;b.onclick=()=>moveTo(id);acts.appendChild(b)})}
  // beacons list
- {const el2=document.getElementById('beacons');if(el2){const act=activeBeacons(),soon=BEACONS.filter(b=>!b.done&&b.from>S.q).slice(0,2);el2.innerHTML=(act.map(b=>`<p style="margin:0 0 4px"><b style="color:var(--gold)">★ NOW · ${SPOTS[b.at].n}</b> ${b.t} <span style="color:var(--dim)">(until ${QN(b.to)})</span></p>`).join('')||'<p style="margin:0 0 4px;color:var(--dim)">No beacon lit right now.</p>')+soon.map(b=>`<p style="margin:0 0 4px;color:var(--dim)">Coming ${QN(b.from)} · ${SPOTS[b.at].n}</p>`).join('')+'<p style="margin:4px 0 0;color:var(--dim);font-size:10.5px">What-if events: the real story stops in Nov 2026.</p>'}}
+ {const el2=document.getElementById('beacons');if(el2){const act=activeBeacons(),soon=BEACONS.filter(b=>!b.done&&b.from>S.q).slice(0,2);el2.innerHTML=(act.map(b=>`<p style="margin:0 0 4px"><b style="color:var(--gold)">★ NOW · ${SPOTS[b.at].n}</b> ${b.t} <span style="color:var(--dim)">(until ${QN(b.to-S.startA)})</span></p>`).join('')||'<p style="margin:0 0 4px;color:var(--dim)">No beacon lit right now.</p>')+soon.map(b=>`<p style="margin:0 0 4px;color:var(--dim)">Coming ${QN(b.from-S.startA)} · ${SPOTS[b.at].n}</p>`).join('')+'<p style="margin:4px 0 0;color:var(--dim);font-size:10.5px">REAL events until Q4 2026, then what-if.</p>'}}
  // bubble
  document.getElementById('bubbleMark').style.left=`calc(${Math.min(10,S.bubble)*10}% - 3px)`;
  document.getElementById('bubbleTxt').textContent=`${S.bubble}/10 · ${S.bubble>=7?'RED: could pop any quarter':S.bubble>=4?'Orange: getting hot':'Yellow: calm'} · Every loop deal pushes it up.`;
@@ -468,7 +516,8 @@ function render(){
  document.getElementById('flags').innerHTML=f.map(x=>`<span class="flag${x.startsWith('ASML')?' good':''}">${x}</span>`).join('');
  // stocks
  const sorted=[...S.cos].sort((a,b)=>b.prog-a.prog);
- document.getElementById('stocks').innerHTML=sorted.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}<div class="bar"><i style="width:${Math.min(100,c.prog)}%;background:${c.c}"></i></div></span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('');
+ document.getElementById('stocks').innerHTML=sorted.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}<div class="bar"><i style="width:${Math.min(100,c.prog)}%;background:${c.c}"></i></div></span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}${c.prev?`<i class="chg ${c.stock>=c.prev?'up':'dn'}">${c.stock>=c.prev?'▲':'▼'}${Math.abs(Math.round((c.stock/c.prev-1)*100))}%</i>`:''}</span><span class="trade"><button data-buy="${c.id}" ${S.over||S.career.sav<c.stock*0.1?'disabled':''}>Buy</button><button data-sell="${c.id}" ${(S.hold[c.id]||0)<1||S.over?'disabled':''}>Sell</button>${S.hold[c.id]?`<small>${S.hold[c.id]*100} sh</small>`:''}</span></div>`).join('')+`<p class="pf">Your savings ${fmtK(S.career.sav)} · shares worth ${fmtK(portfolio())} · <b>net worth ${fmtK(S.career.sav+portfolio())}</b><br><span>Buy and sell 100 shares at a time with your own savings. Buy low, sell high.</span></p>`;
+ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>trade(b.dataset.buy,1));document.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>trade(b.dataset.sell,-1));
  document.getElementById('log').innerHTML=S.log.map(x=>`<p>${x}</p>`).join('');
 }
 function fabTxt(c){if(c.fab.done)return 'running ✓';const p=['land','machine','power'].filter(k=>c.fab[k]);return p.length?p.join('+')+' ('+p.length+'/3)':'none'}
@@ -501,7 +550,8 @@ function actionsFor(c,forCpu){
  if(T.includes('cloud'))A.push({k:'dc',l:'Build data center',d:'$5B · +4 power capacity',ok:c.money>=5,run:()=>{c.money-=5;c.cap+=4;say(c,`built a data center in ${s.n}`)}});
  if(T.includes('loop')||T.includes('cloud'))if(!T.includes('nvidia'))A.push({k:'cloudloop',l:'Loop deal with cloud giant',d:'+$6B now · bubble +1',ok:true,run:()=>{c.money+=6;c.loops++;(c.loopTo=c.loopTo||[]).push(c.pos==='valley'?'seattle':c.pos);S.bubble++;say(c,'made a cloud <b style="color:var(--orange)">loop deal</b>')}});
  if(T.includes('talent'))A.push({k:'hire',l:'Hire researchers',d:'$3B · talent +1',ok:c.money>=3,run:()=>{c.money-=3;c.talent++;say(c,`hired researchers in ${s.n}`)}});
- if(T.includes('level2'))A.push({k:'l2',l:'Build product line',d:'$4B · robots/cars/apps · +$2B a quarter, eats 1 chip',ok:c.money>=4,run:()=>{c.money-=4;c.level2++;say(c,`launched a product line in ${s.n}`)}});
+ if(T.includes('level2')){const here=Object.keys(SPOTS).find(k=>SPOTS[k]===s);(PRODUCT_AT[here]||[]).forEach(pk=>{const P=PRODUCTS[pk],lock=P.talent&&c.talent<P.talent;
+  A.push({k:'l2',l:`Build ${P.n}`,d:lock?`Needs talent ${P.talent}`:`$${P.cost}B · +$${P.inc}B a quarter · eats 1 chip`,ok:!lock&&c.money>=P.cost,run:()=>{c.money-=P.cost;c.level2++;c.l2inc=(c.l2inc||0)+P.inc;(c.prods=c.prods||{})[pk]=(c.prods[pk]||0)+1;say(c,`started making ${P.n} in ${s.n}`)}})})}
  if(T.includes('money'))A.push({k:'raise',l:'Raise money (SoftBank)',d:'+$12B · they take 10% of you',ok:c.equity>40,run:()=>{c.money+=12;c.equity-=10;say(c,'raised $12B from SoftBank')}});
  if(T.includes('memory'))A.push({k:'mem',l:'Lock memory supply',d:'$3B · +3 chips',ok:c.money>=3,run:()=>{c.money-=3;c.chips+=3;say(c,'locked in memory chips')}});
  if(T.includes('quartz'))A.push({k:'quartz',l:'Quartz contract',d:'$2B · factory makes +2 chips a quarter',ok:!S.quartz[c.id]&&c.money>=2,run:()=>{c.money-=2;S.quartz[c.id]=true;say(c,'signed a Spruce Pine quartz contract')}});
@@ -551,17 +601,18 @@ function endQuarter(){
   if(c.fab.done)c.chips+=6+(S.quartz[c.id]?2:0);
   const use=Math.min(c.chips,c.cap);c.chips-=use;
   const prodChips=Math.min(c.level2,c.chips);c.chips-=prodChips;
-  let gain=use*(0.32+0.1*c.talent)*0.55;
+  let gain=use*(0.32+0.1*c.talent)*0.75;
   if(c.open)gain*=c.prog>=S.cos.reduce((m,x)=>Math.max(m,x.prog),0)-12?1.25:1.0;
   if(c.id==='you')gain*=1.8; // a small startup moves faster
   c.prog+=gain;
-  let inc=(2+c.prog*0.1+prodChips*2)*0.6;if(c.open)inc*=0.5;inc*=c.equity/100;
+  const prodInc=c.level2?prodChips/c.level2*(c.l2inc||c.level2*2):0;
+  let inc=(2+c.prog*0.1+prodInc)*0.8;if(c.open)inc*=0.5;inc*=c.equity/100;
   c.money=Math.round(c.money+inc);
  });
  careerPay();beaconsTick();
  {const m=me();if(!m.nonRacer){S.auLvl=S.auLvl||0;const lv=[50,75,90].filter(x=>m.prog>=x).length;if(lv>S.auLvl){S.auLvl=lv;const L=['','I can feel myself getting smarter. I\'m halfway to real AI now.','Seventy-five percent. I\'m starting to solve problems before you even ask.','Almost there. One more push and I become real AI, and I\'m on your side.'];S.auLine=L[lv]}}}
  // president / news event
- const ev=S.bossOut?{t:'Chip boss back',d:'A president makes a call. Nvidia\'s boss is reinstated: market bounces, bubble -1.',f:s=>{s.bossOut=false;s.bubble=Math.max(0,s.bubble-1);s.cos.forEach(c=>{if(c.side==='US')c.stock*=1.2})}}:(Math.random()<0.5?EVENTS[EVENTS.length-1]:EVENTS[Math.floor(Math.random()*EVENTS.length)]);
+ const ev=REAL[AQ()]?{...REAL[AQ()],t:"REAL · "+REAL[AQ()].t}:AQ()<20?EVENTS[EVENTS.length-1]:S.bossOut?{t:'Chip boss back',d:'A president makes a call. Nvidia\'s boss is reinstated: market bounces, bubble -1.',f:s=>{s.bossOut=false;s.bubble=Math.max(0,s.bubble-1);s.cos.forEach(c=>{if(c.side==='US')c.stock*=1.2})}}:(Math.random()<0.5?EVENTS[EVENTS.length-1]:EVENTS[Math.floor(Math.random()*EVENTS.length)]);
  S.ban=Math.max(0,S.ban-1);S.taiwan=Math.max(0,S.taiwan-1);S.nvidia=Math.max(0,S.nvidia-1);
  ev.f(S);log(`<b style="color:var(--orange)">${QN(S.q)} · ${ev.t}:</b> ${ev.d}`);
  // bailout: favor cancels a bad hit to your money
@@ -569,6 +620,7 @@ function endQuarter(){
  let popped=false;if(S.bubble>=10||(S.bubble>=7&&Math.random()<0.13)){popped=true;
   S.cos.forEach(c=>{const hit=c.loops*4;c.money=Math.max(0,c.money-hit);if(c.favor>0&&hit>0){c.favor--;c.money+=Math.round(hit/2);say(c,'cashed a president favor: bailout!')}c.loops=0;c.loopTo=[];c.stock*=0.55});
   log('<b style="color:var(--red)">💥 THE AI BUBBLE POPPED.</b> Everyone in loop deals loses $4B per loop. Stocks crash.');S.bubble=2}
+ S.cos.forEach(c=>{c.prev=c.stock});
  S.cos.forEach(c=>{const target=price(c);c.stock=popped?c.stock:c.stock*0.5+target*0.5});
  const ev2=ev;S.phase='move';
  const win=S.cos.filter(c=>!c.nonRacer&&c.prog>=100).sort((a,b)=>b.prog-a.prog)[0];
@@ -582,27 +634,30 @@ function showQuarter(ev,popped){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>${QN(S.q)}</h2><div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p></div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
  o.style.display='flex';document.getElementById('go').onclick=()=>{o.style.display='none';if(S.pendingOffer){S.pendingOffer=false;showOffer()}}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
- o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved and ${S.career.xp} problems solved.</p>
+ o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved, ${fmtK(portfolio())} in shares (net worth ${fmtK(S.career.sav+portfolio())}), and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
- <p style="margin-top:12px"><button class="big" onclick="startStory()">Play again</button></p></div>`;o.style.display='flex'}
+ <p style="margin-top:12px"><button class="big" onclick="startChoose()">Play again</button></p></div>`;o.style.display='flex'}
 
 // ---------- START ----------
 const STORY=[
- {img:'huang',when:'November 12, 2026',t:'The chip king is out',d:'Jensen Huang, who built Nvidia into the heart of the AI world, resigned as CEO after a scandal. Nvidia\'s stock fell as much as 19 percent. How did one man become so important? Let\'s go back four years.'},
- {img:'altman',when:'November 2022',t:'ChatGPT changes everything',d:'OpenAI released ChatGPT. It became one of the fastest-growing apps ever, and every big tech company started racing to build its own AI. The AI race began.'},
+ {img:'altman',when:'November 2022',t:'ChatGPT changes everything',d:'OpenAI released ChatGPT. It became one of the fastest-growing apps ever, and every big tech company started racing to build its own AI.'},
  {img:'board',when:'October 2022 and after',t:'The chip war starts',d:'The US blocked its best AI chips and chip-making tools from going to China. China started racing to build its own. The fight over chips has never stopped since.'},
- {img:'huang',when:'2023 to 2025',t:'Nvidia becomes the gold mine',d:'Every AI needs Nvidia chips. In July 2025 Nvidia became the first company ever worth 4 trillion dollars. Companies pour hundreds of billions into data centers.'},
- {img:'liang-wenfeng',when:'January 2025',t:'The DeepSeek shock',d:'A small Chinese lab, DeepSeek, released a cheap open model that came close to the best American ones. Nvidia\'s stock dropped about 17 percent in a single day. Cheap, free AI became a weapon.'},
- {img:'musk',when:'2026',t:'Musk goes all in',d:'SpaceX bought xAI, and Tesla, SpaceX and xAI announced Terafab, a 20 to 25 billion dollar chip plant in Austin. Musk says the chips he can buy cover only about 2 percent of what he needs.'},
- {img:'amodei',when:'2026',t:'Money going in circles',d:'Nvidia invested about 30 billion dollars in OpenAI and 10 billion in Anthropic, and much of that money comes back as chip sales. Deals like this are everywhere now.'},
- {img:'huang',when:'November 23, 2026',t:'Eleven days later, he\'s back',d:'After Trump and Elon Musk pushed for it, Nvidia\'s board brought Jensen Huang back. The stock jumped more than 30 percent. That\'s where the real story stops, and your story begins. The next six years are up to you.'}];
+ {img:'huang',when:'2023 and 2024',t:'Nvidia becomes the gold mine',d:'Every AI needs Nvidia chips. Nvidia grows into one of the most valuable companies in the world, and companies pour hundreds of billions into data centers.'},
+ {img:'board',when:'January 20, 2025',t:'Trump takes office',d:'A new president, a new race. The real story plays out for the next two years, until November 2026. After that, the next six years are up to you.'}];
 function startStory(i=0){const o=document.getElementById('overlay'),x=STORY[i];
  o.innerHTML=`<div class="modal story"><div class="kind">THE STORY SO FAR · ${i+1}/${STORY.length}</div><img src="${x.img==='board'?'board-map.webp':'cards/'+x.img+'.webp'}" alt=""><small>${x.when}</small><h2>${x.t}</h2><p>${x.d}</p><p><button class="big" id="stNext">${i<STORY.length-1?'Next':'Start my career'}</button> <button class="fsBtn" id="stSkip" style="padding:9px 14px">Skip</button></p></div>`;
  o.style.display='flex';AU.say(`${x.t}. ${x.d}`);
  document.getElementById('stNext').onclick=()=>{i<STORY.length-1?startStory(i+1):startIntro()};document.getElementById('stSkip').onclick=()=>startIntro()}
 
+
+function startChoose(){const o=document.getElementById('overlay');
+ o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b></h2><p>When do you want to start? Act one is real history. After November 2026, it's what-if and up to you.</p>
+ <div class="pick"><button id="y2022"><b>Nov 2022 · ChatGPT launches</b><small>Live the whole real story: the chip war, Nvidia's rise, Sam Altman fired and rehired, Hurricane Helene, DeepSeek, the Jensen drama. About 40 turns to 2032.</small></button>
+ <button id="y2025"><b>Jan 2025 · Trump takes office</b><small>A quick recap of 2022 to 2024, then start with Stargate and the DeepSeek shock. 32 turns to 2032.</small></button></div></div>`;
+ o.style.display='flex';AU.say('Hi, I\'m Aurora. When do you want to start the race? Back in 2022 when ChatGPT launched, or in 2025 when Trump took office?');
+ document.getElementById('y2022').onclick=()=>{START=3;startIntro()};document.getElementById('y2025').onclick=()=>{START=12;startStory()}}
 function startIntro(){const o=document.getElementById('overlay');
- o.innerHTML=`<div class="modal intro"><h2>AI <b>RACE</b></h2><div class="grad"><div class="cap">🎓</div><div><b>YOU · AI GRADUATE</b><br><span>Late November 2026</span></div></div>
+ o.innerHTML=`<div class="modal intro"><h2>AI <b>RACE</b></h2><div class="grad"><div class="cap">🎓</div><div><b>YOU · AI GRADUATE</b><br><span>${START<12?'November 2022':'January 2025'}</span></div></div>
  <p>You just finished your AI certificates, from courses like Nvidia's Deep Learning Institute. Your skills:</p>
  <div class="badges"><span>🧠 Deep learning</span><span>⚡ GPU computing (CUDA)</span><span>💬 Generative AI and chatbots</span><span>🤖 AI for robots</span></div>
  <p>Now the biggest AI companies in the world want to hire you.</p><button class="big" id="seeOffers">See my job offers</button></div>`;
@@ -610,12 +665,12 @@ function startIntro(){const o=document.getElementById('overlay');
  setTimeout(()=>AU.say("Hey, congrats! You just finished your AI certificates, from courses like Nvidia's Deep Learning Institute. Now the big AI companies want to hire you. Tap See my job offers."),600)}
 
 function startPick(){const o=document.getElementById('overlay');
- o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b> · JOB OFFERS</h2><p>Late November 2026, just after Jensen Huang got his job back. You just finished your AI certificates (Nvidia Deep Learning Institute and more), and <b>job offers are coming in</b>. Pick where to work. Solve problems, get promoted, build a side app, and maybe start your own company. The world races to real AI in the next six years.</p>
+ o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b> · JOB OFFERS</h2><p>${START<12?'November 2022, right as ChatGPT launches':'January 2025, the week Trump took office'}. You just finished your AI certificates (Nvidia Deep Learning Institute and more), and <b>job offers are coming in</b>. Pick where to work. Solve problems, get promoted, build a side app, and maybe start your own company. The world races to real AI in the next six years.</p>
  <ol class="how"><li><b>Calendar</b> moves a quarter; a president or news card goes off.</li><li><b>Move</b>: tap a spot. Short hops $1B, across the world $3B.</li><li><b>Draw</b>: every spot has its own card pile.</li><li><b>Act</b>: one big thing (buy chips, build data centers, hire, build your chip factory piece by piece, or make a loop deal).</li><li><b>Get paid</b>: chips + power train your model, customers pay you.</li></ol>
  <p>Gold triangle: <b style="color:var(--gold)">ASML → TSMC → Nvidia</b>. Orange loops are deals that pump the bubble. In the red, it can pop.</p>
  <p style="margin:6px 0 2px"><b>AI builders</b> race to real AI:</p><div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start · company AI ${c.prog}%</small></button>`).join('')}</div><p style="margin:6px 0 2px"><b>Chip makers</b> sell to everyone (the gold triangle):</p><div class="pick">${SUPPLIERS.map(c=>`<button data-id="${c.id}"><span class="tag ${c.lbl}">${c.lbl}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start</small></button>`).join('')}</div></div>`;
  o.style.display='flex';o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S=fresh(b.dataset.id);o.style.display='none';
-  log('<b>Late Nov 2026:</b> Jensen Huang is back at Nvidia. Terafab is going up in Austin. The US blocks its newest chips from China. The race is on.');render();
+  const R0=REAL[S.startA];R0.f(S);log(`<b style="color:var(--orange)">${QN(0)} · REAL · ${R0.t}:</b> ${R0.d}`);render();
   const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora. ${m.nonRacer?'I\'ll be your guide.':'I\'m the AI your new company is building. The smarter I get, the closer you are to winning.'} Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
 
 // ---------- AURORA, the guide (brought over from My Echo Vision) ----------
@@ -661,15 +716,15 @@ const AU=(()=>{
  // brain: the free My Echo Vision brain, with a built-in fallback
  const BRAIN='https://echo-brain.houawan-ych.workers.dev',MODEL='openai/gpt-oss-120b';
  const RULES=`You are Aurora, the friendly android guide inside AI Race. In the story you are also the AI that the player's company is building: the smarter the company's AI progress, the smarter you are, and you are loyal and kind, a good AI on the player's side. You are a board game on the Hova Matrix site. Answer in 1 to 3 short, plain spoken sentences, warm and simple, no lists, no markdown, no emojis. Give one clear next step when it helps.
-How AI Race works: the board is a world map and starts where the real world is in December 2026. You run one company (OpenAI, Google, xAI/Musk, DeepSeek, Huawei or Alibaba) against five computer rivals. First to 100% AI progress (real AI) wins; otherwise whoever is closest when six years end (40 turns).
+How AI Race works: the board is a world map and starts in January 2025. Act one (Q1 2025 to Q4 2026) follows real history with REAL event cards and beacons; act two (2027 to 2032) is what-if. You run one company (OpenAI, Google, xAI/Musk, DeepSeek, Huawei or Alibaba) against five computer rivals. First to 100% AI progress (real AI) wins; otherwise whoever is closest when six years end (32 quarters).
 A turn: 1) Move: tap a spot on the map or the list; short hops cost $1B, across the world $3B. 2) Draw: each spot has its own card pile (fact, deal, trouble or travel). 3) Act: do one big thing there, or skip. 4) Then the quarter ends: a president or news card goes off, and you get paid.
 Getting paid: each quarter your chips are used up to your power capacity to train your model (more talent trains faster), customers pay you based on your AI progress, product lines earn $2B each if you have a chip for them. Open-source players earn half but train 25% faster if their model keeps up with the leaders.
 The gold triangle is where chips come from: ASML in Veldhoven makes the only top chip-printing machines, TSMC in Hsinchu prints the chips, Nvidia in Silicon Valley designs and sells them. Block any corner and everyone is short of chips.
-Places: Silicon Valley buy Nvidia chips (US 8 for $6B; China only 4 older H200s for $5B and none during a US ban) or make a loop deal (+$8B, bubble +1). Hsinchu buy 6 TSMC chips for $4B (closed if Taiwan tension). Veldhoven buy an ASML machine $6B (only 4 in the game, China blocked during a ban). Austin, Dresden, Shanghai: chip factory land $4B then power and water $4B. Seattle, Austin, Beijing, Shenzhen: build a data center $5B for +4 power capacity; cloud loop deal +$6B bubble +1. Cambridge, Paris, Bengaluru, Beijing, Hangzhou: hire researchers $3B talent +1. Austin, Shenzhen, Tokyo: product line $4B. Tokyo: raise $12B from SoftBank but they take 10% of your income, and diamond wafer research. Seoul: memory chips $3B for 3. Spruce Pine: quartz contract $2B, your factory makes 2 more chips a quarter.
+Products (level two): start small with robot dogs ($2B) or drones ($3B) in Shenzhen, Tokyo or Austin, then self-driving cars ($5B) and humanoid robots ($7B, needs talent 3); each earns money every quarter but eats a chip. Places: Silicon Valley buy Nvidia chips (US 8 for $6B; China only 4 older H200s for $5B and none during a US ban) or make a loop deal (+$8B, bubble +1). Hsinchu buy 6 TSMC chips for $4B (closed if Taiwan tension). Veldhoven buy an ASML machine $6B (only 4 in the game, China blocked during a ban). Austin, Dresden, Shanghai: chip factory land $4B then power and water $4B. Seattle, Austin, Beijing, Shenzhen: build a data center $5B for +4 power capacity; cloud loop deal +$6B bubble +1. Cambridge, Paris, Bengaluru, Beijing, Hangzhou: hire researchers $3B talent +1. Austin, Shenzhen, Tokyo: product line $4B. Tokyo: raise $12B from SoftBank but they take 10% of your income, and diamond wafer research. Seoul: memory chips $3B for 3. Spruce Pine: quartz contract $2B, your factory makes 2 more chips a quarter.
 Career: the player starts as a new hire who just earned AI certificates and picks a company to work for. Every big action solves a problem and counts toward promotions: Engineer at 3, Senior engineer at 7, Team lead at 12, VP at 18. Pay goes into savings each quarter, with a bonus when the company's AI jumps. From Engineer up they can build a side app at AI or talent spots; at 3 of 5 a big company (Meta) may offer $2B for it, like Facebook buying Oculus from Palmer Luckey. After selling, reaching VP, or a side app at 5, they can quit and start their own company. Your own chip factory is built like Monopoly houses: land, an ASML machine and power and water; when all three are in it makes 6 free chips every quarter. Finishing it in your home region earns a president favor, which bails you out once when the bubble pops.
 The AI bubble meter: every loop deal pushes it up. Yellow is calm, orange is hot, red can pop any quarter, and at 10 it pops: everyone loses $4B per loop deal and stocks crash.
-Beacons: gold stars light up on the map for big what-if future events (each open for a few turns); the first company to fly there grabs the reward. Aurora never warns the player about the AI bubble directly: she may drop real market lingo like valuations look stretched or the market is frothy, but she does not say how full the bubble meter is, does not tell them to avoid loop deals, and does not predict a pop. If asked what the bubble is, explain the idea in general in one sentence and let them figure out the risk themselves. President and news cards: US chip ban, H200 deal, Taiwan tension, chip boss out (then back next quarter), DeepSeek moment, power crunch, data center subsidies, Xi bans Nvidia at home.`;
- function stateTxt(){if(!S)return '';const m=me();return `Career: ${careerTitle()} at ${me().n}, savings ${fmtK(S.career.sav)}, problems solved ${S.career.xp}, side app ${S.career.side}/5. Right now: ${QN(S.q)}, ${S.maxQ-S.q} turns left. Player is ${m.n} (${m.side}) at ${SPOTS[m.pos].n}, phase ${S.phase==='move'?'move (choose where to travel)':S.phase==='act'?'act (do one thing here)':'waiting'}. Money $${m.money}B, chips ${m.chips}, power capacity ${m.cap}, talent ${m.talent}, products ${m.level2}, loops ${m.loops}, AI progress ${Math.round(m.prog)}%, open source ${m.open?'yes':'no'}, factory ${fabTxt(m)}. US ban ${S.ban?'on':'off'}, Taiwan ${S.taiwan?'closed':'open'}, Nvidia ${S.nvidia?'boss out, closed':'open'}, ASML machines left ${S.machines}. Leader: ${[...S.cos].sort((a,b)=>b.prog-a.prog)[0].n}.`}
+Stock market: the player can buy and sell 100 shares of any company at a time with their own savings, any time on their turn, without using their action. Prices rise with AI progress and hype and crash when the bubble pops, so buying the dip after a crash and selling when valuations look stretched pays. Beacons: gold stars light up on the map for big what-if future events (each open for a few turns); the first company to fly there grabs the reward. Aurora never warns the player about the AI bubble directly: she may drop real market lingo like valuations look stretched or the market is frothy, but she does not say how full the bubble meter is, does not tell them to avoid loop deals, and does not predict a pop. If asked what the bubble is, explain the idea in general in one sentence and let them figure out the risk themselves. President and news cards: US chip ban, H200 deal, Taiwan tension, chip boss out (then back next quarter), DeepSeek moment, power crunch, data center subsidies, Xi bans Nvidia at home.`;
+ function stateTxt(){if(!S)return '';const m=me();return `Career: ${careerTitle()} at ${me().n}, savings ${fmtK(S.career.sav)}, problems solved ${S.career.xp}, side app ${S.career.side}/5. Right now: ${QN(S.q)}, ${S.maxQ-S.q} quarters left. Player is ${m.n} (${m.side}) at ${SPOTS[m.pos].n}, phase ${S.phase==='move'?'move (choose where to travel)':S.phase==='act'?'act (do one thing here)':'waiting'}. Money $${m.money}B, chips ${m.chips}, power capacity ${m.cap}, talent ${m.talent}, products ${m.level2}, loops ${m.loops}, AI progress ${Math.round(m.prog)}%, open source ${m.open?'yes':'no'}, factory ${fabTxt(m)}. US ban ${S.ban?'on':'off'}, Taiwan ${S.taiwan?'closed':'open'}, Nvidia ${S.nvidia?'boss out, closed':'open'}, ASML machines left ${S.machines}. Leader: ${[...S.cos].sort((a,b)=>b.prog-a.prog)[0].n}.`}
  async function answer(q){say('Let me think…',{keep:true});
   try{const r=await fetch(BRAIN+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:MODEL,max_tokens:400,messages:[{role:'system',content:RULES+'\n'+stateTxt()},{role:'user',content:q}]})});
    if(!r.ok)throw Error(r.status);const j=await r.json();let a=(j.choices?.[0]?.message?.content||'').replace(/[*#_`]/g,'').trim();if(!a)throw Error('empty');say(a,{keep:true})}
@@ -717,7 +772,7 @@ const FULL={x:0,y:0,w:1672,h:941};const VIEW={...FULL};
  document.getElementById('zIn').onclick=()=>zoomAt(1.4);document.getElementById('zOut').onclick=()=>zoomAt(1/1.4);
  document.getElementById('zReset').onclick=()=>{Object.assign(VIEW,FULL);clamp()};
 })();
-S=fresh('openai');render();startStory();
+S=fresh('openai');render();startChoose();
 window.__AIRACE={get S(){return S},moveTo,finishMyTurn,actionsFor,me};
 </script>
 </body>
