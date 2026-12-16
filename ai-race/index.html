@@ -128,6 +128,9 @@ svg.board{touch-action:none;cursor:grab}
 #arrive .cap small{display:block;font:400 11px Inter;color:#cfe3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#arrive .credit{position:absolute;right:6px;top:4px;font:400 9px Inter;color:rgba(255,255,255,.7);text-shadow:0 0 3px #000}#arrive .sat.none{display:none}
 #arrive .body{padding:8px 12px 10px;font-size:13px}
 #arrive .sat.has .tiles,#arrive .sat.has .credit,#arrive .sat.has .pin{display:none}#arrive .sat img.place{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:satZoom 2.4s ease-out}
+#meet.fig.bioOpen img{height:min(38vh,300px)}
+.meetBtns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.meetBtns button{flex:1;min-height:40px;border-radius:8px;border:1px solid var(--cyan);background:#0f2445;color:var(--ink);font-weight:700;padding:6px 8px}.meetBtns .gold{background:var(--gold);color:#1a1200;border-color:var(--gold)}#meet .bio{margin:6px 0 0}
+.qch{display:grid;gap:6px;margin-top:8px}.qch button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);background:#2a2208;color:var(--ink)}.qch button b{display:block;font-size:15px}.qch small{color:var(--dim)}
 .bgwar{display:flex;align-items:center;gap:6px;margin-top:6px}.bgwar img{width:48px;height:42px;object-fit:cover;object-position:top;border-radius:50%;background:#10233f;border:1px solid var(--line)}.bgwar small{color:var(--dim);font-size:11px}
 .modal img.art{width:100%;max-height:34vh;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px;border:1px solid var(--line)}
 @media (orientation:landscape) and (max-height:600px){.modal img.art{float:left;width:42%;max-height:62vh;margin:0 12px 6px 0}.modal .big{clear:none}}
@@ -200,7 +203,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.7</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.8</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -403,11 +406,80 @@ const BOSSES={nvidia:[...PEOPLE.huang.slice(0,3),'Jensen Huang runs Nvidia. You 
  alibaba:[...PEOPLE.wu.slice(0,3),'Eddie Wu runs Alibaba. You just got hired at Alibaba.']};
 function openCast(){const o=document.getElementById('overlay');const met=(S&&S.met)||{};
  o.innerHTML=`<div class="modal"><h2>THE <b>CAST</b></h2><p>Everyone in the race. Tap someone to hear who they are. You meet them by flying to their place on the map.</p><div class="castGrid">${Object.entries(PEOPLE).map(([k,P])=>`<button data-k="${k}"><img src="cards/${P[0]}.webp" alt="${P[1]}" loading="lazy"><small>${met[k]?'✓ met':Object.entries(AT).find(([,l])=>l.includes(k))?.[0]?'At '+SPOTS[Object.entries(AT).find(([,l])=>l.includes(k))[0]].n:''}</small></button>`).join('')}</div><button class="big" id="castClose">Back to the game</button></div>`;
- o.style.display='flex';o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{o.style.display='none';showLeader(PEOPLE[b.dataset.k],'MEET')});document.getElementById('castClose').onclick=()=>{o.style.display='none'}}
+ o.style.display='flex';o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{o.style.display='none';showLeader(PEOPLE[b.dataset.k],'WHO IS')});document.getElementById('castClose').onclick=()=>{o.style.display='none'}}
 function showLeader(L,tag,speak=true){try{window.scrollTo(0,0)}catch{}if(!L)return;const box=document.getElementById('meet');
  const fig=FIGS[L[0]];box.innerHTML=`<div class="frame"><img src="${fig?'figs/':'cards/'}${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
- box.classList.toggle('tall',!!L[5]&&!fig);box.classList.toggle('fig',!!fig);box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
- box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');AU.stop()};if(speak)AU.narrate(L[3],L[4]||'m')}
+ box.classList.toggle('tall',!!L[5]&&!fig);box.classList.toggle('fig',!!fig);box.classList.remove('bioOpen');box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
+ box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');AU.stop()};
+ const spot=S&&me()&&me().pos,canAsk=tag==='MEET'&&QUESTIONS[spot]&&!(S.asked||{})[spot];
+ if(canAsk){const sy=box.querySelector('.say');const txt=sy.childNodes[1];if(txt)txt.textContent='';
+  sy.insertAdjacentHTML('beforeend',`<div class="meetBtns"><button id="whoBtn">🗣 Who are you?</button><button id="qBtn" class="gold">❓ Ask me the question</button></div>`);
+  box.querySelector('#whoBtn').onclick=e=>{e.target.remove();box.classList.add('bioOpen');sy.insertAdjacentHTML('beforeend',`<p class="bio">${L[3]}</p>`);AU.narrate(L[3],L[4]||'m',true)};
+  box.querySelector('#qBtn').onclick=()=>askQuestion(spot);
+  if(speak)AU.read(`You meet ${L[1]}, ${L[2]}. Ask who they are, or go straight to the question.`,true);return}
+ if(speak)AU.narrate(L[3],L[4]||'m')}
+
+// ---------- REAL QUESTIONS: when you meet someone, ask "Who are you?" or go straight to the question ----------
+// Each is a real choice companies faced. Lines are told by the narrator, never invented quotes. 'real' = what actually happened.
+const QUESTIONS={
+ valley:{q:'Nvidia\'s newest AI chips just came out and everyone wants them. They cost a fortune and there aren\'t enough to go around.',
+  c:[['Buy now at full price','-$6B · +8 chips now',m=>{m.money-=6;m.chips+=8}],['Wait for the price to drop','Keep your money, but they may sell out',m=>{m.nvOut=S.q+3;m.prog=Math.max(0,m.prog-2)}],['Rent them from a cloud','-$2B now · +3 chips',m=>{m.money-=2;m.chips+=3}]],
+  real:'In 2023, Nvidia\'s H100 chips sold out. The big tech companies bought them at full price, and anyone who waited faced wait times of many months.',
+  out:{1:'You waited, and they sold out. No Nvidia chips for you for the next 3 quarters.'}},
+ hsinchu:{q:'Almost every top AI chip is made here in Taiwan. If anything happened to Taiwan, the whole world would run short.',
+  c:[['Pay extra to get chips made in Arizona too','-$3B · safer if Taiwan closes',m=>{m.money-=3;m.safeTW=1}],['Stay with Taiwan only, it\'s cheaper','Save money, but risky',m=>{m.money+=1}]],
+  real:'TSMC built chip plants in Arizona, and by 2025 it had promised about $165 billion for factories in the US. Chips made there still cost more than chips made in Taiwan.'},
+ veldhoven:{q:'Only one company in the world, ASML, makes the machines that print the most advanced chips. Each one costs hundreds of millions of dollars, and only a few get built each year.',
+  c:[['Order a machine now','-$5B · +6 progress toward your own chip plant',m=>{m.money-=5;m.prog+=3;m.fab&&(m.fab.machine=true)}],['Wait and see','Keep your money',m=>{}]],
+  real:'ASML\'s most advanced machines, called EUV, have never been allowed to ship to China. Chip makers order them years ahead.'},
+ spruce:{q:'This tiny North Carolina town mines much of the ultra-pure quartz used to make chip wafers. A big storm could shut it down.',
+  c:[['Stock up on extra wafers now','-$2B · +2 chips',m=>{m.money-=2;m.chips+=2}],['Trust the supply','Save money',m=>{}]],
+  real:'In September 2024, Hurricane Helene flooded Spruce Pine and shut the quartz mines. They restarted within a few weeks, and chip makers got through it on their stockpiles.'},
+ seattle:{q:'Your AI needs a huge amount of computing power. You can rent it from a cloud company, or build your own data center.',
+  c:[['Rent from the cloud','-$2B · +3 chips now',m=>{m.money-=2;m.chips+=3}],['Build your own data center','-$5B · +4 power for good',m=>{m.money-=5;m.cap+=4}]],
+  real:'OpenAI started by renting Microsoft\'s cloud. Later it joined the Stargate project to build its own giant data centers too.'},
+ hangzhou:{q:'Your AI model is good. Do you give it away for free, open source, so anyone can use and improve it? Or keep it secret and charge for it?',
+  c:[['Give it away, open source','Less money, more people help you',m=>{m.prog+=3;m.money-=1}],['Keep it closed and sell it','+$3B',m=>{m.money+=3}]],
+  real:'In January 2025, DeepSeek in Hangzhou released its R1 model for free. It was cheap to make and nearly as good as the best, and Nvidia\'s stock lost about $590 billion in one day.'},
+ beijing:{q:'China\'s government wants its companies to use Chinese-made chips instead of American ones, even though the American chips are better right now.',
+  c:[['Switch to Chinese chips','+$2B in state support, slower chips',m=>{m.money+=2;m.prog=Math.max(0,m.prog-1)}],['Keep buying American chips while you can','Faster now, risky later',m=>{m.chips+=2}]],
+  real:'In 2025, Chinese regulators told big Chinese tech companies to avoid Nvidia\'s China chips and push toward local chips from companies like Huawei.'},
+ shenzhen:{q:'The US won\'t sell China its best chips. Huawei is making its own, but they\'re not as good yet.',
+  c:[['Buy Huawei\'s chips now','-$3B · +4 chips, no ban risk',m=>{m.money-=3;m.chips+=4}],['Wait for better chips','Keep your money',m=>{}]],
+  real:'In 2023, Huawei shocked the world with the Mate 60 phone, which had an advanced chip made in China despite US sanctions.'},
+ seoul:{q:'Every AI chip needs special fast memory called HBM, and only a few companies can make it. Supply is tight.',
+  c:[['Sign a long-term memory deal now','-$3B · +3 chips',m=>{m.money-=3;m.chips+=3}],['Buy later when you need it','Keep your money, may cost more',m=>{}]],
+  real:'SK Hynix in Korea sold out its HBM memory for 2024 and most of 2025, mostly to Nvidia.'},
+ tokyo:{q:'A giant investor wants to put billions into your company. In return, they get a big piece of it.',
+  c:[['Take the money','+$10B · you give up 10%',m=>{m.money+=10;m.equity=Math.max(30,(m.equity||100)-10)}],['Say no and stay independent','Keep full control',m=>{}]],
+  real:'In 2025, Japan\'s SoftBank led a $40 billion investment in OpenAI, one of the biggest private funding rounds ever.'},
+ austin:{q:'You need a giant supercomputer to train your AI. Building fast costs a lot more, but every month counts.',
+  c:[['Build it as fast as possible','-$6B · +6 power, +2 progress',m=>{m.money-=6;m.cap+=6;m.prog+=2}],['Build slow and cheap','-$3B · +3 power',m=>{m.money-=3;m.cap+=3}]],
+  real:'In 2024, Elon Musk\'s xAI built its Colossus supercomputer in Memphis in about 122 days, far faster than most data centers.'},
+ cambridge:{q:'You can keep buying chips from others, or design your own chips using Arm\'s blueprints.',
+  c:[['Design your own chip','-$4B · +3 progress, cheaper chips later',m=>{m.money-=4;m.prog+=3}],['Keep buying from others','Save money',m=>{}]],
+  real:'Arm\'s designs are inside almost every phone. Amazon, Google and Nvidia all built their own chips on Arm designs.'},
+ paris:{q:'Europe wants its own AI company so it doesn\'t depend on America or China. A big European company offers to invest.',
+  c:[['Take the European deal','+$4B',m=>{m.money+=4}],['Raise money in America instead','+$2B, faster',m=>{m.money+=2;m.prog+=1}]],
+  real:'In 2025, ASML, the Dutch chip-machine company, invested about €1.3 billion in Mistral AI in Paris.'},
+ dresden:{q:'Germany offers billions to help pay for a new chip factory here. But you have to build in Europe and follow its rules.',
+  c:[['Take the deal and build here','+$3B and +3 power',m=>{m.money+=3;m.cap+=3}],['Build where it\'s cheaper','Keep things simple',m=>{}]],
+  real:'In 2024, TSMC started building a chip factory in Dresden, with about €5 billion of help from the German government.'},
+ shanghai:{q:'Without the newest machines from ASML, Chinese chip makers can try to make advanced chips on older machines. It\'s slow and wasteful, but it works.',
+  c:[['Push the old machines hard','-$3B · +3 chips',m=>{m.money-=3;m.chips+=3}],['Wait for new machines','Keep your money',m=>{}]],
+  real:'China\'s SMIC made advanced 7-nanometer chips on older machines, including the chip in Huawei\'s Mate 60.'},
+ bengaluru:{q:'There aren\'t enough AI engineers in one place. You can open an office in India, where there are lots of great engineers.',
+  c:[['Open an office here','-$2B · +1 talent',m=>{m.money-=2;m.talent+=1}],['Hire only at home','Save money',m=>{}]],
+  real:'Google, Microsoft, Nvidia and many others run big engineering teams in Bengaluru, often called India\'s Silicon Valley.'}
+};
+function askQuestion(spot){const Q=QUESTIONS[spot];if(!Q)return;const o=document.getElementById('overlay');S.asked=S.asked||{};
+ o.innerHTML=`<div class="modal"><div class="kind" style="font:700 12px Rajdhani;letter-spacing:.12em;color:var(--cyan)">A REAL CHOICE · ${SPOTS[spot].n.toUpperCase()}</div><img class="art" src="art/place-${spot}.webp" alt=""><h2 style="font-size:20px">What would you do?</h2><p>${Q.q}</p><div class="qch">${Q.c.map((c,i)=>`<button data-i="${i}"><b>${c[0]}</b><small>${c[1]}</small></button>`).join('')}</div></div>`;
+ o.style.display='flex';hideLeader();AU.read(Q.q+' What would you do? '+Q.c.map(c=>c[0]).join(', or, ')+'?',true);
+ o.querySelectorAll('.qch button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,m=me();S.asked[spot]=1;Q.c[i][2](m);m.money=Math.max(0,m.money);careerXP(1);render();
+  const extra=(Q.out&&Q.out[i])?`<p><b style="color:var(--gold)">${Q.out[i]}</b></p>`:'';
+  o.innerHTML=`<div class="modal"><div class="kind" style="font:700 12px Rajdhani;letter-spacing:.12em;color:var(--cyan)">YOU CHOSE</div><h2 style="font-size:20px">${Q.c[i][0]}</h2>${extra}<div class="ev"><b>What really happened</b><p style="margin:4px 0">${Q.real}</p></div><p><button class="big" id="qOk">Got it</button></p></div>`;
+  AU.read(`You chose: ${Q.c[i][0]}. ${Q.out&&Q.out[i]?Q.out[i]+' ':''}What really happened: ${Q.real}`,true);
+  document.getElementById('qOk').onclick=()=>{o.style.display='none';AU.stop();showActions()}})}
 function showActions(){const c=document.getElementById('actCard');if(!c)return;c.parentElement.scrollTop=0;c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
 function hideLeader(){document.getElementById('meet').style.display='none';document.body.classList.remove('meeting')}
 
@@ -618,7 +690,7 @@ function careerActs(c,T,A,forCpu){
 function actionsFor(c,forCpu){
  const s=SPOTS[c.pos],T=s.tags,A=[];
  if(c.nonRacer){supplierActs(c,s,T,A);careerActs(c,T,A,forCpu);return A}
- if(T.includes('nvidia')){A.push({k:'nvidia',l:'Buy Nvidia chips',d:chinaBlocked(c)?'Blocked by US ban':(c.side==='CN'?'Older H200s: 4 chips for $5B':'8 chips for $6B'),ok:!chinaBlocked(c)&&S.nvidia===0&&c.money>=(c.side==='CN'?5:6),run:()=>{const cn=c.side==='CN';c.money-=cn?5:6;supSale('nvidia',cn?5:6);c.chips+=cn?4:8;say(c,`bought ${cn?4:8} Nvidia chips`)}});
+ if(T.includes('nvidia')){A.push({k:'nvidia',l:'Buy Nvidia chips',d:(c.nvOut>S.q)?'Sold out for you · you waited':chinaBlocked(c)?'Blocked by US ban':(c.side==='CN'?'Older H200s: 4 chips for $5B':'8 chips for $6B'),ok:!(c.nvOut>S.q)&&!chinaBlocked(c)&&S.nvidia===0&&c.money>=(c.side==='CN'?5:6),run:()=>{const cn=c.side==='CN';c.money-=cn?5:6;supSale('nvidia',cn?5:6);c.chips+=cn?4:8;say(c,`bought ${cn?4:8} Nvidia chips`)}});
   A.push({k:'loop',l:'Loop deal with Nvidia',d:'+$8B now · bubble +1',ok:S.nvidia===0,run:()=>{c.money+=8;c.loops++;(c.loopTo=c.loopTo||[]).push('valley');S.bubble++;say(c,'made a <b style="color:var(--orange)">loop deal</b> with Nvidia (+$8B, bubble up)')}})}
  if(T.includes('tsmc'))A.push({k:'tsmc',l:'Buy TSMC chips',d:'6 custom chips for $4B',ok:S.taiwan===0&&c.money>=4,run:()=>{c.money-=4;supSale('tsmc',4);c.chips+=6;say(c,'bought 6 chips from TSMC')}});
  if(T.includes('asml')){const own=c.fab.machine;A.push({k:'asml',l:'Buy ASML machine',d:chinaBlocked(c)?'Blocked by US ban':`$6B · ${S.machines} left`,ok:!own&&!chinaBlocked(c)&&S.machines>0&&c.money>=6,run:()=>{c.money-=6;supSale('asml',6);S.machines--;c.fab.machine=true;say(c,'bought an <b style="color:var(--gold)">ASML printing machine</b>');checkFab(c)}})}
@@ -688,6 +760,7 @@ function endQuarter(){
   c.money=Math.round(c.money+inc);
  });
  careerPay();beaconsTick();
+ S.cos.forEach(c=>{if(c.safeTW&&S.taiwan>0){c.chips+=3;if(c.id===S.me)log('<b>Your Arizona chips kept coming</b> while Taiwan was closed: +3 chips.')}});
  {const m=me();if(!m.nonRacer){S.auLvl=S.auLvl||0;const lv=[50,75,90].filter(x=>m.prog>=x).length;if(lv>S.auLvl){S.auLvl=lv;const L=['','I can feel myself getting smarter. I\'m halfway to real AI now.','Seventy-five percent. I\'m starting to solve problems before you even ask.','Almost there. One more push and I become real AI, and I\'m on your side.'];S.auLine=L[lv]}}}
  // president / news event
  const ev=REAL[AQ()]?{...REAL[AQ()],t:"REAL · "+REAL[AQ()].t}:AQ()<20?EVENTS[EVENTS.length-1]:S.bossOut?{t:'Chip boss back',d:'A president makes a call. Nvidia\'s boss is reinstated: market bounces, bubble -1.',f:s=>{s.bossOut=false;s.bubble=Math.max(0,s.bubble-1);s.cos.forEach(c=>{if(c.side==='US')c.stock*=1.2})}}:(Math.random()<0.5?EVENTS[EVENTS.length-1]:EVENTS[Math.floor(Math.random()*EVENTS.length)]);
