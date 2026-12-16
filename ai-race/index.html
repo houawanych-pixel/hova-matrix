@@ -191,7 +191,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v1.9</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v2.0</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -387,7 +387,7 @@ function openCast(){const o=document.getElementById('overlay');const met=(S&&S.m
 function showLeader(L,tag,speak=true){try{window.scrollTo(0,0)}catch{}if(!L)return;const box=document.getElementById('meet');
  box.innerHTML=`<div class="frame"><img src="cards/${L[0]}.webp" alt="${L[1]}, ${L[2]}"><div class="say"><span class="tag">${tag} · ${L[1].toUpperCase()}</span>${L[3]}</div></div><button class="x" aria-label="Close">×</button>`;
  box.style.display='block';document.body.classList.add('meeting');box.style.animation='none';void box.offsetWidth;box.style.animation='';
- box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');try{speechSynthesis.cancel()}catch{}};if(speak)AU.narrate(L[3],L[4]||'m')}
+ box.querySelector('.x').onclick=()=>{box.style.display='none';document.body.classList.remove('meeting');AU.stop()};if(speak)AU.narrate(L[3],L[4]||'m')}
 function showActions(){const c=document.getElementById('actCard');if(!c)return;c.parentElement.scrollTop=0;c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
 function hideLeader(){document.getElementById('meet').style.display='none';document.body.classList.remove('meeting')}
 
@@ -622,12 +622,13 @@ function say(c,t){log(`<b style="color:${c.c}">${c.n}</b> ${t}`)}
 // ---------- TURN FLOW ----------
 function moveTo(id){const m=me();if(S.phase!=='move'||S.over)return;
  if((id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0))return;
- const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;const from=m.pos;
+ const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;const from=m.pos;AU.stop();
  if(from!==id){S.phase='flying';m.pos='__air';render();m.pos=from;fly(from,id,m.c,cost>1?2200:1300,1.6,()=>{m.pos=id;S.phase='move';animView({...FULL},650,()=>land(m,id,true))},true)}else land(m,id)}
 function land(m,id,arrived){if(S.phase!=='move')return;m.pos=id;
- const d=drawCard(m,id);showDraw(d,id);const bc=claimBeacon(m,id,true);S.phase='act';render();if(bc)setTimeout(()=>{AU.wave();AU.say(`You made it! ${bc.t}. ${bc.d}`)},arrived?2600:300);if(arrived){showArrival(id,d);S.met=S.met||{};const L=LEADERS[id];if(L){S.met[L[0]]=1;showLeader(L,'MEET')}}if(S.q===0&&!arrived)AU.say(`${d[1]} Now pick one big thing to do here, or skip.`)}
+ const d=drawCard(m,id);showDraw(d,id);const bc=claimBeacon(m,id,true);S.phase='act';render();if(bc)setTimeout(()=>{AU.wave();AU.say(`You made it! ${bc.t}. ${bc.d}`)},arrived?2600:300);if(arrived){showArrival(id,d);S.met=S.met||{};const L=LEADERS[id];if(L){S.met[L[0]]=1;showLeader(L,'MEET')}}{const ba=bestAction(me());if(ba)AU.read(`Best move here: ${ba.l}. ${ba.d||''}`)}if(S.q===0&&!arrived)AU.say('Now pick one big thing to do here, or skip.')}
 function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const card=st[Math.floor(Math.random()*st.length)];if(card[2])card[2](c);return card}
 function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
+ AU.read(`${SPOTS[id].n}. ${card[1]}`);
  d.innerHTML=`<div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div><p style="margin:4px 0">${card[1]}</p><p style="margin:0;font-size:12px;color:var(--dim)">${SPOTS[id].info}</p>`}
 function finishMyTurn(){if(S.over)return;S.phase='wait';document.getElementById('arrive').style.display='none';hideLeader();zoomOut();render();
  const others=S.cos.filter(c=>c.id!==S.me&&!c.nonRacer);let i=0;
@@ -686,13 +687,14 @@ function endQuarter(){
  if(S.bubble<7)S.warnedRed=0;
  const d=document.getElementById('drawCard');d.className='card draw';d.innerHTML=`<div class="kind">${QN(S.q)} · YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there (cost shown). The gold triangle is where chips come from.</p>`;
 }
+function readNext(){if(S.over||S.phase!=='move')return;const m=me(),t=shareTips()[0],g=suggestMoves(m)[0];let line='Where to next?';if(g)line+=` I suggest ${g.l.replace(' ★','')}: ${g.why}.`;if(t)line+=` Share tip: ${t.l.replace(/^\S+ /,'')}. ${t.why}.`;AU.say(line)}
 function showQuarter(ev,popped){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>${QN(S.q)}</h2><div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p></div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
- o.style.display='flex';document.getElementById('go').onclick=()=>{o.style.display='none';if(S.pendingOffer){S.pendingOffer=false;showOffer()}}}
+ o.style.display='flex';AU.read(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,true);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
  o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved, ${fmtK(portfolio())} in shares (net worth ${fmtK(S.career.sav+portfolio())}), and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
- <p style="margin-top:12px"><button class="big" onclick="startChoose()">Play again</button></p></div>`;o.style.display='flex'}
+ <p style="margin-top:12px"><button class="big" onclick="startChoose()">Play again</button></p></div>`;o.style.display='flex';AU.read(o.querySelector('h2').textContent+'. '+[...o.querySelectorAll('.modal>p')].slice(0,3).map(p=>p.textContent).join(' '),true)}
 
 // ---------- START ----------
 const STORY=[
@@ -702,7 +704,7 @@ const STORY=[
  {img:'board',when:'January 20, 2025',t:'Trump takes office',d:'A new president, a new race. The real story plays out for the next two years, until November 2026. After that, the next six years are up to you.'}];
 function startStory(i=0){const o=document.getElementById('overlay'),x=STORY[i];
  o.innerHTML=`<div class="modal story"><div class="kind">THE STORY SO FAR · ${i+1}/${STORY.length}</div><img src="${x.img==='board'?'board-map.webp':'cards/'+x.img+'.webp'}" alt=""><small>${x.when}</small><h2>${x.t}</h2><p>${x.d}</p><p><button class="big" id="stNext">${i<STORY.length-1?'Next':'Start my career'}</button> <button class="fsBtn" id="stSkip" style="padding:9px 14px">Skip</button></p></div>`;
- o.style.display='flex';AU.say(`${x.t}. ${x.d}`);
+ o.style.display='flex';AU.say(`${x.when}. ${x.t}. ${x.d}`,{now:true});
  document.getElementById('stNext').onclick=()=>{i<STORY.length-1?startStory(i+1):startIntro()};document.getElementById('stSkip').onclick=()=>startIntro()}
 
 
@@ -710,23 +712,23 @@ function startChoose(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b></h2><p>When do you want to start? Act one is real history. After November 2026, it's what-if and up to you.</p>
  <div class="pick"><button id="y2022"><b>Nov 2022 · ChatGPT launches</b> <span class="tag US" style="background:var(--gold);color:#1a1200">MAIN GAME</span><small>Live the whole real story: the chip war, Nvidia's rise, Sam Altman fired and rehired, Hurricane Helene, DeepSeek, the Jensen drama. About 40 turns to 2032.</small></button>
  <button id="y2025"><b>Jan 2025 · Trump takes office</b> <span style="color:var(--dim);font-size:12px">(shorter)</span><small>A quick recap of 2022 to 2024, then start with Stargate and the DeepSeek shock. 32 turns to 2032.</small></button></div></div>`;
- o.style.display='flex';AU.say('Hi, I\'m Aurora. The main game starts in November 2022, when ChatGPT launched, and you live the whole real story. Or pick the shorter game that starts in 2025.');
+ o.style.display='flex';AU.stop();AU.say('Hi, I\'m Aurora. The main game starts in November 2022, when ChatGPT launched, and you live the whole real story. Or pick the shorter game that starts in 2025.');
  document.getElementById('y2022').onclick=()=>{START=3;startIntro()};document.getElementById('y2025').onclick=()=>{START=12;startStory()}}
 function startIntro(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal intro"><h2>AI <b>RACE</b></h2><div class="grad"><div class="cap">🎓</div><div><b>YOU · AI GRADUATE</b><br><span>${START<12?'November 2022':'January 2025'}</span></div></div>
  <p>You just finished your AI certificates, from courses like Nvidia's Deep Learning Institute. Your skills:</p>
  <div class="badges"><span>🧠 Deep learning</span><span>⚡ GPU computing (CUDA)</span><span>💬 Generative AI and chatbots</span><span>🤖 AI for robots</span></div>
  <p>Now the biggest AI companies in the world want to hire you.</p><button class="big" id="seeOffers">See my job offers</button></div>`;
- o.style.display='flex';document.getElementById('seeOffers').onclick=()=>{try{speechSynthesis.cancel()}catch{};startPick()};
- setTimeout(()=>AU.say("Hey, congrats! You just finished your AI certificates, from courses like Nvidia's Deep Learning Institute. Now the big AI companies want to hire you. Tap See my job offers."),600)}
+ o.style.display='flex';document.getElementById('seeOffers').onclick=()=>startPick();
+ AU.stop();setTimeout(()=>AU.say("Hey, congrats! You just finished your AI certificates, from courses like Nvidia's Deep Learning Institute. Now the big AI companies want to hire you. Tap See my job offers."),600)}
 
 function startPick(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>AI <b>RACE</b> · JOB OFFERS</h2><p>${START<12?'November 2022, right as ChatGPT launches':'January 2025, the week Trump took office'}. You just finished your AI certificates (Nvidia Deep Learning Institute and more), and <b>job offers are coming in</b>. Pick where to work. Solve problems, get promoted, build a side app, and maybe start your own company. The world races to real AI in the next six years.</p>
  <ol class="how"><li><b>Calendar</b> moves a quarter; a president or news card goes off.</li><li><b>Move</b>: tap a spot. Short hops $1B, across the world $3B.</li><li><b>Draw</b>: every spot has its own card pile.</li><li><b>Act</b>: one big thing (buy chips, build data centers, hire, build your chip factory piece by piece, or make a loop deal).</li><li><b>Get paid</b>: chips + power train your model, customers pay you.</li></ol>
  <p>Gold triangle: <b style="color:var(--gold)">ASML → TSMC → Nvidia</b>. Orange loops are deals that pump the bubble. In the red, it can pop.</p>
  <p style="margin:6px 0 2px"><b>AI builders</b> race to real AI:</p><div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start · company AI ${c.prog}%</small></button>`).join('')}</div><p style="margin:6px 0 2px"><b>Chip makers</b> sell to everyone (the gold triangle):</p><div class="pick">${SUPPLIERS.map(c=>`<button data-id="${c.id}"><span class="tag ${c.lbl}">${c.lbl}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start</small></button>`).join('')}</div></div>`;
- o.style.display='flex';o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S=fresh(b.dataset.id);o.style.display='none';
-  const R0=REAL[S.startA];R0.f(S);log(`<b style="color:var(--orange)">${QN(0)} · REAL · ${R0.t}:</b> ${R0.d}`);render();
+ o.style.display='flex';AU.say(`Here are your job offers. ${START<12?'It\'s November 2022, right as ChatGPT launches.':'It\'s January 2025, the week Trump took office.'} The AI builders race to build real AI. The chip makers sell chips to everyone. Pick where you want to work.`,{now:true});o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{AU.stop();S=fresh(b.dataset.id);o.style.display='none';
+  const R0=REAL[S.startA];R0.f(S);AU.read(`Real history. ${R0.t}. ${R0.d}`);log(`<b style="color:var(--orange)">${QN(0)} · REAL · ${R0.t}:</b> ${R0.d}`);render();
   const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora. ${m.nonRacer?'I\'ll be your guide.':'I\'m the AI your new company is building. The smarter I get, the closer you are to winning.'} Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
 
 // ---------- AURORA, the guide (brought over from My Echo Vision) ----------
@@ -747,28 +749,41 @@ const AU=(()=>{
   maleVoice=vs.find(v=>MALE.test(v.name)&&!/female/i.test(v.name))||null;voice=vs.find(v=>FEM.test(v.name)&&!/\bmale\b/i.test(v.name.replace(/female/i,'')))||vs.find(v=>!MALE.test(v.name)&&/en-us/i.test(v.lang))||vs.find(v=>!MALE.test(v.name))||vs[0]||null;femaleFound=!!voice&&FEM.test(voice.name)};
  try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch{}
  let hideT;
- function say(t,{keep}={}){bub.style.display='block';txt.textContent=t;clearTimeout(hideT);
-  const done=()=>{use(V.idle);if(!keep&&ask.style.display!=='block')hideT=setTimeout(()=>bub.style.display='none',6000)};
-  if(muted||!window.speechSynthesis){use(V.talk);setTimeout(done,Math.min(9000,1200+t.length*45));return}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=1.03;u.pitch=femaleFound?1.12:1.45;u.onstart=()=>use(V.talk);u.onend=done;u.onerror=done;speechSynthesis.speak(u);use(V.talk)}catch{done()}}
+ // every line goes into one queue, so nothing gets cut off: leaders, cards, news and Aurora read in order
+ const Q=[];let busy=false,safety,gen=0;
+ const clean=t=>String(t).replace(/<[^>]*>/g,' ').replace(/REAL · /g,'Real history: ').replace(/WHAT IF · /g,'What if: ').replace(/ · /g,'. ').replace(/\$(\d+(?:\.\d+)?)B/g,'$1 billion dollars').replace(/\$(\d+(?:\.\d+)?)T/g,'$1 trillion dollars').replace(/\$(\d+(?:\.\d+)?)K/g,'$1 thousand dollars').replace(/\s+/g,' ').trim();
+ function next(){clearTimeout(safety);if(!Q.length){busy=false;use(V.idle);if(ask.style.display!=='block')hideT=setTimeout(()=>bub.style.display='none',6000);return}
+  busy=true;const it=Q.shift();if(it.show){bub.style.display='block';txt.textContent=it.show;clearTimeout(hideT)}
+  const t=clean(it.t);if(!t){next();return}
+  const est=Math.min(40000,2500+t.length*75);
+  if(muted||!window.speechSynthesis){if(it.aurora)use(V.talk);{const my=++gen;safety=setTimeout(()=>{if(my===gen)next()},muted?Math.min(9000,1200+t.length*45):est)}return}
+  try{const u=new SpeechSynthesisUtterance(t);
+   if(it.g==='m'){if(maleVoice)u.voice=maleVoice;else if(voice)u.voice=voice;u.pitch=maleVoice?0.95:0.6;u.rate=1.0}
+   else{if(voice)u.voice=voice;u.pitch=femaleFound?1.12:1.45;u.rate=1.03}
+   const my=++gen;let fin=false;const end=()=>{if(fin||my!==gen)return;fin=true;next()};
+   u.onstart=()=>{if(it.aurora)use(V.talk)};u.onend=end;u.onerror=end;speechSynthesis.speak(u);if(it.aurora)use(V.talk);
+   safety=setTimeout(end,est)}catch{next()}}
+ function push(it,now){if(now)stop();Q.push(it);if(!busy)next()}
+ function stop(){Q.length=0;gen++;clearTimeout(safety);busy=false;try{speechSynthesis.cancel()}catch{};use(V.idle)}
+ function say(t,{keep,now}={}){push({t,show:t,aurora:true},now)}
  function wave(){use(V.wave)}
  // leaders' lines read aloud in a voice that fits them (male leaders get a male voice)
- function narrate(t,gender){if(muted||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);
-  if(gender==='m'){if(maleVoice)u.voice=maleVoice;else if(voice)u.voice=voice;u.pitch=maleVoice?0.95:0.6;u.rate=1.0}else{if(voice)u.voice=voice;u.pitch=femaleFound?1.05:1.4;u.rate=1.0}
-  use(V.idle);speechSynthesis.speak(u)}catch{}}
+ function narrate(t,gender,now){push({t,g:gender,aurora:gender!=='m'},now)}
+ // Aurora reads a screen out loud (story, cards, news) without showing her speech bubble
+ function read(t,now){push({t,aurora:true},now)}
  // drag
  const box=document.getElementById('aurora');let drag=null;
  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,l:box.offsetLeft,t:box.offsetTop,moved:false};cv.setPointerCapture(e.pointerId)});
  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved){box.style.left=Math.max(0,Math.min(innerWidth-box.offsetWidth,drag.l+dx))+'px';box.style.top=Math.max(0,Math.min(innerHeight-box.offsetHeight,drag.t+dy))+'px';box.style.bottom='auto';const r=box.getBoundingClientRect();bub.style.left=Math.min(innerWidth-200,r.right+6)+'px';bub.style.bottom=Math.max(8,innerHeight-r.bottom)+'px'}});
  cv.addEventListener('pointerup',()=>{if(drag&&!drag.moved)openAsk();drag=null});
- document.getElementById('auMute').onclick=()=>{muted=!muted;try{localStorage.setItem('airace-au-mute',muted?'1':'0')}catch{};document.getElementById('auMute').textContent=muted?'🔇':'🔊';if(muted)try{speechSynthesis.cancel()}catch{}};
- document.getElementById('auHide').onclick=()=>{box.style.display='none';bub.style.display='none';try{speechSynthesis.cancel()}catch{};document.getElementById('auShow').style.display='inline-block'};
+ document.getElementById('auMute').onclick=()=>{muted=!muted;try{localStorage.setItem('airace-au-mute',muted?'1':'0')}catch{};document.getElementById('auMute').textContent=muted?'🔇':'🔊';if(muted)stop()};
+ document.getElementById('auHide').onclick=()=>{box.style.display='none';bub.style.display='none';stop();document.getElementById('auShow').style.display='inline-block'};
  function openAsk(){ask.style.display='block';say(S&&S.phase!=='pick'?'Hi! What do you want to know? Ask me anything about the race.':'Hi! Pick a company to start, or ask me anything.',{keep:true});setTimeout(()=>document.getElementById('auQ').focus({preventScroll:true}),50)}
  document.getElementById('auForm').onsubmit=e=>{e.preventDefault();const q=document.getElementById('auQ').value.trim();if(q){document.getElementById('auQ').value='';answer(q)}};
  ask.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>answer(b.dataset.q));
  // speak your question
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=document.getElementById('auMic');
- if(!SR)mic.style.display='none';else mic.onclick=()=>{try{speechSynthesis.cancel()}catch{};const r=new SR();r.lang='en-US';r.interimResults=false;mic.classList.add('on');r.onresult=e=>{const q=e.results[0][0].transcript;answer(q)};r.onend=()=>mic.classList.remove('on');r.onerror=()=>mic.classList.remove('on');r.start()};
+ if(!SR)mic.style.display='none';else mic.onclick=()=>{stop();const r=new SR();r.lang='en-US';r.interimResults=false;mic.classList.add('on');r.onresult=e=>{const q=e.results[0][0].transcript;answer(q)};r.onend=()=>mic.classList.remove('on');r.onerror=()=>mic.classList.remove('on');r.start()};
  // brain: the free My Echo Vision brain, with a built-in fallback
  const BRAIN='https://echo-brain.houawan-ych.workers.dev',MODEL='openai/gpt-oss-120b';
  const RULES=`You are Aurora, the friendly android guide inside AI Race. In the story you are also the AI that the player's company is building: the smarter the company's AI progress, the smarter you are, and you are loyal and kind, a good AI on the player's side. You are a board game on the Hova Matrix site. Answer in 1 to 3 short, plain spoken sentences, warm and simple, no lists, no markdown, no emojis. Give one clear next step when it helps.
@@ -800,12 +815,12 @@ Stock market: the player can buy and sell 100 shares of any company at a time wi
   if(m.fab.land&&m.fab.power&&!m.fab.machine)return S.machines&&!(m.side==='CN'&&S.ban)?'Your factory only needs an ASML machine. Go to Veldhoven in the Netherlands.':'Your factory needs an ASML machine, but none can reach you right now. Keep buying chips meanwhile.';
   if(m.money<5)return 'Money is tight. A loop deal or SoftBank in Tokyo gets you quick cash.';
   return 'Good spot to hire researchers or start a product line. More talent trains your model faster.'}
- return {say,wave,narrate,hint,open:openAsk,get saidCount(){return said},bump(){said++}};
+ return {say,wave,narrate,read,stop,hint,open:openAsk,get saidCount(){return said},bump(){said++}};
 })();
 
 function goFull(){const d=document.documentElement;if(!d.requestFullscreen&&!d.webkitRequestFullscreen){document.body.classList.add('immersive');window.scrollTo(0,0);return}const p=d.requestFullscreen?d.requestFullscreen():d.webkitRequestFullscreen();Promise.resolve(p).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{document.body.classList.add('immersive')})}
 document.getElementById('fsBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else goFull()};
-document.getElementById('auClose').onclick=()=>{document.getElementById('auBubble').style.display='none';document.getElementById('auAsk').style.display='none';try{speechSynthesis.cancel()}catch{}};
+document.getElementById('auClose').onclick=()=>{document.getElementById('auBubble').style.display='none';document.getElementById('auAsk').style.display='none';AU.stop()};
 
 // ---------- PINCH ZOOM + PAN on the map ----------
 const FULL={x:0,y:0,w:1672,h:941};const VIEW={...FULL};
