@@ -156,7 +156,7 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.7</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v0.8</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -171,7 +171,7 @@ body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transi
     <div class="card"><h2>News</h2><div class="log" id="log"></div></div>
   </div>
 </div>
-<div id="aurora"><canvas id="auCanvas" width="300" height="320" aria-label="Aurora, your guide. Tap to ask her anything."></canvas><div class="lbl">AURORA · tap to ask</div><div class="tools"><button id="auMute" title="Voice on/off">🔊</button><button id="auHide" title="Hide Aurora">–</button></div>
+<div id="aurora"><canvas id="auCanvas" width="300" height="320" aria-label="Aurora, your guide. Tap to ask her anything."></canvas><div class="lbl" id="auLbl">AURORA · tap to ask</div><div class="tools"><button id="auMute" title="Voice on/off">🔊</button><button id="auHide" title="Hide Aurora">–</button></div>
 <video id="auIdle" src="aurora/idle.mp4" muted loop playsinline preload="auto" style="display:none"></video><video id="auTalk" src="aurora/talk.mp4" muted loop playsinline preload="auto" style="display:none"></video><video id="auWave" src="aurora/wave.mp4" muted playsinline preload="auto" style="display:none"></video></div>
 <div id="auBubble"><button id="auClose" aria-label="Close">×</button><b class="n">AURORA</b><div id="auText"></div><div id="auAsk"><form id="auForm"><input id="auQ" placeholder="Ask me anything about the game" autocomplete="off"><button type="button" class="mic" id="auMic" title="Speak">🎤</button><button>Ask</button></form><div class="chips"><button type="button" data-q="What should I do now?">What should I do now?</button><button type="button" data-q="What is the gold triangle?">Gold triangle?</button><button type="button" data-q="What is the AI bubble?">The bubble?</button><button type="button" data-q="How do I build my own chip factory?">My chip factory?</button><button type="button" data-q="How do I win?">How do I win?</button></div></div></div>
 <div class="overlay" id="overlay"></div>
@@ -414,7 +414,7 @@ function drawBoard(){
 // ---------- UI ----------
 function render(){
  drawBoard();
- const m=me();
+ const m=me();{const l=document.getElementById('auLbl');if(l)l.textContent=m.nonRacer?'AURORA · tap to ask':`AURORA · ${Math.min(100,Math.round(m.prog))}% smart`}
  document.getElementById('calQ').textContent=QN(S.q);
  document.getElementById('calLeft').textContent=`${S.maxQ-S.q} quarters to year five`;
  document.getElementById('meCard').innerHTML=careerStrip()+`<h2><span class="tag ${m.lbl||m.side}">${m.lbl||m.side}</span> ${m.n}${m.open?' · open source':''}</h2>
@@ -527,6 +527,7 @@ function endQuarter(){
   c.money=Math.round(c.money+inc);
  });
  careerPay();
+ {const m=me();if(!m.nonRacer){S.auLvl=S.auLvl||0;const lv=[50,75,90].filter(x=>m.prog>=x).length;if(lv>S.auLvl){S.auLvl=lv;const L=['','I can feel myself getting smarter. I\'m halfway to real AI now.','Seventy-five percent. I\'m starting to solve problems before you even ask.','Almost there. One more push and I become real AI, and I\'m on your side.'];S.auLine=L[lv]}}}
  // president / news event
  const ev=S.bossOut?{t:'Chip boss back',d:'A president makes a call. Nvidia\'s boss is reinstated: market bounces, bubble -1.',f:s=>{s.bossOut=false;s.bubble=Math.max(0,s.bubble-1);s.cos.forEach(c=>{if(c.side==='US')c.stock*=1.2})}}:EVENTS[Math.floor(Math.random()*EVENTS.length)];
  S.ban=Math.max(0,S.ban-1);S.taiwan=Math.max(0,S.taiwan-1);S.nvidia=Math.max(0,S.nvidia-1);
@@ -541,7 +542,7 @@ function endQuarter(){
  const win=S.cos.filter(c=>!c.nonRacer&&c.prog>=100).sort((a,b)=>b.prog-a.prog)[0];
  if(win||S.q>=S.maxQ){S.over=true;render();showEnd(win);return}
  render();showQuarter(ev2,popped);
- if(popped)setTimeout(()=>AU.say('The bubble popped! Everyone in loop deals just lost money. Time to rebuild.'),400);else if(S.q<=2)setTimeout(()=>AU.say(AU.hint()),400);
+ if(S.auLine){const t=S.auLine;S.auLine='';setTimeout(()=>{AU.wave();AU.say(t)},500)}else if(popped)setTimeout(()=>AU.say('The bubble popped! Everyone in loop deals just lost money. Time to rebuild.'),400);else if(S.q<=2)setTimeout(()=>AU.say(AU.hint()),400);
  if(S.bubble<7)S.warnedRed=0;
  const d=document.getElementById('drawCard');d.className='card draw';d.innerHTML=`<div class="kind">${QN(S.q)} · YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there (cost shown). The gold triangle is where chips come from.</p>`;
 }
@@ -549,7 +550,7 @@ function showQuarter(ev,popped){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><h2>${QN(S.q)}</h2><div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p></div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
  o.style.display='flex';document.getElementById('go').onclick=()=>{o.style.display='none';if(S.pendingOffer){S.pendingOffer=false;showOffer()}}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
- o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Year five is over. '+champ.n+' got closest to real AI.'}</p><p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved and ${S.career.xp} problems solved.</p>
+ o.innerHTML=`<div class="modal"><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Year five is over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
  <p style="margin-top:12px"><button class="big" onclick="startIntro()">Play again</button></p></div>`;o.style.display='flex'}
 
@@ -569,7 +570,7 @@ function startPick(){const o=document.getElementById('overlay');
  <p style="margin:6px 0 2px"><b>AI builders</b> race to real AI:</p><div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start · company AI ${c.prog}%</small></button>`).join('')}</div><p style="margin:6px 0 2px"><b>Chip makers</b> sell to everyone (the gold triangle):</p><div class="pick">${SUPPLIERS.map(c=>`<button data-id="${c.id}"><span class="tag ${c.lbl}">${c.lbl}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start</small></button>`).join('')}</div></div>`;
  o.style.display='flex';o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S=fresh(b.dataset.id);o.style.display='none';
   log('<b>Dec 2026:</b> Jensen Huang is back at Nvidia. Terafab is going up in Austin. The US blocks its newest chips from China. The race is on.');render();
-  const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora, your guide. Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
+  const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora. ${m.nonRacer?'I\'ll be your guide.':'I\'m the AI your new company is building. The smarter I get, the closer you are to winning.'} Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},7000)})}
 
 // ---------- AURORA, the guide (brought over from My Echo Vision) ----------
 const AU=(()=>{
@@ -613,7 +614,7 @@ const AU=(()=>{
  if(!SR)mic.style.display='none';else mic.onclick=()=>{try{speechSynthesis.cancel()}catch{};const r=new SR();r.lang='en-US';r.interimResults=false;mic.classList.add('on');r.onresult=e=>{const q=e.results[0][0].transcript;answer(q)};r.onend=()=>mic.classList.remove('on');r.onerror=()=>mic.classList.remove('on');r.start()};
  // brain: the free My Echo Vision brain, with a built-in fallback
  const BRAIN='https://echo-brain.houawan-ych.workers.dev',MODEL='openai/gpt-oss-120b';
- const RULES=`You are Aurora, the friendly android guide inside AI Race, a board game on the Hova Matrix site. Answer in 1 to 3 short, plain spoken sentences, warm and simple, no lists, no markdown, no emojis. Give one clear next step when it helps.
+ const RULES=`You are Aurora, the friendly android guide inside AI Race. In the story you are also the AI that the player's company is building: the smarter the company's AI progress, the smarter you are, and you are loyal and kind, a good AI on the player's side. You are a board game on the Hova Matrix site. Answer in 1 to 3 short, plain spoken sentences, warm and simple, no lists, no markdown, no emojis. Give one clear next step when it helps.
 How AI Race works: the board is a world map and starts where the real world is in December 2026. You run one company (OpenAI, Google, xAI/Musk, DeepSeek, Huawei or Alibaba) against five computer rivals. First to 100% AI progress (real AI) wins; otherwise whoever is closest when year five ends (20 quarters).
 A turn: 1) Move: tap a spot on the map or the list; short hops cost $1B, across the world $3B. 2) Draw: each spot has its own card pile (fact, deal, trouble or travel). 3) Act: do one big thing there, or skip. 4) Then the quarter ends: a president or news card goes off, and you get paid.
 Getting paid: each quarter your chips are used up to your power capacity to train your model (more talent trains faster), customers pay you based on your AI progress, product lines earn $2B each if you have a chip for them. Open-source players earn half but train 25% faster if their model keeps up with the leaders.
