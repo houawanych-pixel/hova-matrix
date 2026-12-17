@@ -205,7 +205,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.1</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.2</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -732,11 +732,11 @@ function moveTo(id){const m=me();if(S.phase!=='move'||S.over)return;
 function land(m,id,arrived){if(S.phase!=='move')return;m.pos=id;
  const d=drawCard(m,id);showDraw(d,id);const bc=claimBeacon(m,id,true);S.phase='act';render();if(bc)setTimeout(()=>{AU.wave();AU.say(`You made it! ${bc.t}. ${bc.d}`)},arrived?2600:300);if(arrived){zoomIn(id,()=>{showArrival(id,d);S.met=S.met||{};const L=LEADERS[id];if(L){S.met[L[0]]=1;showLeader(L,'MEET')}})}{const ba=bestAction(me());if(ba)AU.read(`Best move here: ${ba.l}. ${ba.d||''}`)}if(S.q===0&&!arrived)AU.say('Now pick one big thing to do here, or skip.')}
 // close-up region map in the board's blue style, shown when you land before the place picture
-const ZOOM={"seattle": ["zoom-us-west", 40.2, 14.4], "valley": ["zoom-us-west", 41.1, 87.0], "austin": ["zoom-us-south", 16.4, 72.3], "spruce": ["zoom-us-south", 76.7, 26.3], "cambridge": ["zoom-europe", 18.1, 33.0], "paris": ["zoom-europe", 29.2, 80.3], "veldhoven": ["zoom-europe", 44.5, 44.1], "dresden": ["zoom-europe", 86.2, 49.3], "bengaluru": ["zoom-india", 48.6, 75.0], "beijing": ["zoom-china-north", 50.1, 37.1], "hangzhou": ["zoom-china-east", 42.0, 63.7], "shanghai": ["zoom-china-east", 58.4, 38.9], "shenzhen": ["zoom-taiwan", 18.8, 73.7], "hsinchu": ["zoom-taiwan", 76.4, 37.0], "seoul": ["zoom-korea-japan", 17.4, 38.2], "tokyo": ["zoom-korea-japan", 80.9, 59.1]};
+const ZOOM={"seoul": ["zoom-korea-japan", 20.6, 41.3], "tokyo": ["zoom-korea-japan", 75.6, 65.3], "shenzhen": ["zoom-taiwan", 29.1, 62.1], "hsinchu": ["zoom-taiwan", 86.9, 41.4], "cambridge": ["zoom-europe", 27.9, 36.2], "veldhoven": ["zoom-europe", 57.5, 44.2], "paris": ["zoom-europe", 38.7, 78.6], "dresden": ["zoom-europe", 81.5, 57.8], "shanghai": ["zoom-china-east", 58.6, 49.5], "hangzhou": ["zoom-china-east", 40.5, 70.4], "bengaluru": ["zoom-india", 45.2, 63.7], "beijing": ["zoom-china-north", 34.2, 35.2], "seattle": ["zoom-us-west", 38.9, 17.9], "valley": ["zoom-us-west", 34.4, 82.1], "spruce": ["zoom-us-south", 73.1, 26.2], "austin": ["zoom-us-south", 19.6, 63.1]};
 function zoomIn(id,then){const z=ZOOM[id],w=document.querySelector('.boardwrap');if(!z||!w){then();return}
  const el=document.createElement('div');el.className='zoomIn';el.innerHTML=`<img src="zoom/${z[0]}.webp" alt=""><i style="left:${z[1]}%;top:${z[2]}%"></i>`;
  const im=el.querySelector('img');let done=false;const go=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),450);then()};
- el.onclick=go;w.appendChild(el);im.onload=()=>{el.style.transformOrigin=`${z[1]}% ${z[2]}%`;el.classList.add('show')};im.onerror=()=>{el.remove();if(!done){done=true;then()}};setTimeout(go,2000)}
+ el.onclick=go;w.appendChild(el);im.onload=()=>{const W=el.clientWidth,H=el.clientHeight,k=Math.max(W/1600,H/900),dw=1600*k,dh=900*k,px=(W-dw)/2+dw*z[1]/100,py=(H-dh)/2+dh*z[2]/100,r=el.querySelector('i');r.style.left=px+'px';r.style.top=py+'px';el.style.transformOrigin=`${px}px ${py}px`;el.classList.add('show')};im.onerror=()=>{el.remove();if(!done){done=true;then()}};setTimeout(go,2000)}
 function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const card=st[Math.floor(Math.random()*st.length)];if(card[2])card[2](c);return card}
 function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
  AU.read(`${SPOTS[id].n}. ${card[1]}`);
