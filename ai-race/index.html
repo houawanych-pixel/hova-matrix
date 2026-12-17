@@ -229,7 +229,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.9</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.0</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -775,7 +775,19 @@ function drawCard(c,id){const st=STACKS[id]||[['fact',SPOTS[id].info]];const car
 function showDraw(card,id){const d=document.getElementById('drawCard');d.className='card draw '+card[0];
  AU.read(`${SPOTS[id].n}. ${card[1]}`);
  d.innerHTML=`<div class="kind">${SPOTS[id].n.toUpperCase()} PILE · ${card[0].toUpperCase()}</div><p style="margin:4px 0">${card[1]}</p><p style="margin:0;font-size:12px;color:var(--dim)">${SPOTS[id].info}</p>`}
+// v4.0 you work there, so your boss keeps the company running every quarter (one move, like the computer players);
+// your own move on the board comes on top of that. Never travels, so your piece stays where you put it.
+function bossTurn(c){const cn=c.side==='CN',boss=(BOSSES[c.id]&&BOSSES[c.id][1])||'Your boss';let did='';
+ if(c.chips<c.cap*0.6){
+  if(!(c.nvOut>S.q)&&!chinaBlocked(c)&&S.nvidia===0&&c.money>=(cn?5:6)){c.money-=cn?5:6;try{supSale('nvidia',cn?5:6)}catch{};c.chips+=cn?4:8;did='bought Nvidia chips'}
+  else if(S.taiwan===0&&c.money>=4){c.money-=4;try{supSale('tsmc',4)}catch{};c.chips+=6;did='bought TSMC chips'}
+  else if(c.money>=3){c.money-=3;c.chips+=3;did='locked in memory chips'}}
+ else if(c.money>=9){c.money-=5;c.cap+=4;did='built a data center'}
+ else if(c.money>=6&&c.talent<4){c.money-=3;c.talent++;did='hired researchers'}
+ if(c.money<5&&S.bubble<7){c.money+=6;c.loops++;(c.loopTo=c.loopTo||[]).push(c.side==='US'?'seattle':'beijing');S.bubble++;did+=(did?' and ':'')+'made a cloud loop deal (bubble up)'}
+ if(did)log(`<b>${c.n} HQ:</b> the company ${did}.`)}
 function finishMyTurn(){if(S.over)return;S.phase='wait';document.getElementById('arrive').style.display='none';hideLeader();zoomOut();render();
+ {const m=me();if(m&&!m.nonRacer&&m.id!=='you')bossTurn(m)}
  const others=S.cos.filter(c=>c.id!==S.me&&!c.nonRacer);let i=0;
  const step=()=>{if(i<others.length){cpuTurn(others[i++]);render();setTimeout(step,260)}else endQuarter()};setTimeout(step,200)}
 function cpuTurn(c){
@@ -798,6 +810,7 @@ function cpuTurn(c){
 function endQuarter(){
  S.q++;
  // get paid + train: chips + power -> model -> customers -> money
+ S.cos.forEach(c=>{if(c.id==='you'){c.chips+=3;c.money+=1}}); // v4.0 startup: cloud credits + early customers every quarter
  S.cos.forEach(c=>{
   if(c.nonRacer){c.money=Math.round(c.money+2+c.prod*2);c.sales+=c.prod*2;return}
   if(c.fab.done)c.chips+=6+(S.quartz[c.id]?2:0);
@@ -805,7 +818,7 @@ function endQuarter(){
   const prodChips=Math.min(c.level2,c.chips);c.chips-=prodChips;
   let gain=use*(0.32+0.1*c.talent)*0.75;
   if(c.open)gain*=c.prog>=S.cos.reduce((m,x)=>Math.max(m,x.prog),0)-12?1.25:1.0;
-  if(c.id==='you')gain*=1.8; // a small startup moves faster
+  if(c.id==='you')gain*=2.2; // a small startup moves faster
   c.prog+=gain;
   const prodInc=c.level2?prodChips/c.level2*(c.l2inc||c.level2*2):0;
   let inc=(2+c.prog*0.1+prodInc)*0.8;if(c.open)inc*=0.5;inc*=c.equity/100;
