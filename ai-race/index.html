@@ -60,8 +60,8 @@ svg.board{display:block;width:100%;height:auto}
 .flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .flag{font-size:11px;padding:2px 7px;border-radius:10px;background:#3a0d12;border:1px solid var(--red)}
 .flag.good{background:#0d2a1a;border-color:var(--ok)}
-.overlay{position:fixed;inset:0;background:rgba(2,7,18,.88);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto}
-.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;padding:18px}
+.overlay{position:fixed;inset:0;background:rgba(2,7,18,.88);display:flex;align-items:flex-start;justify-content:center;padding:16px;z-index:20;overflow:auto}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;padding:18px;margin:auto}
 .modal h2{font:700 26px Rajdhani;margin:0 0 4px;letter-spacing:.06em}.modal h2 b{color:var(--gold)}
 .modal p{color:var(--dim)}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:12px 0}
@@ -144,6 +144,9 @@ svg.board{touch-action:none;cursor:grab}
 @media (max-width:700px),(max-height:600px){#phases .ph{padding:2px 4px;font-size:10px}#phases em{font-size:10px;max-width:150px}}
 @media (orientation:landscape) and (max-height:600px){#phases .ph b{display:none}#phases .ph.on b{display:inline}}
 .acts button.hint{background:#1a1440!important;border:1px dashed #b48cff!important;color:#efe6ff}
+.taxl{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}.taxb{grid-template-columns:1fr 1fr}@media (orientation:landscape) and (max-height:600px){.taxl label{padding:4px 7px;font-size:12px}.taxl input{width:16px;height:16px}.modal p{margin:4px 0}}.taxl label{display:flex;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#0c1a33}.taxl label b{margin-left:auto}.taxl input{width:20px;height:20px}
+.ms{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ms h3,.modal h3{font:700 12px Rajdhani,sans-serif;letter-spacing:.12em;color:var(--cyan);margin:8px 0 4px}.msr{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(120,160,220,.15);font-size:13px}.rr{height:12px;border-radius:6px;background:#132544;overflow:hidden}.rr i{display:block;height:100%;background:linear-gradient(90deg,#3fe0ff,#5dff9a)}
+.acts button.money{background:#1d1a0c!important;border:1px solid #ffc83c!important;color:#fff6dc}
 .acts button.invest{background:#0d1f3a!important;border:1px solid #5aa7ff!important;color:#e6f2ff}
 .acts button.hustle{background:#0f2a1c!important;border:1px solid #3fd08a!important;color:#e6fff1}
 .bgwar{display:flex;align-items:center;gap:6px;margin-top:6px}.bgwar img{width:48px;height:42px;object-fit:cover;object-position:top;border-radius:50%;background:#10233f;border:1px solid var(--line)}.bgwar small{color:var(--dim);font-size:11px}
@@ -218,7 +221,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.5</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.6</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -521,6 +524,8 @@ function careerPay(){const C=S.career;if(C.founded)return;const m=me();const pay
  C.lastInvest=investTick();C.sav+=C.lastInvest;
  C.lastHustle=hustleIncome();{const h=C.hustle;if(h&&(h.type==='drone'||h.type==='vr')&&h.lvl>=2&&Math.random()<0.22){C.lastHustle=Math.round(C.lastHustle/2);log(`<b>Beaten to the punch:</b> a big defense-tech rival (think Palmer Luckey's Anduril) won the ${h.type==='drone'?'drone':'VR'} contract you wanted. Half income this quarter.`)}}C.sav+=C.lastHustle;
  const bills=Math.round(12+pay*0.25);C.lastBills=Math.min(bills,C.sav);C.sav-=C.lastBills;
+ C.ytdWage=(C.ytdWage||0)+(C.lastPay||0);C.ytdBizInc=(C.ytdBizInc||0)+(C.lastHustle||0);C.ytdOther=(C.ytdOther||0)+(C.lastInvest||0);C.ytdBills=(C.ytdBills||0)+C.lastBills;
+ if(AQ()%4===0&&(C.ytdWage||C.ytdBizInc))S.pendingTax=true;
  if(C.side>=3&&!C.offered){C.offered=true;S.pendingOffer=true}}
 function careerStrip(){const C=S.career,next=TITLES[C.t+1];const pct=C.founded?100:next?Math.round((C.xp-TITLES[C.t][1])/(next[1]-TITLES[C.t][1])*100):100;
  return `<div class="career"><div><b>YOU</b> · ${careerTitle()}${C.founded?'':' at '+me().n}</div><div class="cstats"><span>Savings <b>${fmtK(C.sav)}</b></span><span>Problems solved <b>${C.xp}</b></span>${C.side?`<span>Side app <b>${C.side}/5</b></span>`:''}</div>${C.founded?'':`<div class="cbar"><i style="width:${pct}%"></i></div><small>${next?`Next: ${next[0]} at ${next[1]} problems solved`:'Top of the ladder. You can start your own company.'}</small>`}</div>`}
@@ -683,7 +688,7 @@ function render(){
   const e=document.createElement('button');e.className='end';e.textContent='Skip · end turn';e.onclick=finishMyTurn;acts.appendChild(e);
  } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent=hintOn()?'Aurora\'s tips for this quarter':'Where to next? Pick a place';
   if(!hintOn())acts.appendChild(hintBtn());
-  if(S.career&&S.q>0){acts.appendChild(hustleBtn());acts.appendChild(investBtn())}
+  if(S.career&&S.q>0){acts.appendChild(hustleBtn());acts.appendChild(investBtn());acts.appendChild(moneyBtn())}
   if(hintOn())shareTips().forEach(g=>{const b=document.createElement('button');b.className='sugg share';b.innerHTML=`${g.l}<small>${g.why} · doesn't use your turn</small>`;b.onclick=()=>{trade(g.id,g.dir)};acts.appendChild(b)});
   if(hintOn())suggestMoves(m).forEach(g=>{const b=document.createElement('button');b.className='sugg';b.innerHTML=`➜ ${g.l}<small>${g.why}</small>`;b.onclick=()=>moveTo(g.to);acts.appendChild(b)});
   {const h=document.createElement('div');h.className='orall';h.textContent='Or go anywhere:';acts.appendChild(h)}
@@ -835,7 +840,7 @@ function marketBanner(popped){let best=null;S.cos.forEach(c=>{if(!c.prev)return;
  return `<div class="mkt ${up?'up':'down'}" style="background-image:url(art/market-${up?'up':'down'}.webp)"><b>${popped?'MARKET CRASH':up?'STOCK SURGE':'STOCK DROP'}</b><span>${best.c.n} ${pct>0?'+':''}${pct}%</span><small>game market</small></div>`}
 function showQuarter(ev,popped){const o=document.getElementById('overlay');
  const im=popped?'card-bubble':artFor(ev);o.innerHTML=`<div class="modal">${im?`<img class="art" src="art/${im}.webp" alt="">`:''}<h2>${QN(S.q)}</h2>${marketBanner(popped)}<div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p>${/Drone war|Energy shock/.test(ev.t)?`<div class="bgwar"><img src="cards/putin-head.webp" alt="Vladimir Putin"><img src="cards/zelenskyy-head.webp" alt="Volodymyr Zelenskyy"><small>In the background: Russia's war in Ukraine, with Vladimir Putin and Volodymyr Zelenskyy.</small></div>`:''}</div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
- o.style.display='flex';AU.read(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,true);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();try{quarterOpen()}catch{};if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
+ o.style.display='flex';AU.read(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,true);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();try{quarterOpen()}catch{};if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingTax){S.pendingTax=false;setTimeout(taxTime,pres?9500:600)}if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
  o.innerHTML=`<div class="modal"><img class="art" src="art/${win&&win.id===S.me?'screen-win':'screen-end'}.webp" alt=""><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved, ${fmtK(portfolio())} in shares (net worth ${fmtK(S.career.sav+portfolio())}), and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
@@ -1045,12 +1050,14 @@ function quarterOpen(){const C=S&&S.career;if(!C||S.over)return;
 const HUSTLES={
  print:{n:'3D printing shop',i:'🖨',steps:[['Plastic 3D printer',5,8,'Print parts and props for local customers.'],['Metal 3D printer',80,30,'Metal parts are worth far more: drone frames, robot joints.'],['Rocket & car parts contract',40,90,'Rocket and car makers buy metal-printed engine and body parts.']]},
  drone:{n:'Drone tech',i:'🛸',steps:[['Drone kits',4,6,'Build and sell drone kits online.'],['Custom camera drones',40,22,'Film-makers and farms pay for your custom drones.'],['Big delivery contract',60,80,'A delivery company orders a whole fleet.']]},
+ fly:{n:'Flying cars',i:'🚁',steps:[['Air taxi prototype',60,0,'Your first electric air taxi lifts off in a field. No money yet, just proof.'],['Test flights & first city deal',150,45,'A city like Dubai, which is testing air taxis, signs you for trial routes.'],['Your own air taxi company',400,170,'Real routes, real riders. You build the flying cars.']]},
+ suit:{n:'Jet & exo suits',i:'🦾',steps:[['Exo suit prototype',40,0,'A powered suit that helps you lift heavy things. First test in the garage.'],['Jet suit demo flights',120,35,'Your jet suit flies at shows and events. People pay to see it.'],['Suit company',300,130,'Rescue teams and factories buy your suits.']]},
  vr:{n:'VR tech',i:'🥽',steps:[['VR headset prototype',6,3,'You hack together your own headset in the garage.'],['VR app & game store',30,18,'People buy apps and games for your headset.'],['Your own headset company',120,70,'Stores carry your headset. Real company now.']]}};
 function hustleIncome(){const h=S.career&&S.career.hustle;if(!h)return 0;const H=HUSTLES[h.type];return h.lvl>0?H.steps[h.lvl-1][2]:0}
 function hustleBtn(){const C=S.career,h=C.hustle,b=document.createElement('button');b.className='hustle';const used=C.hustleQ===S.q;
  if(!h){b.innerHTML=`🛠 Start a tech side hustle<small>3D printing, drones or VR · doesn't use your turn</small>`;b.onclick=pickHustle}
  else{const H=HUSTLES[h.type],nx=H.steps[h.lvl];b.innerHTML=nx?`${H.i} ${H.n}: get ${nx[0]}<small>Costs ${fmtK(nx[1])} · then +${fmtK(nx[2])} a quarter${used?' · done this quarter':''}</small>`:`${H.i} ${H.n} · top level<small>+${fmtK(hustleIncome())} a quarter</small>`;
-  b.disabled=!nx||used||C.sav<(nx?nx[1]:0);b.onclick=()=>{C.sav-=nx[1];h.lvl++;C.hustleQ=S.q;try{setPhase('project',`${H.n}: ${nx[0]}`)}catch{};log(`<b>Side hustle:</b> ${nx[0]}. ${nx[3]}`);AU.say(`${nx[0]}! ${nx[3]} It'll bring in about ${fmtK(nx[2])} every quarter.`);render()}}
+  b.disabled=!nx||used||C.sav<(nx?nx[1]:0);b.onclick=()=>{C.sav-=nx[1];(C.ytdBiz=C.ytdBiz||[]).push([nx[0],nx[1]]);h.lvl++;C.hustleQ=S.q;try{setPhase('project',`${H.n}: ${nx[0]}`)}catch{};log(`<b>Side hustle:</b> ${nx[0]}. ${nx[3]}`);AU.say(`${nx[0]}! ${nx[3]} It'll bring in about ${fmtK(nx[2])} every quarter.`);render()}}
  return b}
 function pickHustle(){const o=document.getElementById('overlay');o.innerHTML=`<div class="modal"><h2>Pick your side hustle</h2><p>Nights and weekends, on top of your job. Keep it tech. It pays every quarter, and you level it up step by step.</p><div class="qch">${Object.entries(HUSTLES).map(([k,H])=>`<button data-k="${k}"><b>${H.i} ${H.n}</b><small>${H.steps.map(s=>s[0]).join(' → ')}</small></button>`).join('')}</div></div>`;o.style.display='flex';
  o.querySelectorAll('.qch button').forEach(b=>b.onclick=()=>{S.career.hustle={type:b.dataset.k,lvl:0};o.style.display='none';render()})}
@@ -1061,10 +1068,12 @@ const BETS=[['Hoverboard startup',0.15,6,'Self-balancing hoverboards. Hot for a 
  ['Smart glasses startup',0.3,3,'Glasses with a screen and an AI helper built in.'],
  ['Robot delivery startup',0.35,3,'Little sidewalk robots that bring your food.'],
  ['Home battery startup',0.4,2.5,'Batteries that power a house, and data centers too.'],
- ['Lab-grown chip material',0.2,5,'A new material for faster chips. Big if it works.']];
+ ['Lab-grown chip material',0.2,5,'A new material for faster chips. Big if it works.'],
+ ['Jet suit startup',0.2,5,'Real jet suits fly people around now. Could be huge, could crash and burn.'],
+ ['Land near a planned data center',0.55,3,'Buy cheap land in Texas where AI data centers may get built. If one comes, it triples. If not, you keep the land.',1]];
 const RENTAL={cost:100,rent:6};
 function investTick(){const C=S.career;let got=0;C.bets=C.bets||[];
- C.bets.filter(b=>!b.done&&S.q>=b.q+4).forEach(b=>{b.done=1;if(b.win){const pay=Math.round(b.amt*b.mult);got+=pay;log(`<b>Your bet paid off!</b> ${b.n} took off. You got ${fmtK(pay)} back.`)}else log(`<b>Your bet flopped.</b> ${b.n} went under. You lost ${fmtK(b.amt)}.`)});
+ C.bets.filter(b=>!b.done&&S.q>=b.q+4).forEach(b=>{b.done=1;if(!b.win&&b.floor){got+=b.amt;log(`No data center came near your land. You sold it for what you paid.`);return}if(b.win){const pay=Math.round(b.amt*b.mult);got+=pay;log(`<b>Your bet paid off!</b> ${b.n} took off. You got ${fmtK(pay)} back.`)}else log(`<b>Your bet flopped.</b> ${b.n} went under. You lost ${fmtK(b.amt)}.`)});
  got+=(C.rentals||0)*RENTAL.rent;return got}
 function investBtn(){const C=S.career,b=document.createElement('button');b.className='invest';const used=C.investQ===S.q;
  b.innerHTML=`📈 Invest: startups or real estate<small>${(C.rentals||0)} rental${C.rentals===1?'':'s'} · ${(C.bets||[]).filter(x=>!x.done).length} bets waiting${used?' · done this quarter':' · doesn\'t use your turn'}</small>`;b.disabled=used;b.onclick=openInvest;return b}
@@ -1076,9 +1085,44 @@ function openInvest(){const C=S.career,o=document.getElementById('overlay');cons
  <button data-x="1"><b>Not now</b><small>Keep your cash</small></button></div></div>`;o.style.display='flex';
  const done=t=>{C.investQ=S.q;o.style.display='none';try{setPhase('invest',t)}catch{};render()};
  o.querySelectorAll('.qch button').forEach(bt=>bt.onclick=()=>{if(bt.dataset.x){o.style.display='none';return}
-  if(bt.dataset.b){const x=BETS[+bt.dataset.b];C.sav-=20;C.bets=C.bets||[];C.bets.push({n:x[0],amt:20,q:S.q,mult:x[2],win:Math.random()<x[1]});log(`You bet $20K on a ${x[0].toLowerCase()}. Find out in a year.`);AU.say(`Bet placed on the ${x[0].toLowerCase()}. Most startups fail, but the winners pay big. We'll know in a year.`);done('Startup bet')}
+  if(bt.dataset.b){const x=BETS[+bt.dataset.b];C.sav-=20;C.bets=C.bets||[];C.bets.push({n:x[0],amt:20,q:S.q,mult:x[2],floor:x[4],win:Math.random()<x[1]});log(`You bet $20K on a ${x[0].toLowerCase()}. Find out in a year.`);AU.say(`Bet placed on the ${x[0].toLowerCase()}. Most startups fail, but the winners pay big. We'll know in a year.`);done('Startup bet')}
   else if(bt.dataset.r==='buy'){C.sav-=RENTAL.cost;C.rentals=(C.rentals||0)+1;log('You bought a rental house. Rent comes in every quarter.');done('Bought a rental')}
   else{C.sav+=RENTAL.cost+10;C.rentals--;log('You sold a rental house.');done('Sold a rental')}})}
+
+// ---------- TAX TIME (once a year) — do it yourself to learn, or let Aurora do it. Simplified game version, not tax advice ----------
+const TAX_RATE=0.22;
+function taxTime(){const C=S.career;if(!C||C.founded)return;const o=document.getElementById('overlay');
+ if(o.style.display==='flex'){setTimeout(taxTime,1500);return}
+ const yr=QN(S.q-1).slice(3);const biz=(C.ytdBiz||[]).map(([n,c])=>({n,c,biz:1}));
+ if(C.hustle&&C.hustle.lvl>0)biz.push({n:'Business internet & software',c:2,biz:1});
+ const items=[...biz,{n:'New gaming TV for the living room',c:3,biz:0},{n:'Family vacation',c:6,biz:0},{n:'Your own rent, food and car',c:Math.round(C.ytdBills||0),biz:0}].sort(()=>Math.random()-.5);
+ const income=Math.round((C.ytdWage||0)+(C.ytdBizInc||0)+(C.ytdOther||0));
+ o.innerHTML=`<div class="modal"><h2>Tax time · ${yr}</h2><p>You made <b>${fmtK(income)}</b> this year: pay ${fmtK(C.ytdWage||0)}, side business ${fmtK(C.ytdBizInc||0)}, rent and bets ${fmtK(C.ytdOther||0)}.</p>
+ <p>Business costs are <b>write-offs</b>: they lower the money you pay tax on. Personal stuff isn't. Tick only what was really for your business.</p>
+ <div class="taxl">${items.map((it,i)=>`<label><input type="checkbox" data-i="${i}"> ${it.n} <b>${fmtK(it.c)}</b></label>`).join('')}</div>
+ <div class="qch taxb"><button id="taxSelf"><b>✍️ File it myself</b><small>Learn how it works. Claim personal stuff and you risk an audit.</small></button><button id="taxAu"><b>🤖 Let Aurora do it ($1K)</b><small>She picks the right write-offs and explains why.</small></button></div><p style="font-size:11px;color:var(--dim)">Simplified game taxes (flat ${Math.round(TAX_RATE*100)}%), not real tax advice.</p></div>`;
+ o.style.display='flex';o.scrollTop=0;try{setPhase('bills','Tax time')}catch{};AU.read(`Tax time. You made ${fmtK(income)} this year. Business costs are write-offs. Tick only what was really for your business, or let me do it.`,true);
+ const finish=(picked,byAurora)=>{const wo=picked.filter(it=>it.biz).reduce((t,it)=>t+it.c,0),cheat=picked.filter(it=>!it.biz);
+  const bizProfit=Math.max(0,(C.ytdBizInc||0)-wo),taxable=(C.ytdWage||0)+(C.ytdOther||0)+bizProfit-cheat.reduce((t,it)=>t+it.c,0),tax=Math.max(0,Math.round(taxable*TAX_RATE)),saved=Math.round(wo*TAX_RATE);
+  let audit='';if(cheat.length&&Math.random()<0.4){const pen=Math.round(cheat.reduce((t,it)=>t+it.c,0)*TAX_RATE*2+5);C.sav-=pen;audit=`<p style="color:#ff8080"><b>AUDIT!</b> You claimed ${cheat.map(c=>c.n.toLowerCase()).join(' and ')} as business costs. The tax office caught it: −${fmtK(pen)} penalty.</p>`}
+  C.sav-=tax+(byAurora?1:0);C.ytdWage=C.ytdBizInc=C.ytdOther=C.ytdBills=0;C.ytdBiz=[];C.taxYears=(C.taxYears||0)+1;
+  const missed=items.filter(it=>it.biz&&!picked.includes(it));
+  o.innerHTML=`<div class="modal"><h2>Taxes filed</h2><p>You paid <b>${fmtK(tax)}</b> in tax.${wo?` Your write-offs of ${fmtK(wo)} saved you about <b>${fmtK(saved)}</b>.`:''}</p>${missed.length?`<p>You missed ${missed.map(m=>m.n).join(', ')}. That was a business cost you could have written off.</p>`:''}${audit}<p style="color:var(--dim);font-size:13px">${byAurora?'Aurora: ':''}Equipment you buy for your business (printers, computers, tools) counts. Your own rent, food, TV and vacations don't. That's why business owners keep company money separate, like an LLC.</p><button class="big" id="taxOk">Got it</button></div>`;
+  AU.read(`Taxes filed. You paid ${fmtK(tax)}.${wo?` Your write-offs saved you about ${fmtK(saved)}.`:''}${audit?' You got audited for claiming personal stuff.':''}`,true);
+  document.getElementById('taxOk').onclick=()=>{o.style.display='none';AU.stop();render()};render()};
+ document.getElementById('taxSelf').onclick=()=>finish([...o.querySelectorAll('.taxl input:checked')].map(x=>items[+x.dataset.i]),false);
+ document.getElementById('taxAu').onclick=()=>finish(items.filter(it=>it.biz),true)}
+// ---------- MONEY SHEET (like the Cashflow financial statement): get passive income above your bills ----------
+function moneySheet(){const C=S.career,o=document.getElementById('overlay'),emp=S.cos.find(x=>x.id===S.me);
+ const shares=Math.round(portfolio()),rent=(C.rentals||0)*RENTAL.rent,hus=hustleIncome(),pay=C.founded?0:TITLES[C.t][2],bills=Math.round(12+pay*0.25),passive=rent+hus;
+ const bets=(C.bets||[]).filter(b=>!b.done),pct=Math.min(100,Math.round(passive/Math.max(1,bills)*100));
+ const row=(a,b)=>`<div class="msr"><span>${a}</span><b>${b}</b></div>`;
+ o.innerHTML=`<div class="modal"><h2>Money sheet</h2><div class="ms"><div><h3>Income each quarter</h3>${row('Pay from your job',fmtK(pay))}${row('Side business',fmtK(hus))}${row('Rent from houses',fmtK(rent))}${row('Shares with your pay','about '+fmtK(Math.round(pay*0.3)))}
+ <h3>Bills each quarter</h3>${row('Rent, food, car',fmtK(bills))}</div>
+ <div><h3>What you own</h3>${row('Cash savings',fmtK(Math.round(C.sav)))}${row('Shares',fmtK(shares))}${row('Rental houses',`${C.rentals||0} · ${fmtK((C.rentals||0)*RENTAL.cost)}`)}${row('Startup bets waiting',`${bets.length} · ${fmtK(bets.length*20)}`)}${C.hustle?row('Business',`${HUSTLES[C.hustle.type].n}, level ${C.hustle.lvl}`):''}</div></div>
+ <h3>Escape the rat race</h3><div class="rr"><i style="width:${pct}%"></i></div><p style="margin:4px 0">Passive income (business + rent) ${fmtK(passive)} vs bills ${fmtK(bills)}: <b>${pct>=100?'You\'re free! Your money pays your bills. You could quit and go all in on your own AI company.':pct+'% of the way'}</b></p><button class="big" id="msOk">Close</button></div>`;
+ o.style.display='flex';document.getElementById('msOk').onclick=()=>{o.style.display='none'}}
+function moneyBtn(){const b=document.createElement('button');b.className='money';b.innerHTML='📄 My money sheet<small>Income, bills, what you own</small>';b.onclick=moneySheet;return b}
 </script>
 </body>
 </html>
