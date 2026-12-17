@@ -134,6 +134,16 @@ svg.board{touch-action:none;cursor:grab}
 .qch{display:grid;gap:6px;margin-top:8px}.qch button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);background:#2a2208;color:var(--ink)}.qch button b{display:block;font-size:15px}.qch small{color:var(--dim)}
 .zoomIn{position:absolute;inset:0;z-index:12;opacity:0;transform:scale(1.35);transition:opacity .45s,transform 1.6s ease-out;pointer-events:auto;background:#030a18;overflow:hidden}.zoomIn.show{opacity:1;transform:scale(1)}.zoomIn.out{opacity:0;transition:opacity .4s}.zoomIn img{width:100%;height:100%;object-fit:cover}.zoomIn i{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #ffd66b;box-shadow:0 0 18px #ffd66b;animation:zping 1s ease-out infinite}@keyframes zping{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.8);opacity:0}}
 .mkt{position:relative;height:110px;border-radius:10px;background-size:cover;background-position:center 30%;margin:0 0 8px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:8px 12px;border:1px solid var(--line)}.mkt::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(3,8,20,.85))}.mkt>*{position:relative}.mkt b{font:800 13px Rajdhani,sans-serif;letter-spacing:.14em}.mkt.up b{color:#5dff9a}.mkt.down b{color:#ff6b6b}.mkt span{font:800 24px Rajdhani,sans-serif;color:#fff}.mkt small{position:absolute;right:10px;bottom:8px;color:var(--dim);font-size:10px}
+#phases{position:absolute;right:8px;bottom:8px;z-index:9;display:flex;gap:3px;align-items:center;background:rgba(3,10,24,.82);border:1px solid var(--line);border-radius:12px;padding:4px 6px;max-width:calc(100% - 150px);flex-wrap:nowrap;justify-content:center;pointer-events:none;white-space:nowrap}
+#phases .ph{display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:8px;font-size:11px;color:#7f93b3;border:1px solid transparent;transition:all .3s}
+#phases .ph i{font-style:normal}#phases .ph b{font-weight:700}
+#phases .ph.me.on{color:#eaffff;background:rgba(63,224,255,.22);border-color:#3fe0ff;box-shadow:0 0 10px rgba(63,224,255,.5)}
+#phases .ph.cpu.on{color:#ffe3e3;background:rgba(255,77,77,.22);border-color:#ff5c5c;box-shadow:0 0 10px rgba(255,77,77,.5)}
+#phases .ph.world.on{color:#fff3cf;background:rgba(255,200,60,.22);border-color:#ffc83c;box-shadow:0 0 10px rgba(255,200,60,.5)}
+#phases .ph.soon{opacity:.45}#phases em{font-style:normal;font-size:11px;color:#dfe9ff;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+@media (max-width:700px),(max-height:600px){#phases .ph{padding:2px 4px;font-size:10px}#phases em{font-size:10px;max-width:150px}}
+@media (orientation:landscape) and (max-height:600px){#phases .ph b{display:none}#phases .ph.on b{display:inline}}
+.acts button.hint{background:#1a1440!important;border:1px dashed #b48cff!important;color:#efe6ff}
 .bgwar{display:flex;align-items:center;gap:6px;margin-top:6px}.bgwar img{width:48px;height:42px;object-fit:cover;object-position:top;border-radius:50%;background:#10233f;border:1px solid var(--line)}.bgwar small{color:var(--dim);font-size:11px}
 .modal img.art{width:100%;max-height:34vh;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px;border:1px solid var(--line)}
 @media (orientation:landscape) and (max-height:600px){.modal img.art{float:left;width:42%;max-height:62vh;margin:0 12px 6px 0}.modal .big{clear:none}}
@@ -206,12 +216,12 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.3</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.4</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
 <div class="game">
-  <div class="boardwrap"><svg class="board" id="board" viewBox="0 0 1672 941" aria-label="World technology map board. Pinch or scroll to zoom, drag to move."></svg><div id="arrive"></div><div id="meet"></div><div class="zoomBtns"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zReset" aria-label="Show whole map" style="font-size:13px">⤢</button></div></div>
+  <div class="boardwrap"><svg class="board" id="board" viewBox="0 0 1672 941" aria-label="World technology map board. Pinch or scroll to zoom, drag to move."></svg><div id="arrive"></div><div id="meet"></div><div id="phases"></div><div class="zoomBtns"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zReset" aria-label="Show whole map" style="font-size:13px">⤢</button></div></div>
   <div class="side">
     <div class="card" id="meCard"></div>
     <div class="card draw" id="drawCard"><div class="kind">YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there.</p></div>
@@ -504,7 +514,8 @@ function careerTitle(){const C=S.career;return C.founded?'Founder & CEO':TITLES[
 function careerXP(n){const C=S.career;if(C.founded)return;C.xp+=n;const next=TITLES[C.t+1];if(next&&C.xp>=next[1]){C.t++;log(`<b style="color:var(--gold)">Promotion!</b> You're now ${next[0]} at ${me().n}. Pay: ${fmtK(next[2])} a quarter.`);
  S.pendingPromo=`${next[0]} at ${me().n}. Pay: ${fmtK(next[2])} a quarter.`;setTimeout(()=>{showPromo();AU.say(`Promotion! You're now ${next[0]}. ${C.t===1?'You can start a side app at any AI or talent spot.':C.t===4?'As a VP, you can quit and start your own company any time.':'Keep solving problems.'}`)},2600)}}
 function showPromo(){if(!S.pendingPromo||document.getElementById('overlay').style.display==='flex')return;const t=S.pendingPromo;S.pendingPromo=null;artCard('<b>PROMOTION!</b>','screen-promo',`You're now ${t}`,'Nice')}
-function careerPay(){const C=S.career;if(C.founded)return;const m=me();C.sav+=TITLES[C.t][2];const g=m.prog-(C.lastProg??m.prog);C.lastProg=m.prog;if(g>=5)C.sav+=10*(C.t+1);
+function careerPay(){const C=S.career;if(C.founded)return;const m=me();const pay=TITLES[C.t][2];C.sav+=pay;C.lastPay=pay;const g=m.prog-(C.lastProg??m.prog);C.lastProg=m.prog;if(g>=5){C.sav+=10*(C.t+1);C.lastPay+=10*(C.t+1)}
+ const bills=Math.round(12+pay*0.25);C.lastBills=Math.min(bills,C.sav);C.sav-=C.lastBills;
  if(C.side>=3&&!C.offered){C.offered=true;S.pendingOffer=true}}
 function careerStrip(){const C=S.career,next=TITLES[C.t+1];const pct=C.founded?100:next?Math.round((C.xp-TITLES[C.t][1])/(next[1]-TITLES[C.t][1])*100):100;
  return `<div class="career"><div><b>YOU</b> · ${careerTitle()}${C.founded?'':' at '+me().n}</div><div class="cstats"><span>Savings <b>${fmtK(C.sav)}</b></span><span>Problems solved <b>${C.xp}</b></span>${C.side?`<span>Side app <b>${C.side}/5</b></span>`:''}</div>${C.founded?'':`<div class="cbar"><i style="width:${pct}%"></i></div><small>${next?`Next: ${next[0]} at ${next[1]} problems solved`:'Top of the ladder. You can start your own company.'}</small>`}</div>`}
@@ -661,11 +672,13 @@ function render(){
  // actions
  const acts=document.getElementById('acts');acts.innerHTML='';
  if(S.phase==='act'&&!S.over){document.getElementById('actTitle').textContent='Do one big thing at '+SPOTS[m.pos].n;
-  const best=bestAction(m);actionsFor(m).forEach(a=>{const b=document.createElement('button');if(best&&a.k===best.k&&a.l===best.l)b.className='sugg';b.innerHTML=`${best&&a.k===best.k&&a.l===best.l?'★ ':''}${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();if(!['side','found'].includes(a.k))careerXP(['asml','land','power'].includes(a.k)?2:1);finishMyTurn()};acts.appendChild(b)});
+  const best=hintOn()?bestAction(m):null;actionsFor(m).forEach(a=>{const b=document.createElement('button');if(best&&a.k===best.k&&a.l===best.l)b.className='sugg';b.innerHTML=`${best&&a.k===best.k&&a.l===best.l?'★ ':''}${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();if(!['side','found'].includes(a.k))careerXP(['asml','land','power'].includes(a.k)?2:1);finishMyTurn()};acts.appendChild(b)});
+  if(!best)acts.appendChild(hintBtn());
   const e=document.createElement('button');e.className='end';e.textContent='Skip · end turn';e.onclick=finishMyTurn;acts.appendChild(e);
- } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent='Where to next? Tap a suggestion';
-  shareTips().forEach(g=>{const b=document.createElement('button');b.className='sugg share';b.innerHTML=`${g.l}<small>${g.why} · doesn't use your turn</small>`;b.onclick=()=>{trade(g.id,g.dir)};acts.appendChild(b)});
-  suggestMoves(m).forEach(g=>{const b=document.createElement('button');b.className='sugg';b.innerHTML=`➜ ${g.l}<small>${g.why}</small>`;b.onclick=()=>moveTo(g.to);acts.appendChild(b)});
+ } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent=hintOn()?'Aurora\'s tips for this quarter':'Where to next? Pick a place';
+  if(!hintOn())acts.appendChild(hintBtn());
+  if(hintOn())shareTips().forEach(g=>{const b=document.createElement('button');b.className='sugg share';b.innerHTML=`${g.l}<small>${g.why} · doesn't use your turn</small>`;b.onclick=()=>{trade(g.id,g.dir)};acts.appendChild(b)});
+  if(hintOn())suggestMoves(m).forEach(g=>{const b=document.createElement('button');b.className='sugg';b.innerHTML=`➜ ${g.l}<small>${g.why}</small>`;b.onclick=()=>moveTo(g.to);acts.appendChild(b)});
   {const h=document.createElement('div');h.className='orall';h.textContent='Or go anywhere:';acts.appendChild(h)}
   Object.keys(SPOTS).forEach(id=>{const blocked=(id==='hsinchu'&&S.taiwan>0)||(id==='valley'&&S.nvidia>0);const cost=travelCost(m.pos,id);
    const b=document.createElement('button');b.innerHTML=`${SPOTS[id].n}${id===m.pos?' (stay)':''}<small>${blocked?'Closed':(cost?'$'+cost+'B':'free')} · ${SPOTS[id].tags.join(', ')}</small>`;b.disabled=blocked||cost>m.money;b.onclick=()=>moveTo(id);acts.appendChild(b)})}
@@ -731,7 +744,7 @@ function moveTo(id){const m=me();if(S.phase!=='move'||S.over)return;
  const cost=travelCost(m.pos,id);if(cost>m.money)return;m.money-=cost;const from=m.pos;AU.stop();
  if(from!==id){S.phase='flying';m.pos='__air';render();m.pos=from;fly(from,id,m.c,cost>1?2200:1300,1.6,()=>{m.pos=id;S.phase='move';animView({...FULL},650,()=>land(m,id,true))},true)}else land(m,id)}
 function land(m,id,arrived){if(S.phase!=='move')return;m.pos=id;
- const d=drawCard(m,id);showDraw(d,id);const bc=claimBeacon(m,id,true);S.phase='act';render();if(bc)setTimeout(()=>{AU.wave();AU.say(`You made it! ${bc.t}. ${bc.d}`)},arrived?2600:300);if(arrived){zoomIn(id,()=>{showArrival(id,d);S.met=S.met||{};const L=LEADERS[id];if(L){S.met[L[0]]=1;showLeader(L,'MEET')}})}{const ba=bestAction(me());if(ba)AU.read(`Best move here: ${ba.l}. ${ba.d||''}`)}if(S.q===0&&!arrived)AU.say('Now pick one big thing to do here, or skip.')}
+ const d=drawCard(m,id);showDraw(d,id);const bc=claimBeacon(m,id,true);S.phase='act';render();if(bc)setTimeout(()=>{AU.wave();AU.say(`You made it! ${bc.t}. ${bc.d}`)},arrived?2600:300);if(arrived){zoomIn(id,()=>{showArrival(id,d);S.met=S.met||{};const L=LEADERS[id];if(L){S.met[L[0]]=1;showLeader(L,'MEET')}})}{const ba=hintOn()&&bestAction(me());if(ba)AU.read(`Best move here: ${ba.l}. ${ba.d||''}`)}if(S.q===0&&!arrived)AU.say('Now pick one big thing to do here, or skip.')}
 // close-up region map in the board's blue style, shown when you land before the place picture
 const ZOOM={"seoul": ["zoom-korea-japan", 20.6, 41.3], "tokyo": ["zoom-korea-japan", 75.6, 65.3], "shenzhen": ["zoom-taiwan", 29.1, 62.1], "hsinchu": ["zoom-taiwan", 86.9, 41.4], "cambridge": ["zoom-europe", 27.9, 36.2], "veldhoven": ["zoom-europe", 57.5, 44.2], "paris": ["zoom-europe", 38.7, 78.6], "dresden": ["zoom-europe", 81.5, 57.8], "shanghai": ["zoom-china-east", 58.6, 49.5], "hangzhou": ["zoom-china-east", 40.5, 70.4], "bengaluru": ["zoom-india", 45.2, 63.7], "beijing": ["zoom-china-north", 34.2, 35.2], "seattle": ["zoom-us-west", 38.9, 17.9], "valley": ["zoom-us-west", 34.4, 82.1], "spruce": ["zoom-us-south", 73.1, 26.2], "austin": ["zoom-us-south", 19.6, 63.1]};
 function zoomIn(id,then){const z=ZOOM[id],w=document.querySelector('.boardwrap');if(!z||!w){then();return}
@@ -800,14 +813,22 @@ function endQuarter(){
  if(S.bubble<7)S.warnedRed=0;
  const d=document.getElementById('drawCard');d.className='card draw';d.innerHTML=`<div class="kind">${QN(S.q)} · YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there (cost shown). The gold triangle is where chips come from.</p>`;
 }
-function readNext(){if(S.over||S.phase!=='move')return;const m=me(),t=shareTips()[0],g=suggestMoves(m)[0];let line='Where to next?';if(g)line+=` I suggest ${g.l.replace(' ★','')}: ${g.why}.`;if(t)line+=` Share tip: ${t.l.replace(/^\S+ /,'')}. ${t.why}.`;AU.say(line)}
+// Aurora's tips are a 'cheat code': hidden until you ask, a few per game (free on your first turn)
+const HINTS_PER_GAME=6;
+function hintOn(){return S&&(S.q===0||S.hintQ===S.q)}
+function hintBtn(){const left=HINTS_PER_GAME-(S.hintsUsed||0),b=document.createElement('button');b.className='hint';
+ b.innerHTML=left>0?`💡 I'm stuck — ask Aurora<small>${left} tip${left>1?'s':''} left this game</small>`:`💡 No tips left<small>You're on your own now</small>`;b.disabled=left<=0;
+ b.onclick=()=>{S.hintsUsed=(S.hintsUsed||0)+1;S.hintQ=S.q;render();const m=me();
+  if(S.phase==='act'){const ba=bestAction(m);AU.say(ba?`If I were you, I'd ${ba.l.toLowerCase()}. ${ba.d||''}`:'Nothing great here. Skip and save your money.')}
+  else{const g=suggestMoves(m)[0],t=shareTips()[0];AU.say((g?`Try ${g.l.replace(' ★','')}: ${g.why}.`:'Anywhere is fine this turn.')+(t?` And a share tip: ${t.l.replace(/^\S+ /,'')}.`:''))}};return b}
+function readNext(){if(S.over||S.phase!=='move')return;const m=me(),t=shareTips()[0],g=suggestMoves(m)[0];let line='Where to next?';if(hintOn()){if(g)line+=` I suggest ${g.l.replace(' ★','')}: ${g.why}.`;if(t)line+=` Share tip: ${t.l.replace(/^\S+ /,'')}. ${t.why}.`}AU.say(line)}
 // big market moves get Hova's surge / crash art, with the company and % written over it (game market, not real prices)
 function marketBanner(popped){let best=null;S.cos.forEach(c=>{if(!c.prev)return;const ch=c.stock/c.prev-1;if(!best||Math.abs(ch)>Math.abs(best.ch))best={c,ch}});
  if(!best||(Math.abs(best.ch)<0.12&&!popped))return'';const up=best.ch>0&&!popped,pct=Math.round(best.ch*100);
  return `<div class="mkt ${up?'up':'down'}" style="background-image:url(art/market-${up?'up':'down'}.webp)"><b>${popped?'MARKET CRASH':up?'STOCK SURGE':'STOCK DROP'}</b><span>${best.c.n} ${pct>0?'+':''}${pct}%</span><small>game market</small></div>`}
 function showQuarter(ev,popped){const o=document.getElementById('overlay');
  const im=popped?'card-bubble':artFor(ev);o.innerHTML=`<div class="modal">${im?`<img class="art" src="art/${im}.webp" alt="">`:''}<h2>${QN(S.q)}</h2>${marketBanner(popped)}<div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p>${/Drone war|Energy shock/.test(ev.t)?`<div class="bgwar"><img src="cards/putin-head.webp" alt="Vladimir Putin"><img src="cards/zelenskyy-head.webp" alt="Volodymyr Zelenskyy"><small>In the background: Russia's war in Ukraine, with Vladimir Putin and Volodymyr Zelenskyy.</small></div>`:''}</div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
- o.style.display='flex';AU.read(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,true);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
+ o.style.display='flex';AU.read(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,true);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();try{quarterOpen()}catch{};if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
  o.innerHTML=`<div class="modal"><img class="art" src="art/${win&&win.id===S.me?'screen-win':'screen-end'}.webp" alt=""><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved, ${fmtK(portfolio())} in shares (net worth ${fmtK(S.career.sav+portfolio())}), and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
@@ -990,6 +1011,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  w('startChoose',()=>SFX.song('music-menu'));
  w('startPick',()=>{});
 }
+
+// ---------- TURN PHASE BAR (spec: cyan = you, red = rivals, gold = world) ----------
+const PHASES=[['pay','💵','Pay','me'],['bills','🧾','Bills','me'],['career','💼','Career','me'],['study','📚','Study','me',1],['project','🛠','Projects','me'],['invest','📈','Invest','me'],['rivals','🏢','Rivals','cpu'],['world','🌍','World','world']];
+let PH=2;
+function drawPhases(note){const el=document.getElementById('phases');if(!el)return;
+ el.innerHTML=PHASES.map((p,i)=>`<span class="ph ${p[3]}${i===PH?' on':''}${p[4]?' soon':''}" title="${p[2]}${p[4]?' (coming soon)':''}"><i>${p[1]}</i><b>${p[2]}</b></span>`).join('')+(note?`<em>${note}</em>`:'')}
+function setPhase(k,note){const i=PHASES.findIndex(p=>p[0]===k);if(i<0)return;PH=i;drawPhases(note)}
+{const w=(name,fn)=>{const o=window[name];window[name]=function(...a){const r=o.apply(this,a);try{fn(a,r)}catch{}return r}};
+ const pre=(name,fn)=>{const o=window[name];window[name]=function(...a){try{fn(a)}catch{}return o.apply(this,a)}};
+ pre('finishMyTurn',()=>setPhase('rivals','Rival companies are moving…'));
+ w('showQuarter',()=>setPhase('world','World news'));
+ w('moveTo',()=>{if(S&&S.phase!=='move')setPhase('career')});
+ w('trade',()=>setPhase('invest'));
+ w('showDraw',()=>setPhase('career'));
+}
+drawPhases('Your turn: pick where to go');
+// the start of each quarter: show pay, then bills, then hand you your turn
+function quarterOpen(){const C=S&&S.career;if(!C||S.over)return;
+ if(C.founded){setPhase('career','Your company\'s turn');return}
+ setPhase('pay',`Paycheck +${fmtK(C.lastPay||0)}`);
+ setTimeout(()=>setPhase('bills',`Rent, food, car −${fmtK(C.lastBills||0)}`),1100);
+ setTimeout(()=>setPhase('career','Your turn: pick where to go'),2200)}
 </script>
 </body>
 </html>
