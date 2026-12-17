@@ -221,7 +221,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.6</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.7</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -1052,8 +1052,9 @@ const HUSTLES={
  drone:{n:'Drone tech',i:'🛸',steps:[['Drone kits',4,6,'Build and sell drone kits online.'],['Custom camera drones',40,22,'Film-makers and farms pay for your custom drones.'],['Big delivery contract',60,80,'A delivery company orders a whole fleet.']]},
  fly:{n:'Flying cars',i:'🚁',steps:[['Air taxi prototype',60,0,'Your first electric air taxi lifts off in a field. No money yet, just proof.'],['Test flights & first city deal',150,45,'A city like Dubai, which is testing air taxis, signs you for trial routes.'],['Your own air taxi company',400,170,'Real routes, real riders. You build the flying cars.']]},
  suit:{n:'Jet & exo suits',i:'🦾',steps:[['Exo suit prototype',40,0,'A powered suit that helps you lift heavy things. First test in the garage.'],['Jet suit demo flights',120,35,'Your jet suit flies at shows and events. People pay to see it.'],['Suit company',300,130,'Rescue teams and factories buy your suits.']]},
+ robot:{n:'Robot dogs',i:'🐕',steps:[['Robot dog kit',8,6,'You build a little robot dog from a kit and sell copies.'],['Robot dogs for inspection',60,28,'Factories and power plants rent your robot dogs to check pipes and wires.'],['Defense & factory robots contract',150,95,'The military and big factories order your robots. Grants follow.']]},
  vr:{n:'VR tech',i:'🥽',steps:[['VR headset prototype',6,3,'You hack together your own headset in the garage.'],['VR app & game store',30,18,'People buy apps and games for your headset.'],['Your own headset company',120,70,'Stores carry your headset. Real company now.']]}};
-function hustleIncome(){const h=S.career&&S.career.hustle;if(!h)return 0;const H=HUSTLES[h.type];return h.lvl>0?H.steps[h.lvl-1][2]:0}
+function hustleIncome(){const h=S.career&&S.career.hustle;if(!h)return 0;const H=HUSTLES[h.type];return h.lvl>0?Math.round(H.steps[h.lvl-1][2]*(1-(h.sold||0))):0}
 function hustleBtn(){const C=S.career,h=C.hustle,b=document.createElement('button');b.className='hustle';const used=C.hustleQ===S.q;
  if(!h){b.innerHTML=`🛠 Start a tech side hustle<small>3D printing, drones or VR · doesn't use your turn</small>`;b.onclick=pickHustle}
  else{const H=HUSTLES[h.type],nx=H.steps[h.lvl];b.innerHTML=nx?`${H.i} ${H.n}: get ${nx[0]}<small>Costs ${fmtK(nx[1])} · then +${fmtK(nx[2])} a quarter${used?' · done this quarter':''}</small>`:`${H.i} ${H.n} · top level<small>+${fmtK(hustleIncome())} a quarter</small>`;
@@ -1073,6 +1074,8 @@ const BETS=[['Hoverboard startup',0.15,6,'Self-balancing hoverboards. Hot for a 
  ['Land near a planned data center',0.55,3,'Buy cheap land in Texas where AI data centers may get built. If one comes, it triples. If not, you keep the land.',1]];
 const RENTAL={cost:100,rent:6};
 function investTick(){const C=S.career;let got=0;C.bets=C.bets||[];
+ (C.loans||[]).forEach(l=>{if(l.left>0){got-=l.pay;l.left--;if(!l.left)log('<b>Loan paid off!</b>')}});
+ if(C.bot&&C.bot.fund>0){const mv=S.cos.filter(c=>c.prev).map(c=>c.stock/c.prev-1),avg=mv.length?mv.reduce((a,b)=>a+b,0)/mv.length:0;const r=avg*1.5+(Math.random()-.5)*.16;const d=Math.round(C.bot.fund*r);C.bot.fund=Math.max(0,C.bot.fund+d);C.bot.last=d;C.bot.total=(C.bot.total||0)+d}
  C.bets.filter(b=>!b.done&&S.q>=b.q+4).forEach(b=>{b.done=1;if(!b.win&&b.floor){got+=b.amt;log(`No data center came near your land. You sold it for what you paid.`);return}if(b.win){const pay=Math.round(b.amt*b.mult);got+=pay;log(`<b>Your bet paid off!</b> ${b.n} took off. You got ${fmtK(pay)} back.`)}else log(`<b>Your bet flopped.</b> ${b.n} went under. You lost ${fmtK(b.amt)}.`)});
  got+=(C.rentals||0)*RENTAL.rent;return got}
 function investBtn(){const C=S.career,b=document.createElement('button');b.className='invest';const used=C.investQ===S.q;
@@ -1082,10 +1085,12 @@ function openInvest(){const C=S.career,o=document.getElementById('overlay');cons
  ${pick.map((x,i)=>`<button data-b="${BETS.indexOf(x)}" ${C.sav<20?'disabled':''}><b>💸 Bet $20K on: ${x[0]}</b><small>${x[3]} Pays back in 1 year, if it works. Risky.</small></button>`).join('')}
  <button data-r="buy" ${C.sav<RENTAL.cost?'disabled':''}><b>🏠 Buy a rental house (${fmtK(RENTAL.cost)} down)</b><small>Steady: +${fmtK(RENTAL.rent)} rent every quarter. Slow but safe.</small></button>
  ${(C.rentals||0)>0?`<button data-r="sell"><b>🏠 Sell a rental</b><small>Get ${fmtK(RENTAL.cost+10)} back (it went up a little)</small></button>`:''}
- <button data-x="1"><b>Not now</b><small>Keep your cash</small></button></div></div>`;o.style.display='flex';
+ ${fundingButtons()}
+ <button data-x="1"><b>Not now</b><small>Keep your cash</small></button></div></div>`;o.style.display='flex';o.scrollTop=0;
  const done=t=>{C.investQ=S.q;o.style.display='none';try{setPhase('invest',t)}catch{};render()};
  o.querySelectorAll('.qch button').forEach(bt=>bt.onclick=()=>{if(bt.dataset.x){o.style.display='none';return}
   if(bt.dataset.b){const x=BETS[+bt.dataset.b];C.sav-=20;C.bets=C.bets||[];C.bets.push({n:x[0],amt:20,q:S.q,mult:x[2],floor:x[4],win:Math.random()<x[1]});log(`You bet $20K on a ${x[0].toLowerCase()}. Find out in a year.`);AU.say(`Bet placed on the ${x[0].toLowerCase()}. Most startups fail, but the winners pay big. We'll know in a year.`);done('Startup bet')}
+  if(bt.dataset.f){fundingAct(bt.dataset.f);done('Funding');return}
   else if(bt.dataset.r==='buy'){C.sav-=RENTAL.cost;C.rentals=(C.rentals||0)+1;log('You bought a rental house. Rent comes in every quarter.');done('Bought a rental')}
   else{C.sav+=RENTAL.cost+10;C.rentals--;log('You sold a rental house.');done('Sold a rental')}})}
 
@@ -1114,15 +1119,31 @@ function taxTime(){const C=S.career;if(!C||C.founded)return;const o=document.get
  document.getElementById('taxAu').onclick=()=>finish(items.filter(it=>it.biz),true)}
 // ---------- MONEY SHEET (like the Cashflow financial statement): get passive income above your bills ----------
 function moneySheet(){const C=S.career,o=document.getElementById('overlay'),emp=S.cos.find(x=>x.id===S.me);
- const shares=Math.round(portfolio()),rent=(C.rentals||0)*RENTAL.rent,hus=hustleIncome(),pay=C.founded?0:TITLES[C.t][2],bills=Math.round(12+pay*0.25),passive=rent+hus;
+ const shares=Math.round(portfolio()),rent=(C.rentals||0)*RENTAL.rent,hus=hustleIncome(),pay=C.founded?0:TITLES[C.t][2],bills=Math.round(12+pay*0.25)+(C.loans||[]).filter(l=>l.left>0).reduce((t,l)=>t+l.pay,0),passive=rent+hus;
  const bets=(C.bets||[]).filter(b=>!b.done),pct=Math.min(100,Math.round(passive/Math.max(1,bills)*100));
  const row=(a,b)=>`<div class="msr"><span>${a}</span><b>${b}</b></div>`;
  o.innerHTML=`<div class="modal"><h2>Money sheet</h2><div class="ms"><div><h3>Income each quarter</h3>${row('Pay from your job',fmtK(pay))}${row('Side business',fmtK(hus))}${row('Rent from houses',fmtK(rent))}${row('Shares with your pay','about '+fmtK(Math.round(pay*0.3)))}
  <h3>Bills each quarter</h3>${row('Rent, food, car',fmtK(bills))}</div>
- <div><h3>What you own</h3>${row('Cash savings',fmtK(Math.round(C.sav)))}${row('Shares',fmtK(shares))}${row('Rental houses',`${C.rentals||0} · ${fmtK((C.rentals||0)*RENTAL.cost)}`)}${row('Startup bets waiting',`${bets.length} · ${fmtK(bets.length*20)}`)}${C.hustle?row('Business',`${HUSTLES[C.hustle.type].n}, level ${C.hustle.lvl}`):''}</div></div>
+ <div><h3>What you own</h3>${row('Cash savings',fmtK(Math.round(C.sav)))}${row('Shares',fmtK(shares))}${row('Rental houses',`${C.rentals||0} · ${fmtK((C.rentals||0)*RENTAL.cost)}`)}${row('Startup bets waiting',`${bets.length} · ${fmtK(bets.length*20)}`)}${C.hustle?row('Business',`${HUSTLES[C.hustle.type].n}, level ${C.hustle.lvl}${C.hustle.sold?' (you own 80%)':''}`):''}${C.bot?row('Trading bot',fmtK(C.bot.fund)):''}<h3>What you owe</h3>${row('Loans',(C.loans||[]).filter(l=>l.left>0).map(l=>fmtK(l.pay*l.left)).join(' + ')||'none')}</div></div>
  <h3>Escape the rat race</h3><div class="rr"><i style="width:${pct}%"></i></div><p style="margin:4px 0">Passive income (business + rent) ${fmtK(passive)} vs bills ${fmtK(bills)}: <b>${pct>=100?'You\'re free! Your money pays your bills. You could quit and go all in on your own AI company.':pct+'% of the way'}</b></p><button class="big" id="msOk">Close</button></div>`;
  o.style.display='flex';document.getElementById('msOk').onclick=()=>{o.style.display='none'}}
 function moneyBtn(){const b=document.createElement('button');b.className='money';b.innerHTML='📄 My money sheet<small>Income, bills, what you own</small>';b.onclick=moneySheet;return b}
+
+// ---------- FUNDING: bank loans, government grants, investors — and your own trading bot ----------
+const GRANT_TYPES=['drone','robot','suit','fly','print'];
+function fundingButtons(){const C=S.career,h=C.hustle,out=[];const loans=(C.loans||[]).filter(l=>l.left>0);
+ out.push(`<button data-f="loan" ${loans.length>=2?'disabled':''}><b>🏦 Bank loan: get $50K now</b><small>Pay back $4K every quarter for 4 years ($64K total). Interest is the price of borrowing.</small></button>`);
+ if(h&&GRANT_TYPES.includes(h.type)&&h.lvl>=1){const ok=!(C.grantY===Math.floor(AQ()/4));out.push(`<button data-f="grant" ${ok?'':'disabled'}><b>🏛 Apply for a government grant</b><small>Governments fund robotics, drones and defense tech. Free money you don't pay back, if they pick you. ${ok?'Once a year.':'Already applied this year.'}</small></button>`)}
+ if(h&&h.lvl>=2&&!h.sold)out.push(`<button data-f="vc"><b>🤝 Investor: $150K for 20% of your business</b><small>Cash now to grow faster, but they keep 20% of what it earns from now on.</small></button>`);
+ if(!C.bot)out.push(`<button data-f="bot" ${C.sav<30?'disabled':''}><b>🤖 Build a trading bot ($10K) and give it $20K</b><small>It trades shares by itself every quarter. Good in rising markets, can lose in crashes.</small></button>`);
+ else out.push(`<button data-f="botcash"><b>🤖 Trading bot: ${fmtK(C.bot.fund)}</b><small>Last quarter ${C.bot.last>=0?'+':''}${fmtK(C.bot.last||0)} · total ${C.bot.total>=0?'+':''}${fmtK(C.bot.total||0)}. Tap to cash it out.</small></button>`);
+ return out.join('')}
+function fundingAct(f){const C=S.career,h=C.hustle;
+ if(f==='loan'){C.sav+=50;(C.loans=C.loans||[]).push({pay:4,left:16});log('You took a $50K bank loan. $4K a quarter for 4 years.');AU.say('Loan approved. Use it to grow something that earns more than four thousand a quarter, or it just costs you.')}
+ if(f==='grant'){C.grantY=Math.floor(AQ()/4);const lvlBoost=h.lvl*0.15;if(Math.random()<0.3+lvlBoost){C.sav+=60;log(`<b>Grant won!</b> The government gave your ${HUSTLES[h.type].n.toLowerCase()} business $60K.`);AU.say('You won the grant! Sixty thousand dollars you never pay back. Grants go to people who already built something.')}else{log('Your grant application was turned down this year. Try again next year.');AU.say('Not this time. Grants are competitive. A bigger business has a better shot next year.')}}
+ if(f==='vc'){C.sav+=150;h.sold=0.2;log(`<b>Investor deal:</b> +$150K for 20% of your ${HUSTLES[h.type].n.toLowerCase()}.`);AU.say('Deal done. More cash to grow, but from now on twenty percent of the business money goes to your investor.')}
+ if(f==='bot'){C.sav-=30;C.bot={fund:20,last:0,total:0};(C.ytdBiz=C.ytdBiz||[]).push(['Trading bot software',10]);log('You built a trading bot and gave it $20K to trade.');AU.say('Your bot is live. Watch how it does. Bots follow the market, so they win when it rises and lose when it crashes.')}
+ if(f==='botcash'){C.sav+=C.bot.fund;log(`You cashed out your trading bot: ${fmtK(C.bot.fund)} (${C.bot.total>=0?'up':'down'} ${fmtK(Math.abs(C.bot.total||0))} overall).`);C.bot.fund=0;C.bot=null}}
 </script>
 </body>
 </html>
