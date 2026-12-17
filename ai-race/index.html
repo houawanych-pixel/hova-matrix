@@ -221,7 +221,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.7</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.8</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -442,10 +442,10 @@ function showLeader(L,tag,speak=true){try{window.scrollTo(0,0)}catch{}if(!L)retu
  const spot=S&&me()&&me().pos,canAsk=tag==='MEET'&&QUESTIONS[spot]&&!(S.asked||{})[spot];
  if(canAsk){const sy=box.querySelector('.say');const txt=sy.childNodes[1];if(txt)txt.textContent='';
   sy.insertAdjacentHTML('beforeend',`<div class="meetBtns"><button id="whoBtn">🗣 Who are you?</button><button id="qBtn" class="gold">❓ Ask me the question</button></div>`);
-  box.querySelector('#whoBtn').onclick=e=>{e.target.remove();box.classList.add('bioOpen');sy.insertAdjacentHTML('beforeend',`<p class="bio">${L[3]}</p>`);AU.narrate(L[3],L[4]||'m',true)};
+  box.querySelector('#whoBtn').onclick=e=>{e.target.remove();box.classList.add('bioOpen');sy.insertAdjacentHTML('beforeend',`<p class="bio">${L[3]}</p>`);AU.narrate(L[3],L[4]||'m',true,L[0])};
   box.querySelector('#qBtn').onclick=()=>askQuestion(spot);
   if(speak&&!hasClip)AU.read(`You meet ${L[1]}, ${L[2]}. Ask who they are, or go straight to the question.`,true);return}
- if(speak&&!hasClip)AU.narrate(L[3],L[4]||'m')}
+ if(speak&&!hasClip)AU.narrate(L[3],L[4]||'m',false,L[0])}
 
 // ---------- REAL QUESTIONS: when you meet someone, ask "Who are you?" or go straight to the question ----------
 // Each is a real choice companies faced. Lines are told by the narrator, never invented quotes. 'real' = what actually happened.
@@ -537,7 +537,7 @@ function foundCompany(){const C=S.career,old=me();let name='';try{name=prompt('N
 function showOffer(){const o=document.getElementById('overlay'),P=PEOPLE.zuckerberg;
  o.innerHTML=`<div class="modal"><h2>AN <b>OFFER</b></h2><img class="art" src="art/screen-buyout.webp" alt=""><p>Your side app took off. <b>Meta wants to buy it for $2 billion.</b> In real life, Facebook bought Palmer Luckey's Oculus for about $2 billion, and he later left and started Anduril.</p>
  <p><button class="big" id="sell">Sell it for $2B</button> <button class="fsBtn" id="keep" style="padding:9px 14px">Keep it and grow it</button></p></div>`;o.style.display='flex';
- AU.narrate('Your side app took off. Meta wants to buy it for two billion dollars. Sell it, or keep it and grow it yourself?','m');
+ AU.cast('meta-buyer','m','Your side app took off. Meta wants to buy it for two billion dollars. Sell it, or keep it and grow it yourself?');
  document.getElementById('sell').onclick=()=>{const C=S.career;C.sav+=2e6;C.sold=true;C.side=0;log('<b>You sold your app to Meta for $2B.</b>');
   o.innerHTML=`<div class="modal"><h2>A QUARTER <b>LATER</b></h2><p>Meta folded your app into its own and let you go. You walk out with ${fmtK(C.sav)}, just like Palmer Luckey did before Anduril.</p><p><button class="big" id="startCo">Start my own company</button> <button class="fsBtn" id="stay" style="padding:9px 14px">Stay at ${me().n} for now</button></p></div>`;
   document.getElementById('startCo').onclick=()=>{o.style.display='none';foundCompany()};document.getElementById('stay').onclick=()=>{o.style.display='none';AU.say('Okay. You can start your own company any time from the actions list.')}};
@@ -893,10 +893,19 @@ const AU=(()=>{
  function draw(){const v=cur;if(v.readyState>=2){cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
   for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2];if(g>90&&g>r*1.25&&g>b*1.25){a[i+3]=0}else if(g>r&&g>b){a[i+1]=(r+b)/2;}}cx.putImageData(d,0,0)}requestAnimationFrame(draw)}
  V.idle.play().catch(()=>{});draw();
- let voice=null,maleVoice=null,femaleFound=false;const pickVoice=()=>{const vs=(speechSynthesis?.getVoices?.()||[]).filter(v=>/^en/i.test(v.lang));
+ let voice=null,maleVoice=null,femaleFound=false,maleList=[],femList=[];const pickVoice=()=>{const vs=(speechSynthesis?.getVoices?.()||[]).filter(v=>/^en/i.test(v.lang));
   const MALE=/\bmale\b|david|daniel|alex\b|fred|guy|mark|george|ryan|thomas|james|aaron|arthur|oliver|gordon|rishi|reed|eddy|ralph|albert|bruce|junior|tom\b|lee\b|christopher|eric|roger|steffan|brian|andrew|davis|tony/i;
   const FEM=/female|samantha|victoria|karen|moira|tessa|fiona|zira|aria|jenny|michelle|libby|sonia|ava\b|allison|susan|serena|emma|joanna|salli|kendra|kimberly|ivy|amy|olivia|natasha|nicky|catherine|hazel|heather|linda|clara|ana\b|aurora|google us english|google uk english female/i;
-  maleVoice=vs.find(v=>MALE.test(v.name)&&!/female/i.test(v.name))||null;voice=vs.find(v=>FEM.test(v.name)&&!/\bmale\b/i.test(v.name.replace(/female/i,'')))||vs.find(v=>!MALE.test(v.name)&&/en-us/i.test(v.lang))||vs.find(v=>!MALE.test(v.name))||vs[0]||null;femaleFound=!!voice&&FEM.test(voice.name)};
+  maleList=vs.filter(v=>MALE.test(v.name)&&!/female/i.test(v.name));femList=vs.filter(v=>FEM.test(v.name)&&!/\bmale\b/i.test(v.name.replace(/female/i,'')));
+  maleVoice=maleList[0]||null;voice=femList[0]||vs.find(v=>!MALE.test(v.name)&&/en-us/i.test(v.lang))||vs.find(v=>!MALE.test(v.name))||vs[0]||null;femaleFound=!!voice&&FEM.test(voice.name)};
+ // v3.8 temporary cast voices, like Homelancer's pool: 4 male (M1-M4) + 4 female (F1-F4). Every side character keeps the same one.
+ // Each slot uses a different phone voice when the phone has several, and its own pitch and speed, so people don't all sound alike.
+ // Aurora keeps her own voice. Later these get swapped for the cloned Homelancer voices.
+ const POOL={m:[[1,1],[0.82,0.93],[1.12,1.07],[0.7,0.88]],f:[[1.1,1.03],[0.95,0.96],[1.3,1.08],[0.88,0.92]]};
+ const slotOf=who=>{let h=0;for(const c of String(who))h=(h*31+c.charCodeAt(0))>>>0;return h%4};
+ function castVoice(u,g,who){const m=g==='m',i=who?slotOf(who):0,list=m?maleList:femList,[p,r]=(m?POOL.m:POOL.f)[i];
+  const v=list.length?list[(m||list.length<2?i:i+1)%list.length]:(m?maleVoice:voice)||voice;if(v)u.voice=v;
+  const fake=!list.length;u.pitch=Math.max(0.1,Math.min(2,(fake?(m?0.6:1.45):1)*p));u.rate=r;return i}
  try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch{}
  let hideT;
  // every line goes into one queue, so nothing gets cut off: leaders, cards, news and Aurora read in order
@@ -908,7 +917,7 @@ const AU=(()=>{
   const est=Math.min(40000,2500+t.length*75);
   if(muted||!window.speechSynthesis){if(it.aurora)use(V.talk);{const my=++gen;safety=setTimeout(()=>{if(my===gen)next()},muted?Math.min(9000,1200+t.length*45):est)}return}
   try{const u=new SpeechSynthesisUtterance(t);
-   if(it.g==='m'){if(maleVoice)u.voice=maleVoice;else if(voice)u.voice=voice;u.pitch=maleVoice?0.95:0.6;u.rate=1.0}
+   if(it.who||it.g==='m')castVoice(u,it.g||'f',it.who);
    else{if(voice)u.voice=voice;u.pitch=femaleFound?1.12:1.45;u.rate=1.03}
    const my=++gen;let fin=false;const end=()=>{if(fin||my!==gen)return;fin=true;next()};
    u.onstart=()=>{if(it.aurora)use(V.talk)};u.onend=end;u.onerror=end;speechSynthesis.speak(u);if(it.aurora)use(V.talk);
@@ -918,7 +927,9 @@ const AU=(()=>{
  function say(t,{keep,now}={}){push({t,show:t,aurora:true},now)}
  function wave(){use(V.wave)}
  // leaders' lines read aloud in a voice that fits them (male leaders get a male voice)
- function narrate(t,gender,now){push({t,g:gender,aurora:gender!=='m'},now)}
+ function narrate(t,gender,now,who){push({t,g:gender,who,aurora:!who&&gender!=='m'},now)}
+ // a side character (banker, investor, tax agent...) speaks with their own pool voice, shown in Aurora's bubble
+ function cast(who,g,t,now){push({t,show:t,g,who},now)}
  // Aurora reads a screen out loud (story, cards, news) without showing her speech bubble
  function read(t,now){push({t,aurora:true},now)}
  // drag
@@ -965,7 +976,7 @@ Stock market: the player can buy and sell 100 shares of any company at a time wi
   if(m.fab.land&&m.fab.power&&!m.fab.machine)return S.machines&&!(m.side==='CN'&&S.ban)?'Your factory only needs an ASML machine. Go to Veldhoven in the Netherlands.':'Your factory needs an ASML machine, but none can reach you right now. Keep buying chips meanwhile.';
   if(m.money<5)return 'Money is tight. A loop deal or SoftBank in Tokyo gets you quick cash.';
   return 'Good spot to hire researchers or start a product line. More talent trains your model faster.'}
- return {say,wave,narrate,read,stop,hint,open:openAsk,get saidCount(){return said},bump(){said++}};
+ return {say,wave,narrate,cast,read,stop,hint,open:openAsk,get saidCount(){return said},bump(){said++}};
 })();
 
 function goFull(){const d=document.documentElement;if(!d.requestFullscreen&&!d.webkitRequestFullscreen){document.body.classList.add('immersive');window.scrollTo(0,0);return}const p=d.requestFullscreen?d.requestFullscreen():d.webkitRequestFullscreen();Promise.resolve(p).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{document.body.classList.add('immersive')})}
@@ -1139,9 +1150,9 @@ function fundingButtons(){const C=S.career,h=C.hustle,out=[];const loans=(C.loan
  else out.push(`<button data-f="botcash"><b>🤖 Trading bot: ${fmtK(C.bot.fund)}</b><small>Last quarter ${C.bot.last>=0?'+':''}${fmtK(C.bot.last||0)} · total ${C.bot.total>=0?'+':''}${fmtK(C.bot.total||0)}. Tap to cash it out.</small></button>`);
  return out.join('')}
 function fundingAct(f){const C=S.career,h=C.hustle;
- if(f==='loan'){C.sav+=50;(C.loans=C.loans||[]).push({pay:4,left:16});log('You took a $50K bank loan. $4K a quarter for 4 years.');AU.say('Loan approved. Use it to grow something that earns more than four thousand a quarter, or it just costs you.')}
- if(f==='grant'){C.grantY=Math.floor(AQ()/4);const lvlBoost=h.lvl*0.15;if(Math.random()<0.3+lvlBoost){C.sav+=60;log(`<b>Grant won!</b> The government gave your ${HUSTLES[h.type].n.toLowerCase()} business $60K.`);AU.say('You won the grant! Sixty thousand dollars you never pay back. Grants go to people who already built something.')}else{log('Your grant application was turned down this year. Try again next year.');AU.say('Not this time. Grants are competitive. A bigger business has a better shot next year.')}}
- if(f==='vc'){C.sav+=150;h.sold=0.2;log(`<b>Investor deal:</b> +$150K for 20% of your ${HUSTLES[h.type].n.toLowerCase()}.`);AU.say('Deal done. More cash to grow, but from now on twenty percent of the business money goes to your investor.')}
+ if(f==='loan'){C.sav+=50;(C.loans=C.loans||[]).push({pay:4,left:16});log('You took a $50K bank loan. $4K a quarter for 4 years.');AU.cast('banker','m','Loan approved. Use it to grow something that earns more than four thousand a quarter, or it just costs you.')}
+ if(f==='grant'){C.grantY=Math.floor(AQ()/4);const lvlBoost=h.lvl*0.15;if(Math.random()<0.3+lvlBoost){C.sav+=60;log(`<b>Grant won!</b> The government gave your ${HUSTLES[h.type].n.toLowerCase()} business $60K.`);AU.cast('grant-officer','f','You won the grant! Sixty thousand dollars you never pay back. Grants go to people who already built something.')}else{log('Your grant application was turned down this year. Try again next year.');AU.cast('grant-officer','f','Not this time. Grants are competitive. A bigger business has a better shot next year.')}}
+ if(f==='vc'){C.sav+=150;h.sold=0.2;log(`<b>Investor deal:</b> +$150K for 20% of your ${HUSTLES[h.type].n.toLowerCase()}.`);AU.cast('investor','m','Deal done. More cash to grow, but from now on twenty percent of the business money goes to your investor.')}
  if(f==='bot'){C.sav-=30;C.bot={fund:20,last:0,total:0};(C.ytdBiz=C.ytdBiz||[]).push(['Trading bot software',10]);log('You built a trading bot and gave it $20K to trade.');AU.say('Your bot is live. Watch how it does. Bots follow the market, so they win when it rises and lose when it crashes.')}
  if(f==='botcash'){C.sav+=C.bot.fund;log(`You cashed out your trading bot: ${fmtK(C.bot.fund)} (${C.bot.total>=0?'up':'down'} ${fmtK(Math.abs(C.bot.total||0))} overall).`);C.bot.fund=0;C.bot=null}}
 </script>
