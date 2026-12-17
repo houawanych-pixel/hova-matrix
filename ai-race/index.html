@@ -151,6 +151,14 @@ svg.board{touch-action:none;cursor:grab}
 .acts button.hustle{background:#0f2a1c!important;border:1px solid #3fd08a!important;color:#e6fff1}
 .bgwar{display:flex;align-items:center;gap:6px;margin-top:6px}.bgwar img{width:48px;height:42px;object-fit:cover;object-position:top;border-radius:50%;background:#10233f;border:1px solid var(--line)}.bgwar small{color:var(--dim);font-size:11px}
 .modal img.art{width:100%;max-height:34vh;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px;border:1px solid var(--line)}
+/* v3.9 act two notice */
+.modal.act2 .fine{font-size:12px;color:var(--dim);line-height:1.4}
+/* v3.9 news desk: event art plays on the studio's big screen, the anchor sits behind the desk */
+.newsroom{position:relative;width:min(100%,60vh);aspect-ratio:1672/941;border-radius:10px;overflow:hidden;margin:0 auto 8px;border:1px solid var(--line);background:#02060f}
+.newsroom img{position:absolute;display:block}.newsroom .nr-art{left:22.3%;top:10%;width:55.3%;height:44.5%;object-fit:cover}
+.newsroom .nr-bg,.newsroom .nr-desk{left:0;top:0;width:100%;height:100%}.newsroom .nr-anchor{left:26.7%;top:22.3%;width:18.4%}
+.newsroom .nr-tag{position:absolute;left:3%;bottom:4%;background:rgba(6,19,41,.85);border-left:3px solid var(--gold);color:var(--ink);font:700 11px/1.2 system-ui;padding:3px 7px;border-radius:3px;letter-spacing:.04em}
+@media (orientation:landscape) and (max-height:600px){.newsroom{float:left;width:42%;margin:0 12px 6px 0}}
 @media (orientation:landscape) and (max-height:600px){.modal img.art{float:left;width:42%;max-height:62vh;margin:0 12px 6px 0}.modal .big{clear:none}}
 #meet.fig{width:min(46%,400px)}#meet.fig .frame{background:radial-gradient(ellipse at 50% 40%,rgba(63,224,255,.28),rgba(6,19,41,.92) 70%)}#meet.fig img{height:min(56vh,480px);width:auto;max-width:100%;object-fit:contain;margin:0 auto;filter:drop-shadow(0 0 14px rgba(63,224,255,.5))}
 #meet.tall{width:auto;max-width:none}#meet.tall img{height:min(58vh,460px);width:auto;margin:0 auto}#meet.tall .frame{width:fit-content}
@@ -221,7 +229,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.8</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.9</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -820,7 +828,7 @@ function endQuarter(){
  const ev2=ev;S.phase='move';
  const win=S.cos.filter(c=>!c.nonRacer&&c.prog>=100).sort((a,b)=>b.prog-a.prog)[0];
  if(win||S.q>=S.maxQ){S.over=true;render();showEnd(win);return}
- render();showQuarter(ev2,popped);
+ render();if(AQ()>=ACT2_AQ&&!S.act2Seen){S.act2Seen=true;showActTwo(()=>showQuarter(ev2,popped))}else showQuarter(ev2,popped);
  if(S.newBeacon){const b=S.newBeacon;S.newBeacon=null;setTimeout(()=>AU.say(`A beacon just lit up in ${SPOTS[b.at].n}: ${b.t}. Get there first.`),500)}else if(S.auLine){const t=S.auLine;S.auLine='';setTimeout(()=>{AU.wave();AU.say(t)},500)}else if(!popped&&S.bubble>=6&&Math.random()<0.4){const L=['Valuations are looking stretched out there.','The market\'s getting frothy lately.','A lot of money is going around in circles. Some analysts are talking about a correction.','Everybody\'s making the same kind of deal right now. Makes me a little nervous.'];setTimeout(()=>AU.say(L[Math.floor(Math.random()*L.length)]),500)}else if(popped)setTimeout(()=>AU.say('The bubble popped! Everyone in loop deals just lost money. Time to rebuild.'),400);else if(S.q<=2)setTimeout(()=>AU.say(AU.hint()),400);
  if(S.bubble<7)S.warnedRed=0;
  const d=document.getElementById('drawCard');d.className='card draw';d.innerHTML=`<div class="kind">${QN(S.q)} · YOUR TURN</div><p style="margin:4px 0 0">Tap a glowing spot on the map to travel there (cost shown). The gold triangle is where chips come from.</p>`;
@@ -838,9 +846,26 @@ function readNext(){if(S.over||S.phase!=='move')return;const m=me(),t=shareTips(
 function marketBanner(popped){let best=null;S.cos.forEach(c=>{if(!c.prev)return;const ch=c.stock/c.prev-1;if(!best||Math.abs(ch)>Math.abs(best.ch))best={c,ch}});
  if(!best||(Math.abs(best.ch)<0.12&&!popped))return'';const up=best.ch>0&&!popped,pct=Math.round(best.ch*100);
  return `<div class="mkt ${up?'up':'down'}" style="background-image:url(art/market-${up?'up':'down'}.webp)"><b>${popped?'MARKET CRASH':up?'STOCK SURGE':'STOCK DROP'}</b><span>${best.c.n} ${pct>0?'+':''}${pct}%</span><small>game market</small></div>`}
+// (see showActTwo below)
+// v3.9 two made-up news anchors read the quarter's news: one covers China, one covers the US
+const CN_NEWS=/China|Chinese|Huawei|DeepSeek|Alibaba|Beijing|Shanghai|Shenzhen|Hangzhou|Xi Jinping|\bXi\b|Baidu|Tencent|Moonshot|SMIC/i;
+function anchorFor(ev){return CN_NEWS.test((ev.t||'')+' '+(ev.d||''))?'anchor-china':'anchor-us'}
+function newsroom(im,anc){return `<div class="newsroom"><img class="nr-art" src="art/${im||'screen-title'}.webp" alt=""><img class="nr-bg" src="news/newsroom.webp" alt=""><img class="nr-anchor" src="news/${anc}.webp" alt="News anchor"><img class="nr-desk" src="news/desk.webp" alt=""><span class="nr-tag">${anc==='anchor-china'?'AI RACE NEWS · CHINA DESK':'AI RACE NEWS · US DESK'}</span></div>`}
+// v3.9 the switch from real history (2022-2026) to the made-up future (2027-2032): shown once, read aloud
+const ACT2_AQ=20; // Q1 2027
+function showActTwo(then){const o=document.getElementById('overlay');
+ o.innerHTML=`<div class="modal act2"><img class="art" src="art/screen-title.webp" alt=""><h2>HEADS UP — WE'RE <b>SWITCHING GEARS!</b></h2>
+ <p>The first four years of AI Race were inspired by documented real-world history.</p>
+ <p>The next six years are a fictional, speculative simulation exploring how the global AI race could unfold.</p>
+ <p class="fine">Although real people, companies, countries and organizations may appear, their imagined actions, dialogue, decisions, relationships, financial results and technological achievements are created exclusively for gameplay and entertainment. These fictional scenarios should not be interpreted as factual claims, actual statements, confirmed future events or financial advice.</p>
+ <p class="fine">AI Race is an independent game and is not affiliated with, sponsored by or endorsed by any featured person, company or organization.</p>
+ <p><b style="color:var(--gold)">The past shaped our world. The future is yours to build.</b><br>Good luck building a better one.</p>
+ <p style="margin-top:10px"><button class="big" id="act2Go">Build the future ➜</button></p></div>`;o.style.display='flex';try{o.scrollTop=0}catch{}
+ AU.read("Heads up, we're switching gears! The first four years of AI Race were inspired by documented real-world history. The next six years are a fictional, speculative simulation exploring how the global AI race could unfold. Real people and companies may appear, but what they do from here is made up for the game, not fact and not financial advice. The past shaped our world. The future is yours to build. Good luck building a better one.",true);
+ document.getElementById('act2Go').onclick=()=>{AU.stop();o.style.display='none';then()}}
 function showQuarter(ev,popped){const o=document.getElementById('overlay');
- const im=popped?'card-bubble':artFor(ev);o.innerHTML=`<div class="modal">${im?`<img class="art" src="art/${im}.webp" alt="">`:''}<h2>${QN(S.q)}</h2>${marketBanner(popped)}<div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p>${/Drone war|Energy shock/.test(ev.t)?`<div class="bgwar"><img src="cards/putin-head.webp" alt="Vladimir Putin"><img src="cards/zelenskyy-head.webp" alt="Volodymyr Zelenskyy"><small>In the background: Russia's war in Ukraine, with Vladimir Putin and Volodymyr Zelenskyy.</small></div>`:''}</div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
- o.style.display='flex';AU.read(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,true);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();try{quarterOpen()}catch{};if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingTax){S.pendingTax=false;setTimeout(taxTime,pres?9500:600)}if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
+ const im=popped?'card-bubble':artFor(ev),anc=anchorFor(ev);o.innerHTML=`<div class="modal">${newsroom(im,anc)}<h2>${QN(S.q)}</h2>${marketBanner(popped)}<div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p>${/Drone war|Energy shock/.test(ev.t)?`<div class="bgwar"><img src="cards/putin-head.webp" alt="Vladimir Putin"><img src="cards/zelenskyy-head.webp" alt="Volodymyr Zelenskyy"><small>In the background: Russia's war in Ukraine, with Vladimir Putin and Volodymyr Zelenskyy.</small></div>`:''}</div>${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
+ o.style.display='flex';AU.narrate(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,'f',true,anc);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();try{quarterOpen()}catch{};if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingTax){S.pendingTax=false;setTimeout(taxTime,pres?9500:600)}if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
  o.innerHTML=`<div class="modal"><img class="art" src="art/${win&&win.id===S.me?'screen-win':'screen-end'}.webp" alt=""><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved, ${fmtK(portfolio())} in shares (net worth ${fmtK(S.career.sav+portfolio())}), and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
