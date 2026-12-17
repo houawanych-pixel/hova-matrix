@@ -144,6 +144,8 @@ svg.board{touch-action:none;cursor:grab}
 @media (max-width:700px),(max-height:600px){#phases .ph{padding:2px 4px;font-size:10px}#phases em{font-size:10px;max-width:150px}}
 @media (orientation:landscape) and (max-height:600px){#phases .ph b{display:none}#phases .ph.on b{display:inline}}
 .acts button.hint{background:#1a1440!important;border:1px dashed #b48cff!important;color:#efe6ff}
+.acts button.invest{background:#0d1f3a!important;border:1px solid #5aa7ff!important;color:#e6f2ff}
+.acts button.hustle{background:#0f2a1c!important;border:1px solid #3fd08a!important;color:#e6fff1}
 .bgwar{display:flex;align-items:center;gap:6px;margin-top:6px}.bgwar img{width:48px;height:42px;object-fit:cover;object-position:top;border-radius:50%;background:#10233f;border:1px solid var(--line)}.bgwar small{color:var(--dim);font-size:11px}
 .modal img.art{width:100%;max-height:34vh;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px;border:1px solid var(--line)}
 @media (orientation:landscape) and (max-height:600px){.modal img.art{float:left;width:42%;max-height:62vh;margin:0 12px 6px 0}.modal .big{clear:none}}
@@ -216,7 +218,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.4</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v3.5</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -515,6 +517,9 @@ function careerXP(n){const C=S.career;if(C.founded)return;C.xp+=n;const next=TIT
  S.pendingPromo=`${next[0]} at ${me().n}. Pay: ${fmtK(next[2])} a quarter.`;setTimeout(()=>{showPromo();AU.say(`Promotion! You're now ${next[0]}. ${C.t===1?'You can start a side app at any AI or talent spot.':C.t===4?'As a VP, you can quit and start your own company any time.':'Keep solving problems.'}`)},2600)}}
 function showPromo(){if(!S.pendingPromo||document.getElementById('overlay').style.display==='flex')return;const t=S.pendingPromo;S.pendingPromo=null;artCard('<b>PROMOTION!</b>','screen-promo',`You're now ${t}`,'Nice')}
 function careerPay(){const C=S.career;if(C.founded)return;const m=me();const pay=TITLES[C.t][2];C.sav+=pay;C.lastPay=pay;const g=m.prog-(C.lastProg??m.prog);C.lastProg=m.prog;if(g>=5){C.sav+=10*(C.t+1);C.lastPay+=10*(C.t+1)}
+ {const emp=S.cos.find(x=>x.id===S.me);C.lastGrant=0;if(emp&&emp.stock>0){const val=pay*0.3,lots=Math.round(val/(emp.stock*0.1)*100)/100;S.hold[emp.id]=Math.round(((S.hold[emp.id]||0)+lots)*100)/100;C.lastGrant=Math.round(lots*100)}}
+ C.lastInvest=investTick();C.sav+=C.lastInvest;
+ C.lastHustle=hustleIncome();{const h=C.hustle;if(h&&(h.type==='drone'||h.type==='vr')&&h.lvl>=2&&Math.random()<0.22){C.lastHustle=Math.round(C.lastHustle/2);log(`<b>Beaten to the punch:</b> a big defense-tech rival (think Palmer Luckey's Anduril) won the ${h.type==='drone'?'drone':'VR'} contract you wanted. Half income this quarter.`)}}C.sav+=C.lastHustle;
  const bills=Math.round(12+pay*0.25);C.lastBills=Math.min(bills,C.sav);C.sav-=C.lastBills;
  if(C.side>=3&&!C.offered){C.offered=true;S.pendingOffer=true}}
 function careerStrip(){const C=S.career,next=TITLES[C.t+1];const pct=C.founded?100:next?Math.round((C.xp-TITLES[C.t][1])/(next[1]-TITLES[C.t][1])*100):100;
@@ -589,7 +594,7 @@ const REAL={
 function portfolio(){return Object.entries(S.hold||{}).reduce((t,[id,n])=>{const c=S.cos.find(x=>x.id===id);return t+(c?n*c.stock*0.1:0)},0)}
 function trade(id,dir){const c=S.cos.find(x=>x.id===id),C=S.career,cost=c.stock*0.1;if(!c)return;
  if(dir>0){if(C.sav<cost)return;C.sav-=cost;S.bought=S.bought||{};S.bought[id]=((S.bought[id]||0)*(S.hold[id]||0)+c.stock)/((S.hold[id]||0)+1);S.hold[id]=(S.hold[id]||0)+1;log(`You bought 100 shares of ${c.n} at $${Math.round(c.stock)}.`)}
- else{if(!(S.hold[id]>0))return;C.sav+=cost;S.hold[id]--;if(!S.hold[id])delete S.hold[id];log(`You sold 100 shares of ${c.n} at $${Math.round(c.stock)}.`)}
+ else{if(!(S.hold[id]>0))return;const q=Math.min(1,S.hold[id]);C.sav+=cost*q;S.hold[id]=Math.round((S.hold[id]-q)*100)/100;if(!(S.hold[id]>0.001))delete S.hold[id];log(`You sold ${Math.round(q*100)} shares of ${c.n} at $${Math.round(c.stock)}.`)}
  render()}
 
 
@@ -674,9 +679,11 @@ function render(){
  if(S.phase==='act'&&!S.over){document.getElementById('actTitle').textContent='Do one big thing at '+SPOTS[m.pos].n;
   const best=hintOn()?bestAction(m):null;actionsFor(m).forEach(a=>{const b=document.createElement('button');if(best&&a.k===best.k&&a.l===best.l)b.className='sugg';b.innerHTML=`${best&&a.k===best.k&&a.l===best.l?'★ ':''}${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();if(!['side','found'].includes(a.k))careerXP(['asml','land','power'].includes(a.k)?2:1);finishMyTurn()};acts.appendChild(b)});
   if(!best)acts.appendChild(hintBtn());
+  if(S.career&&S.q>0)acts.appendChild(hustleBtn());
   const e=document.createElement('button');e.className='end';e.textContent='Skip · end turn';e.onclick=finishMyTurn;acts.appendChild(e);
  } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent=hintOn()?'Aurora\'s tips for this quarter':'Where to next? Pick a place';
   if(!hintOn())acts.appendChild(hintBtn());
+  if(S.career&&S.q>0){acts.appendChild(hustleBtn());acts.appendChild(investBtn())}
   if(hintOn())shareTips().forEach(g=>{const b=document.createElement('button');b.className='sugg share';b.innerHTML=`${g.l}<small>${g.why} · doesn't use your turn</small>`;b.onclick=()=>{trade(g.id,g.dir)};acts.appendChild(b)});
   if(hintOn())suggestMoves(m).forEach(g=>{const b=document.createElement('button');b.className='sugg';b.innerHTML=`➜ ${g.l}<small>${g.why}</small>`;b.onclick=()=>moveTo(g.to);acts.appendChild(b)});
   {const h=document.createElement('div');h.className='orall';h.textContent='Or go anywhere:';acts.appendChild(h)}
@@ -691,7 +698,7 @@ function render(){
  document.getElementById('flags').innerHTML=f.map(x=>`<span class="flag${x.startsWith('ASML')?' good':''}">${x}</span>`).join('');
  // stocks
  const sorted=[...S.cos].sort((a,b)=>b.prog-a.prog);
- document.getElementById('stocks').innerHTML=sorted.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}<div class="bar"><i style="width:${Math.min(100,c.prog)}%;background:${c.c}"></i></div></span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}${c.prev?`<i class="chg ${c.stock>=c.prev?'up':'dn'}">${c.stock>=c.prev?'▲':'▼'}${Math.abs(Math.round((c.stock/c.prev-1)*100))}%</i>`:''}</span><span class="trade"><button data-buy="${c.id}" ${S.over||S.career.sav<c.stock*0.1?'disabled':''}>Buy</button><button data-sell="${c.id}" ${(S.hold[c.id]||0)<1||S.over?'disabled':''}>Sell</button>${S.hold[c.id]?`<small>${S.hold[c.id]*100} sh</small>`:''}</span></div>`).join('')+`<p class="pf">Your savings ${fmtK(S.career.sav)} · shares worth ${fmtK(portfolio())} · <b>net worth ${fmtK(S.career.sav+portfolio())}</b><br><span>Buy and sell 100 shares at a time with your own savings. Buy low, sell high.</span></p>`;
+ document.getElementById('stocks').innerHTML=sorted.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}<div class="bar"><i style="width:${Math.min(100,c.prog)}%;background:${c.c}"></i></div></span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}${c.prev?`<i class="chg ${c.stock>=c.prev?'up':'dn'}">${c.stock>=c.prev?'▲':'▼'}${Math.abs(Math.round((c.stock/c.prev-1)*100))}%</i>`:''}</span><span class="trade"><button data-buy="${c.id}" ${S.over||S.career.sav<c.stock*0.1?'disabled':''}>Buy</button><button data-sell="${c.id}" ${(S.hold[c.id]||0)<=0||S.over?'disabled':''}>Sell</button>${S.hold[c.id]?`<small>${Math.round(S.hold[c.id]*100)} sh</small>`:''}</span></div>`).join('')+`<p class="pf">Your savings ${fmtK(S.career.sav)} · shares worth ${fmtK(portfolio())} · <b>net worth ${fmtK(S.career.sav+portfolio())}</b><br><span>Buy and sell 100 shares at a time with your own savings. Buy low, sell high.</span></p>`;
  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>trade(b.dataset.buy,1));document.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>trade(b.dataset.sell,-1));
  document.getElementById('log').innerHTML=S.log.map(x=>`<p>${x}</p>`).join('');
 }
@@ -1030,9 +1037,48 @@ drawPhases('Your turn: pick where to go');
 // the start of each quarter: show pay, then bills, then hand you your turn
 function quarterOpen(){const C=S&&S.career;if(!C||S.over)return;
  if(C.founded){setPhase('career','Your company\'s turn');return}
- setPhase('pay',`Paycheck +${fmtK(C.lastPay||0)}`);
+ setPhase('pay',`Paycheck +${fmtK(C.lastPay||0)}${C.lastGrant?` · +${C.lastGrant} shares`:''}${C.lastHustle?` · hustle +${fmtK(C.lastHustle)}`:''}${C.lastInvest?` · rent/bets +${fmtK(C.lastInvest)}`:''}`);
  setTimeout(()=>setPhase('bills',`Rent, food, car −${fmtK(C.lastBills||0)}`),1100);
  setTimeout(()=>setPhase('career','Your turn: pick where to go'),2200)}
+
+// ---------- TECH SIDE HUSTLES (nights and weekends, doesn't use your turn, one step a quarter) ----------
+const HUSTLES={
+ print:{n:'3D printing shop',i:'🖨',steps:[['Plastic 3D printer',5,8,'Print parts and props for local customers.'],['Metal 3D printer',80,30,'Metal parts are worth far more: drone frames, robot joints.'],['Rocket & car parts contract',40,90,'Rocket and car makers buy metal-printed engine and body parts.']]},
+ drone:{n:'Drone tech',i:'🛸',steps:[['Drone kits',4,6,'Build and sell drone kits online.'],['Custom camera drones',40,22,'Film-makers and farms pay for your custom drones.'],['Big delivery contract',60,80,'A delivery company orders a whole fleet.']]},
+ vr:{n:'VR tech',i:'🥽',steps:[['VR headset prototype',6,3,'You hack together your own headset in the garage.'],['VR app & game store',30,18,'People buy apps and games for your headset.'],['Your own headset company',120,70,'Stores carry your headset. Real company now.']]}};
+function hustleIncome(){const h=S.career&&S.career.hustle;if(!h)return 0;const H=HUSTLES[h.type];return h.lvl>0?H.steps[h.lvl-1][2]:0}
+function hustleBtn(){const C=S.career,h=C.hustle,b=document.createElement('button');b.className='hustle';const used=C.hustleQ===S.q;
+ if(!h){b.innerHTML=`🛠 Start a tech side hustle<small>3D printing, drones or VR · doesn't use your turn</small>`;b.onclick=pickHustle}
+ else{const H=HUSTLES[h.type],nx=H.steps[h.lvl];b.innerHTML=nx?`${H.i} ${H.n}: get ${nx[0]}<small>Costs ${fmtK(nx[1])} · then +${fmtK(nx[2])} a quarter${used?' · done this quarter':''}</small>`:`${H.i} ${H.n} · top level<small>+${fmtK(hustleIncome())} a quarter</small>`;
+  b.disabled=!nx||used||C.sav<(nx?nx[1]:0);b.onclick=()=>{C.sav-=nx[1];h.lvl++;C.hustleQ=S.q;try{setPhase('project',`${H.n}: ${nx[0]}`)}catch{};log(`<b>Side hustle:</b> ${nx[0]}. ${nx[3]}`);AU.say(`${nx[0]}! ${nx[3]} It'll bring in about ${fmtK(nx[2])} every quarter.`);render()}}
+ return b}
+function pickHustle(){const o=document.getElementById('overlay');o.innerHTML=`<div class="modal"><h2>Pick your side hustle</h2><p>Nights and weekends, on top of your job. Keep it tech. It pays every quarter, and you level it up step by step.</p><div class="qch">${Object.entries(HUSTLES).map(([k,H])=>`<button data-k="${k}"><b>${H.i} ${H.n}</b><small>${H.steps.map(s=>s[0]).join(' → ')}</small></button>`).join('')}</div></div>`;o.style.display='flex';
+ o.querySelectorAll('.qch button').forEach(b=>b.onclick=()=>{S.career.hustle={type:b.dataset.k,lvl:0};o.style.display='none';render()})}
+
+// ---------- INVESTING: startup bets (can flop or hit big) and rental real estate ----------
+const BETS=[['Hoverboard startup',0.15,6,'Self-balancing hoverboards. Hot for a summer, then safety recalls.'],
+ ['Flying taxi company',0.3,4,'Electric air taxis. Dubai is testing them for city rides.'],
+ ['Smart glasses startup',0.3,3,'Glasses with a screen and an AI helper built in.'],
+ ['Robot delivery startup',0.35,3,'Little sidewalk robots that bring your food.'],
+ ['Home battery startup',0.4,2.5,'Batteries that power a house, and data centers too.'],
+ ['Lab-grown chip material',0.2,5,'A new material for faster chips. Big if it works.']];
+const RENTAL={cost:100,rent:6};
+function investTick(){const C=S.career;let got=0;C.bets=C.bets||[];
+ C.bets.filter(b=>!b.done&&S.q>=b.q+4).forEach(b=>{b.done=1;if(b.win){const pay=Math.round(b.amt*b.mult);got+=pay;log(`<b>Your bet paid off!</b> ${b.n} took off. You got ${fmtK(pay)} back.`)}else log(`<b>Your bet flopped.</b> ${b.n} went under. You lost ${fmtK(b.amt)}.`)});
+ got+=(C.rentals||0)*RENTAL.rent;return got}
+function investBtn(){const C=S.career,b=document.createElement('button');b.className='invest';const used=C.investQ===S.q;
+ b.innerHTML=`📈 Invest: startups or real estate<small>${(C.rentals||0)} rental${C.rentals===1?'':'s'} · ${(C.bets||[]).filter(x=>!x.done).length} bets waiting${used?' · done this quarter':' · doesn\'t use your turn'}</small>`;b.disabled=used;b.onclick=openInvest;return b}
+function openInvest(){const C=S.career,o=document.getElementById('overlay');const seed=S.q*7+3,pick=[BETS[seed%BETS.length],BETS[(seed+2)%BETS.length]];
+ o.innerHTML=`<div class="modal"><h2>Invest</h2><p>Savings: <b>${fmtK(C.sav)}</b>. One move a quarter.</p><div class="qch">
+ ${pick.map((x,i)=>`<button data-b="${BETS.indexOf(x)}" ${C.sav<20?'disabled':''}><b>💸 Bet $20K on: ${x[0]}</b><small>${x[3]} Pays back in 1 year, if it works. Risky.</small></button>`).join('')}
+ <button data-r="buy" ${C.sav<RENTAL.cost?'disabled':''}><b>🏠 Buy a rental house (${fmtK(RENTAL.cost)} down)</b><small>Steady: +${fmtK(RENTAL.rent)} rent every quarter. Slow but safe.</small></button>
+ ${(C.rentals||0)>0?`<button data-r="sell"><b>🏠 Sell a rental</b><small>Get ${fmtK(RENTAL.cost+10)} back (it went up a little)</small></button>`:''}
+ <button data-x="1"><b>Not now</b><small>Keep your cash</small></button></div></div>`;o.style.display='flex';
+ const done=t=>{C.investQ=S.q;o.style.display='none';try{setPhase('invest',t)}catch{};render()};
+ o.querySelectorAll('.qch button').forEach(bt=>bt.onclick=()=>{if(bt.dataset.x){o.style.display='none';return}
+  if(bt.dataset.b){const x=BETS[+bt.dataset.b];C.sav-=20;C.bets=C.bets||[];C.bets.push({n:x[0],amt:20,q:S.q,mult:x[2],win:Math.random()<x[1]});log(`You bet $20K on a ${x[0].toLowerCase()}. Find out in a year.`);AU.say(`Bet placed on the ${x[0].toLowerCase()}. Most startups fail, but the winners pay big. We'll know in a year.`);done('Startup bet')}
+  else if(bt.dataset.r==='buy'){C.sav-=RENTAL.cost;C.rentals=(C.rentals||0)+1;log('You bought a rental house. Rent comes in every quarter.');done('Bought a rental')}
+  else{C.sav+=RENTAL.cost+10;C.rentals--;log('You sold a rental house.');done('Sold a rental')}})}
 </script>
 </body>
 </html>
