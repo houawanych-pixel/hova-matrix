@@ -178,7 +178,7 @@ svg.board{touch-action:none;cursor:grab}
 #meet .say .tag{font:700 12px Rajdhani;letter-spacing:.12em;color:var(--cyan);display:block;margin-bottom:2px}
 #meet .x{position:absolute;top:6px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:rgba(5,12,28,.85);color:var(--ink);padding:0}
 @media (orientation:landscape) and (max-height:600px){#meet{width:46%}#meet .say{font-size:11.5px;padding:5px 8px 7px}#meet .say .tag{font-size:10px}}
-@media (orientation:portrait) and (max-width:700px){#meet{width:48%}#meet.fig canvas.clip{max-height:min(15vh,150px)}#meet.fig img{height:min(15vh,150px)}#meet.fig .say{max-height:64px;overflow-y:auto}#meet.fig.bioOpen canvas.clip,#meet.fig.bioOpen img{max-height:min(16vh,150px);height:auto}#meet .say{font-size:10.5px;padding:4px 6px}}
+@media (orientation:portrait) and (max-width:700px){body.meeting #phases{opacity:0;transition:opacity .2s}#meet{width:48%}#meet.fig canvas.clip{max-height:min(15vh,150px)}#meet.fig img{height:min(15vh,150px)}#meet.fig .say{max-height:64px;overflow-y:auto}#meet.fig.bioOpen canvas.clip,#meet.fig.bioOpen img{max-height:min(16vh,150px);height:auto}#meet .say{font-size:10.5px;padding:4px 6px}}
 body.meeting #aurora,body.meeting #auBubble{opacity:0;pointer-events:none;transition:opacity .3s}
 #aurora{transition:opacity .3s}
 .castGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0;max-height:60vh;overflow:auto}
@@ -229,7 +229,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.4</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.5</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
