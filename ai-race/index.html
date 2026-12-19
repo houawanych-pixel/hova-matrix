@@ -60,7 +60,10 @@ svg.board{display:block;width:100%;height:auto}
 .flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .flag{font-size:11px;padding:2px 7px;border-radius:10px;background:#3a0d12;border:1px solid var(--red)}
 .flag.good{background:#0d2a1a;border-color:var(--ok)}
-.overlay{position:fixed;inset:0;background:rgba(2,7,18,.88);display:flex;align-items:flex-start;justify-content:center;padding:16px;z-index:20;overflow:auto}
+.overlay{position:fixed;inset:0;background:rgba(2,7,18,.88);display:flex;align-items:flex-start;justify-content:center;padding:16px 16px 190px;z-index:20;overflow:auto}
+@media (orientation:landscape) and (max-height:600px){.overlay{padding-bottom:16px;padding-left:96px}}
+@media (orientation:portrait){#auBubble{max-height:24vh;overflow-y:auto}.overlay{padding-bottom:calc(24vh + 40px)}}
+details.how{margin:6px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px}details.how summary{cursor:pointer;color:var(--cyan);font-weight:700}
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;padding:18px;margin:auto}
 .modal h2{font:700 26px Rajdhani;margin:0 0 4px;letter-spacing:.06em}.modal h2 b{color:var(--gold)}
 .modal p{color:var(--dim)}
@@ -75,12 +78,12 @@ svg.board{display:block;width:100%;height:auto}
 .how{font-size:13px;color:var(--dim);margin:0;padding-left:18px}
 .how li{margin:3px 0}
 
-#aurora{position:fixed;left:12px;bottom:12px;z-index:15;width:132px;touch-action:none;user-select:none}
+#aurora{position:fixed;left:12px;bottom:12px;z-index:25;width:132px;touch-action:none;user-select:none}
 #aurora canvas{width:132px;height:auto;display:block;cursor:pointer;filter:drop-shadow(0 0 10px rgba(63,224,255,.55));opacity:.96}
 #aurora .lbl{font:700 11px Rajdhani;letter-spacing:.08em;text-align:center;color:var(--cyan);background:rgba(5,12,28,.8);border-radius:8px;padding:2px 4px;margin-top:-4px}
 #aurora .tools{position:absolute;top:0;right:-6px;display:flex;flex-direction:column;gap:4px}
 #aurora .tools button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#0b1a33;font-size:12px;padding:0}
-#auBubble{position:fixed;left:150px;bottom:20px;z-index:16;max-width:min(360px,calc(100vw - 170px));background:rgba(11,26,51,.97);border:1px solid var(--cyan);border-radius:12px;padding:10px 12px;font-size:13px;display:none;box-shadow:0 0 18px rgba(63,224,255,.25)}
+#auBubble{position:fixed;left:150px;bottom:20px;z-index:26;max-width:min(360px,calc(100vw - 170px));background:rgba(11,26,51,.97);border:1px solid var(--cyan);border-radius:12px;padding:10px 12px;font-size:13px;display:none;box-shadow:0 0 18px rgba(63,224,255,.25)}
 #auBubble b.n{color:var(--cyan);font-family:Rajdhani;letter-spacing:.06em}
 #auAsk{display:none;margin-top:8px}
 #auAsk form{display:flex;gap:6px}
@@ -229,7 +232,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.6</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.7</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -942,10 +945,10 @@ function startIntro(){const o=document.getElementById('overlay');
 
 function startPick(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><img class="art" src="art/screen-offers.webp" alt="" style="max-height:120px"><h2>AI <b>RACE</b> · JOB OFFERS</h2><p>${START<12?'November 2022, right as ChatGPT launches':'January 2025, the week Trump took office'}. You just finished your AI certificates (Nvidia Deep Learning Institute and more), and <b>job offers are coming in</b>. Pick where to work. Solve problems, get promoted, build a side app, and maybe start your own company. The world races to real AI in the next six years.</p>
- <ol class="how"><li><b>Calendar</b> moves a quarter; a president or news card goes off.</li><li><b>Move</b>: tap a spot. Short hops $1B, across the world $3B.</li><li><b>Draw</b>: every spot has its own card pile.</li><li><b>Act</b>: one big thing (buy chips, build data centers, hire, build your chip factory piece by piece, or make a loop deal).</li><li><b>Get paid</b>: chips + power train your model, customers pay you.</li></ol>
- <p>Gold triangle: <b style="color:var(--gold)">ASML → TSMC → Nvidia</b>. Orange loops are deals that pump the bubble. In the red, it can pop.</p>
+ <details class="how"><summary>How to play (Aurora explains it)</summary><ol class="how"><li><b>Calendar</b> moves a quarter; a president or news card goes off.</li><li><b>Move</b>: tap a spot. Short hops $1B, across the world $3B.</li><li><b>Draw</b>: every spot has its own card pile.</li><li><b>Act</b>: one big thing (buy chips, build data centers, hire, build your chip factory piece by piece, or make a loop deal).</li><li><b>Get paid</b>: chips + power train your model, customers pay you.</li></ol>
+ <p>Gold triangle: <b style="color:var(--gold)">ASML → TSMC → Nvidia</b>. Orange loops are deals that pump the bubble. In the red, it can pop.</p></details>
  <p style="margin:6px 0 2px"><b>AI builders</b> race to real AI:</p><div class="pick">${COMPANIES.map(c=>`<button data-id="${c.id}"><span class="tag ${c.side}">${c.side}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start · company AI ${c.prog}%</small></button>`).join('')}</div><p style="margin:6px 0 2px"><b>Chip makers</b> sell to everyone (the gold triangle):</p><div class="pick">${SUPPLIERS.map(c=>`<button data-id="${c.id}"><span class="tag ${c.lbl}">${c.lbl}</span> <b>${c.n}</b><small>${c.note}</small><small>Job offer: ${fmtK(30)} a quarter to start</small></button>`).join('')}</div></div>`;
- o.style.display='flex';AU.say(`Here are your job offers. ${START<12?'It\'s November 2022, right as ChatGPT launches.':'It\'s January 2025, the week Trump took office.'} The AI builders race to build real AI. The chip makers sell chips to everyone. Pick where you want to work.`,{now:true});o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{AU.stop();S=fresh(b.dataset.id);o.style.display='none';
+ o.style.display='flex';AU.say(`Here are your job offers. ${START<12?'It\'s November 2022, right as ChatGPT launches.':'It\'s January 2025, the week Trump took office.'} Here's how it works. Every quarter, you fly to a city on the map, draw a card, and do one big thing, like buying chips or building a data center. Do good work and you get promoted. The AI builders race to build real AI. The chip makers sell chips to everyone. Scroll down and tap where you want to work.`,{now:true});o.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{AU.stop();S=fresh(b.dataset.id);o.style.display='none';
   const R0=REAL[S.startA];R0.f(S);AU.read(`Real history. ${R0.t}. ${R0.d}`);log(`<b style="color:var(--orange)">${QN(0)} · REAL · ${R0.t}:</b> ${R0.d}`);render();
   const m=me();showLeader(BOSSES[m.id],'YOUR NEW BOSS',true);const pr0=presFor({t:'REAL · '+R0.t,d:R0.d});if(pr0)setTimeout(()=>showLeader(PEOPLE[pr0],'PRESIDENT CARD'),7000);setTimeout(()=>{hideLeader();AU.wave();AU.say(`Hi, I'm Aurora. ${m.nonRacer?'I\'ll be your guide.':'I\'m the AI your new company is building. The smarter I get, the closer you are to winning.'} Congrats on your certificates and your new job! Each turn you travel, draw a card, and do one big thing for your company. Every problem you solve counts toward a promotion. ${AU.hint()} Tap me any time to ask a question.`)},pr0?15000:7000)})}
 
@@ -983,6 +986,7 @@ const AU=(()=>{
   busy=true;const it=Q.shift();if(it.show){bub.style.display='block';txt.textContent=it.show;clearTimeout(hideT)}
   const t=clean(it.t);if(!t){next();return}
   const est=Math.min(40000,2500+t.length*75);
+  if(!muted&&window.speechSynthesis&&!tuned&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)missed=it; // phone won't speak before a tap: say it again on the first tap
   if(muted||!window.speechSynthesis){if(it.aurora)use(V.talk);{const my=++gen;safety=setTimeout(()=>{if(my===gen)next()},muted?Math.min(9000,1200+t.length*45):est)}return}
   try{const u=new SpeechSynthesisUtterance(t);
    if(it.who||it.g==='m')castVoice(u,it.g||'f',it.who);
@@ -992,7 +996,7 @@ const AU=(()=>{
    safety=setTimeout(end,est)}catch{next()}}
  // v4.6 phones: the first speak must happen inside a tap (iPhone), and right after cancel() Chrome can drop the next line
  let lastCancel=0,tuned=false;
- const tune=()=>{if(tuned||!window.speechSynthesis)return;tuned=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}};
+ let missed=null;const tune=()=>{if(tuned||!window.speechSynthesis)return;tuned=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{};if(missed){const it=missed;missed=null;setTimeout(()=>{if(!Q.length)push(it,true)},150)}};
  ['pointerdown','touchend','click','keydown'].forEach(e=>window.addEventListener(e,tune,{capture:true,passive:true}));
  setInterval(()=>{try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.resume()}catch{}},5000);
  function push(it,now){if(now)stop();Q.push(it);if(!busy){if(Date.now()-lastCancel<120){busy=true;setTimeout(()=>{busy=false;if(!busy&&Q.length)next()},140)}else next()}}
