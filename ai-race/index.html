@@ -154,6 +154,11 @@ svg.board{touch-action:none;cursor:grab}
 .acts button.hustle{background:#0f2a1c!important;border:1px solid #3fd08a!important;color:#e6fff1}
 .bgwar{display:flex;align-items:center;gap:6px;margin-top:6px}.bgwar img{width:48px;height:42px;object-fit:cover;object-position:top;border-radius:50%;background:#10233f;border:1px solid var(--line)}.bgwar small{color:var(--dim);font-size:11px}
 .modal img.art{width:100%;max-height:34vh;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px;border:1px solid var(--line)}
+/* v5.4 start choices: a square to tick */
+.pick.sel2 button{position:relative;padding-left:48px}
+.pick.sel2 button::before{content:'';position:absolute;left:12px;top:16px;width:24px;height:24px;border:3px solid var(--cyan);border-radius:5px;background:#061329}
+.pick.sel2 button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(255,200,60,.35)}
+.pick.sel2 button.on::before{content:'✓';background:var(--gold);border-color:var(--gold);color:#1a1200;font:900 18px/24px system-ui;text-align:center}
 /* v3.9 act two notice */
 .modal.act2 .fine{font-size:12px;color:var(--dim);line-height:1.4}
 /* v3.9 news desk: event art plays on the studio's big screen, the anchor sits behind the desk */
@@ -232,7 +237,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.3</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.4</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -954,7 +959,13 @@ function startChoose(narrate){const o=document.getElementById('overlay');
  o.style.display='flex';AU.stop();
  if(narrate)AU.say('Welcome to AI Race. Right now, America and China, and the biggest tech companies on Earth, are racing to build artificial intelligence. Whoever has the most chips, power and talent gets there first. You start as a new hire with fresh AI certificates, and you live the real story as it happened. Hi, I\'m Aurora, your guide. I\'ll read everything to you, so you can just listen. First, pick when to start. The main game starts in November 2022, the month ChatGPT launched. Or pick the shorter game that starts in 2025. Tap one to begin.');
  else AU.say('Hi, I\'m Aurora. The main game starts in November 2022, when ChatGPT launched, and you live the whole real story. Or pick the shorter game that starts in 2025.');
- document.getElementById('y2022').onclick=()=>{START=3;startIntro()};document.getElementById('y2025').onclick=()=>{START=12;startStory()}}
+ // v5.4 each start choice has a square you tick; tap one to select it (Aurora says what it is), then tap Start
+ const pk=o.querySelector('.pick');pk.classList.add('sel2');pk.insertAdjacentHTML('afterend','<p style="text-align:center;margin-top:12px"><button class="big" id="yGo" disabled style="font-size:19px;padding:12px 30px;opacity:.45">Start ▶</button></p>');
+ let pickY=null;const go=document.getElementById('yGo');
+ const choose=id=>{pickY=id;['y2022','y2025'].forEach(k=>document.getElementById(k).classList.toggle('on',k===id));go.disabled=false;go.style.opacity=1;
+  AU.say(id==='y2022'?'Main game. You start in November 2022 and live the whole real story, about 40 turns. Tap Start.':'Shorter game. A quick recap, then you start in January 2025, 32 turns. Tap Start.',{now:true})};
+ document.getElementById('y2022').onclick=()=>choose('y2022');document.getElementById('y2025').onclick=()=>choose('y2025');
+ go.onclick=()=>{if(pickY==='y2022'){START=3;startIntro()}else if(pickY==='y2025'){START=12;startStory()}}}
 function startIntro(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal intro"><h2>AI <b>RACE</b></h2><div class="grad"><img src="art/screen-grad.webp" alt=""><div><b>YOU · AI GRADUATE</b><br><span>${START<12?'November 2022':'January 2025'}</span></div></div>
  <p>You just finished your AI certificates, from courses like Nvidia's Deep Learning Institute. Your skills:</p>
