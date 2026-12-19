@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Race sound test</title>
+<style>body{background:#081022;color:#e6eeff;font:18px system-ui;margin:18px}button{display:block;width:100%;margin:12px 0;padding:18px;font-size:20px;border-radius:12px;border:2px solid #3fe0ff;background:#0b1a33;color:#e6eeff}
+#out{white-space:pre-wrap;background:#020712;border:1px solid #234;border-radius:10px;padding:12px;font:15px monospace;margin-top:14px}a{color:#3fe0ff}</style></head><body>
+<h2>AI Race · sound test</h2>
+<p>Tap each button. Then send a screenshot of the gray box.</p>
+<button id="b1">1 · Beep</button>
+<button id="b2">2 · Jensen voice clip (MP3)</button>
+<button id="b3">3 · Phone voice (Aurora)</button>
+<div id="out">Results show here.</div>
+<p><a href="index.html">← back to AI Race</a></p>
+<script>
+const out=document.getElementById('out');const L=t=>{out.textContent=(out.textContent==='Results show here.'?'':out.textContent+'\n')+t};
+L('Browser: '+navigator.userAgent.replace(/.*\) /,'').slice(0,80));
+let saved='?';try{saved=localStorage.getItem('airace-au-mute')}catch(e){}
+L('Game mute switch saved as: '+(saved==='1'?'MUTED (fixed now)':'not muted'));try{localStorage.setItem('airace-au-mute','0')}catch(e){}
+document.getElementById('b1').onclick=()=>{try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=0.3;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.4);L('1 Beep: played (state '+c.state+')')}catch(e){L('1 Beep: FAILED '+e.message)}};
+document.getElementById('b2').onclick=()=>{const a=new Audio('voice/huang_hello.mp3');a.onplaying=()=>L('2 MP3: playing');a.onerror=()=>L('2 MP3: FAILED to load');a.play().catch(e=>L('2 MP3: BLOCKED '+e.name))};
+document.getElementById('b3').onclick=()=>{if(!window.speechSynthesis){L('3 Voice: this browser has NO phone voice');return}
+ const vs=speechSynthesis.getVoices();L('3 Voice: '+vs.length+' voices, English: '+vs.filter(v=>/^en/i.test(v.lang)).length);
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Hi, I am Aurora. If you can hear me, the phone voice works.');u.lang='en-US';
+ let ok=false;u.onstart=()=>{ok=true;L('3 Voice: started speaking')};u.onend=()=>L('3 Voice: finished');u.onerror=e=>L('3 Voice: ERROR '+e.error);
+ setTimeout(()=>{speechSynthesis.speak(u)},100);setTimeout(()=>{if(!ok)L('3 Voice: did NOT start after 4 s')},4100)};
+</script></body></html>
