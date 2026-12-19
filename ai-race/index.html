@@ -232,7 +232,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.9</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.0</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -932,11 +932,21 @@ function startStory(i=0){const o=document.getElementById('overlay'),x=STORY[i];
  document.getElementById('stNext').onclick=()=>{i<STORY.length-1?startStory(i+1):startIntro()};document.getElementById('stSkip').onclick=()=>startIntro()}
 
 
-function startChoose(){const o=document.getElementById('overlay');
+// v5.0 first screen: one tap to start. Phones only allow sound after a tap, so this tap turns the narrator's voice on.
+function startGate(){const o=document.getElementById('overlay');
+ o.innerHTML=`<div class="modal" style="text-align:center"><img class="art" src="art/screen-title.webp" alt="AI Race"><p style="font-size:17px">The real race to build AI. Live it, then shape what comes next.</p>
+ <p><button class="big" id="gateGo" style="font-size:20px;padding:14px 28px">▶ Tap to start</button></p><p style="color:var(--dim);font-size:13px">🔊 Sound on: a narrator reads everything to you.</p></div>`;
+ o.style.display='flex';
+ document.getElementById('gateGo').onclick=()=>{
+  try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch{}
+  startChoose(true)}}
+function startChoose(narrate){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><img class="art" src="art/screen-title.webp" alt="AI Race"><p>When do you want to start? Act one is real history. After November 2026, it's what-if and up to you.</p>
  <div class="pick" style="grid-template-columns:1fr 1fr"><button id="y2022"><b>Nov 2022 · ChatGPT launches</b> <span class="tag US" style="background:var(--gold);color:#1a1200">MAIN GAME</span><small>Live the whole real story: the chip war, Nvidia's rise, Sam Altman fired and rehired, Hurricane Helene, DeepSeek, the Jensen drama. About 40 turns to 2032.</small></button>
  <button id="y2025"><b>Jan 2025 · Trump takes office</b> <span style="color:var(--dim);font-size:12px">(shorter)</span><small>A quick recap of 2022 to 2024, then start with Stargate and the DeepSeek shock. 32 turns to 2032.</small></button></div></div>`;
- o.style.display='flex';AU.stop();AU.say('Hi, I\'m Aurora. The main game starts in November 2022, when ChatGPT launched, and you live the whole real story. Or pick the shorter game that starts in 2025.');
+ o.style.display='flex';AU.stop();
+ if(narrate)AU.say('Welcome to AI Race. Right now, America and China, and the biggest tech companies on Earth, are racing to build artificial intelligence. Whoever has the most chips, power and talent gets there first. You start as a new hire with fresh AI certificates, and you live the real story as it happened. Hi, I\'m Aurora, your guide. I\'ll read everything to you, so you can just listen. First, pick when to start. The main game starts in November 2022, the month ChatGPT launched. Or pick the shorter game that starts in 2025. Tap one to begin.');
+ else AU.say('Hi, I\'m Aurora. The main game starts in November 2022, when ChatGPT launched, and you live the whole real story. Or pick the shorter game that starts in 2025.');
  document.getElementById('y2022').onclick=()=>{START=3;startIntro()};document.getElementById('y2025').onclick=()=>{START=12;startStory()}}
 function startIntro(){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal intro"><h2>AI <b>RACE</b></h2><div class="grad"><img src="art/screen-grad.webp" alt=""><div><b>YOU · AI GRADUATE</b><br><span>${START<12?'November 2022':'January 2025'}</span></div></div>
@@ -1087,7 +1097,7 @@ const FULL={x:0,y:0,w:1672,h:941};const VIEW={...FULL};
  document.getElementById('zIn').onclick=()=>zoomAt(1.4);document.getElementById('zOut').onclick=()=>zoomAt(1/1.4);
  document.getElementById('zReset').onclick=()=>{Object.assign(VIEW,FULL);clamp()};
 })();
-S=fresh('openai');render();startChoose();
+S=fresh('openai');render();startGate();
 window.__AIRACE={get S(){return S},moveTo,finishMyTurn,actionsFor,me};
 
 // ---------- SOUND (Hova's ElevenLabs files in sfx/; any missing file is just skipped) ----------
