@@ -229,7 +229,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.5</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.6</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -341,7 +341,11 @@ function attachClip(box,id,slot){const img=box.querySelector('.frame img');if(!i
   if(started&&voice&&VOICE===voice&&!voice.ended&&v.duration&&v.currentTime>v.duration-0.15)v.currentTime=IDLE;
   requestAnimationFrame(draw)};
  v.onended=()=>{v.currentTime=0;v.pause()};
- v.addEventListener('loadeddata',()=>{try{AU.stop()}catch{};v.play().catch(()=>{})},{once:true});
+ // v4.6 start at once (phones may never load a video that isn't playing); if the phone blocks it, show a tap button
+ try{AU.stop()}catch{};const go=()=>{const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{const f=box.querySelector('.frame');if(!f||f.querySelector('.tapHear'))return;const b=document.createElement('button');b.className='tapHear';b.textContent='▶ Tap to talk';
+  b.style.cssText='position:absolute;top:8px;left:8px;z-index:3;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;color:var(--cyan);padding:4px 10px;font-size:13px';
+  b.onclick=e=>{e.stopPropagation();b.remove();VUNLOCK=true;v.play().catch(()=>{})};f.style.position='relative';f.appendChild(b)})};
+ try{v.load()}catch{};go();
  requestAnimationFrame(draw);return true}
 const FIGS={'adcock':1,'altman':1,'amodei':1,'bezos':1,'biden':1,'fouquet':1,'haas':1,'hassabis':1,'huang':1,'karp':1,'lee':1,'lei-jun':1,'li':1,'liang-rubo':1,'liang-wenfeng':1,'luckey':1,'ma':1,'mensch':1,'musk':1,'nadella':1,'pichai':1,'ren':1,'son':1,'su':1,'tan':1,'ternus':1,'trump':1,'wang-chuanfu':1,'wang-xingxing':1,'wei':1,'wu':1,'xi':1,'zuckerberg':1}; // full-body green-screen cutouts in figs/
 const ART_EV={'US chip ban tightens':'card-ban','H200 deal':'event-17','Taiwan tension':'card-taiwan','Chip boss out':'event-19','Chip boss back':'event-19','DeepSeek moment':'card-deepseek','Power crunch':'card-power','Big data center subsidies':'card-subsidy','Xi bans Nvidia at home':'event-18','Drone war demand':'card-drones','Energy shock':'card-energy','Calm quarter':'card-calm'};
@@ -898,9 +902,13 @@ function showActTwo(then){const o=document.getElementById('overlay');
  <p style="margin-top:10px"><button class="big" id="act2Go">Build the future ➜</button></p></div>`;o.style.display='flex';try{o.scrollTop=0}catch{}
  AU.read("Heads up, we're switching gears! The first four years of AI Race were inspired by documented real-world history. The next six years are a fictional, speculative simulation exploring how the global AI race could unfold. Real people and companies may appear, but what they do from here is made up for the game, not fact and not financial advice. The past shaped our world. The future is yours to build. Good luck building a better one.",true);
  document.getElementById('act2Go').onclick=()=>{AU.stop();o.style.display='none';then()}}
+// v4.6 Aurora tells you what to do next, out loud, when your move starts (longer help in the first year)
+function guideMove(){const q=S.q;let tries=0;const tick=()=>{if(S.over||S.q!==q||S.phase!=='move')return;if(document.getElementById('overlay').style.display==='flex'||document.querySelector('#meet[style*="block"]')||(window.speechSynthesis&&speechSynthesis.speaking)){if(++tries<40)setTimeout(tick,1000);return}
+ const m=me(),cash=Math.round(m.money),early=AQ()-START<4;
+ AU.say(early?`Your move. Tap a city on the map to fly there. Flying costs a little cash, and you have ${cash} billion. Or tap Stay to work where you are.`:`Your move. You have ${cash} billion. Pick a city or stay.`)};setTimeout(tick,3600)}
 function showQuarter(ev,popped){const o=document.getElementById('overlay');
  const im=popped?'card-bubble':artFor(ev),anc=anchorFor(ev);o.innerHTML=`<div class="modal">${newsroom(im,anc)}<h2>${QN(S.q)}</h2>${marketBanner(popped)}<div class="ev"><b>${ev.t}</b><p style="margin:4px 0">${ev.d}</p>${/Drone war|Energy shock/.test(ev.t)?`<div class="bgwar"><img src="cards/putin-head.webp" alt="Vladimir Putin"><img src="cards/zelenskyy-head.webp" alt="Volodymyr Zelenskyy"><small>In the background: Russia's war in Ukraine, with Vladimir Putin and Volodymyr Zelenskyy.</small></div>`:''}</div>${S.flash?`<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">⚡ NEWS FLASH · ${S.flash.t}</b><p style="margin:4px 0">${S.flash.d}</p></div>`:''}${popped?'<div class="ev" style="border-color:var(--red)"><b style="color:var(--red)">The bubble popped!</b><p style="margin:4px 0">Loop deals all came due. Stocks crashed.</p></div>':''}<button class="big" id="go">Continue</button></div>`;
- o.style.display='flex';AU.narrate(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${S.flash?' News flash. '+S.flash.t+'. '+S.flash.d:''}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,'f',true,anc);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();try{quarterOpen()}catch{};if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingTax){S.pendingTax=false;setTimeout(taxTime,pres?9500:600)}if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
+ o.style.display='flex';AU.narrate(`${QN(S.q)}. ${String(ev.t).replace(/^REAL · /,'Real history. ').replace(/^WHAT IF · /,'What if. ')}. ${ev.d}${S.flash?' News flash. '+S.flash.t+'. '+S.flash.d:''}${popped?' The bubble popped! Loop deals all came due. Stocks crashed.':''}`,'f',true,anc);const pres=presFor(ev);document.getElementById('go').onclick=()=>{o.style.display='none';AU.stop();try{quarterOpen()}catch{};guideMove();if(pres&&PEOPLE[pres]){showLeader(PEOPLE[pres],'PRESIDENT CARD');setTimeout(()=>{if(document.body.classList.contains('meeting'))hideLeader()},9000)}if(S.pendingPromo)setTimeout(showPromo,pres?9200:300);if(S.pendingTax){S.pendingTax=false;setTimeout(taxTime,pres?9500:600)}if(S.pendingOffer){S.pendingOffer=false;showOffer()}else readNext()}}
 function showEnd(win){const o=document.getElementById('overlay');const m=me();const top=[...S.cos].filter(c=>!c.nonRacer).sort((a,b)=>b.prog-a.prog);const champ=win||top[0];
  o.innerHTML=`<div class="modal"><img class="art" src="art/${win&&win.id===S.me?'screen-win':'screen-end'}.webp" alt=""><h2>${champ.id===S.me?'YOU <b>WIN</b>':'<b>'+champ.n+'</b> wins'}</h2><p>${win?champ.n+' reached real AI first, in '+QN(S.q-1)+'.':'Six years are over. '+champ.n+' got closest to real AI.'}</p>${win&&win.id===S.me?'<p><b style="color:var(--cyan)">Aurora:</b> I did it. I\'m real AI now, and I\'m on your side.</p>':''}<p>You finished as <b>${careerTitle()}</b>${S.career.founded?' of '+me().n:' at '+me().n} with ${fmtK(S.career.sav)} saved, ${fmtK(portfolio())} in shares (net worth ${fmtK(S.career.sav+portfolio())}), and ${S.career.xp} problems solved.</p>
  <div class="stocks">${top.map(c=>`<div class="row${c.id===S.me?' you':''}"><span class="dot" style="background:${c.c}"></span><span>${c.n}</span><span>${c.nonRacer?'chips':Math.min(100,Math.round(c.prog))+'%'}</span><span>$${Math.round(c.stock)}</span></div>`).join('')}</div>
@@ -982,8 +990,13 @@ const AU=(()=>{
    const my=++gen;let fin=false;const end=()=>{if(fin||my!==gen)return;fin=true;next()};
    u.onstart=()=>{if(it.aurora)use(V.talk)};u.onend=end;u.onerror=end;speechSynthesis.speak(u);if(it.aurora)use(V.talk);
    safety=setTimeout(end,est)}catch{next()}}
- function push(it,now){if(now)stop();Q.push(it);if(!busy)next()}
- function stop(){Q.length=0;gen++;clearTimeout(safety);busy=false;try{speechSynthesis.cancel()}catch{};use(V.idle)}
+ // v4.6 phones: the first speak must happen inside a tap (iPhone), and right after cancel() Chrome can drop the next line
+ let lastCancel=0,tuned=false;
+ const tune=()=>{if(tuned||!window.speechSynthesis)return;tuned=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}};
+ ['pointerdown','touchend','click','keydown'].forEach(e=>window.addEventListener(e,tune,{capture:true,passive:true}));
+ setInterval(()=>{try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.resume()}catch{}},5000);
+ function push(it,now){if(now)stop();Q.push(it);if(!busy){if(Date.now()-lastCancel<120){busy=true;setTimeout(()=>{busy=false;if(!busy&&Q.length)next()},140)}else next()}}
+ function stop(){Q.length=0;gen++;clearTimeout(safety);busy=false;try{speechSynthesis.cancel();lastCancel=Date.now()}catch{};use(V.idle)}
  function say(t,{keep,now}={}){push({t,show:t,aurora:true},now)}
  function wave(){use(V.wave)}
  // leaders' lines read aloud in a voice that fits them (male leaders get a male voice)
