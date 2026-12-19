@@ -237,7 +237,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.4</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.5</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -721,10 +721,10 @@ function render(){
  // actions
  const acts=document.getElementById('acts');acts.innerHTML='';
  if(S.phase==='act'&&!S.over){document.getElementById('actTitle').textContent='Do one big thing at '+SPOTS[m.pos].n;
-  const best=hintOn()?bestAction(m):null;actionsFor(m).forEach(a=>{const b=document.createElement('button');if(best&&a.k===best.k&&a.l===best.l)b.className='sugg';b.innerHTML=`${best&&a.k===best.k&&a.l===best.l?'★ ':''}${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{a.run();if(!['side','found'].includes(a.k))careerXP(['asml','land','power'].includes(a.k)?2:1);finishMyTurn()};acts.appendChild(b)});
+  const best=hintOn()?bestAction(m):null;actionsFor(m).forEach(a=>{const b=document.createElement('button');if(best&&a.k===best.k&&a.l===best.l)b.className='sugg';b.innerHTML=`${best&&a.k===best.k&&a.l===best.l?'★ ':''}${a.l}<small>${a.d}</small>`;b.disabled=!a.ok;b.onclick=()=>{judgeMove(a,m);a.run();if(!['side','found'].includes(a.k))careerXP(['asml','land','power'].includes(a.k)?2:1);finishMyTurn()};acts.appendChild(b)});
   if(!best)acts.appendChild(hintBtn());
   if(S.career&&S.q>0)acts.appendChild(hustleBtn());
-  const e=document.createElement('button');e.className='end';e.textContent='Skip · end turn';e.onclick=finishMyTurn;acts.appendChild(e);
+  const e=document.createElement('button');e.className='end';e.textContent='Skip · end turn';e.onclick=()=>{judgeMove(null,m);finishMyTurn()};acts.appendChild(e);
  } else if(S.phase==='move'&&!S.over){document.getElementById('actTitle').textContent=hintOn()?'Aurora\'s tips for this quarter':'Where to next? Pick a place';
   if(!hintOn())acts.appendChild(hintBtn());
   if(S.career&&S.q>0){acts.appendChild(hustleBtn());acts.appendChild(investBtn());acts.appendChild(moneyBtn())}
@@ -817,6 +817,18 @@ function bossTurn(c){const cn=c.side==='CN',boss=(BOSSES[c.id]&&BOSSES[c.id][1])
  else if(c.money>=6&&c.talent<4){c.money-=3;c.talent++;did='hired researchers'}
  if(c.money<5&&S.bubble<7){c.money+=6;c.loops++;(c.loopTo=c.loopTo||[]).push(c.side==='US'?'seattle':'beijing');S.bubble++;did+=(did?' and ':'')+'made a cloud loop deal (bubble up)'}
  if(did)log(`<b>${c.n} HQ:</b> the company ${did}.`)}
+// v5.5 Aurora reacts to your move: a quick "nice move" when it was a smart one, an "uh-oh" with a tip when it wasn't
+const PRAISE=['Nice move!','Smart play.','Good call.','That\'s how you win.','Great choice.'];
+const OOPS=['Uh-oh, maybe that wasn\'t the best choice.','Hmm, that might cost you.','Careful, that one\'s risky.'];
+const pickL=a=>a[Math.floor(Math.random()*a.length)];
+function judgeMove(a,m){try{if(!m||m.nonRacer)return;const best=bestAction(m),okA=actionsFor(m).filter(x=>x.ok);
+ const canChips=okA.some(x=>['nvidia','tsmc','mem'].includes(x.k)),lowChips=m.chips<m.cap*0.4;
+ let good=false,bad='';
+ if(!a){if(best)bad=`You skipped. You could have picked ${best.l}.`}
+ else if(['loop','cloudloop'].includes(a.k)&&S.bubble>=5)bad='The bubble is getting big. One more loop deal and it could pop.';
+ else if(lowChips&&canChips&&!['nvidia','tsmc','mem'].includes(a.k))bad='Your company is low on chips. Buying chips would have helped more.';
+ else if(best&&(a.k===best.k||['nvidia','tsmc','asml','power','land','dc','l2'].includes(a.k)))good=true;
+ if(bad)AU.say(pickL(OOPS)+' '+bad);else if(good)AU.say(pickL(PRAISE))}catch{}}
 function finishMyTurn(){if(S.over)return;S.phase='wait';document.getElementById('arrive').style.display='none';hideLeader();zoomOut();render();
  {const m=me();if(m&&!m.nonRacer&&m.id!=='you')bossTurn(m)}
  const others=S.cos.filter(c=>c.id!==S.me&&!c.nonRacer);let i=0;
