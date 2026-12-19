@@ -232,7 +232,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.0</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.1</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -326,13 +326,13 @@ const VLINES={"altman":{"hello":"Hey, welcome to OpenAI, glad you made it.","hir
 const VSLOT={'MEET':'hello','WHO IS':'hello','YOUR NEW BOSS':'hire','PRESIDENT CARD':'news'};
 const CLIPS=new Proxy({},{get:(_,id)=>VLINES[id]?'figs/'+id+'-talk.mp4':undefined});
 // one shared audio element, unlocked on the first tap, so phones allow the voices to play later without a tap
-const VEL=new Audio();VEL.preload='auto';let VOICE=null,VUNLOCK=false,PLAIN=/Android/i.test(navigator.userAgent); // Android: use the phone's own default voice, picked voices often stay silent there
+const DIAG=window.DIAG={tts:0,ttsOk:0,ttsErr:'',mp3:0,mp3Ok:0,mp3Err:''};const VEL=new Audio();VEL.preload='auto';let VOICE=null,VUNLOCK=false,PLAIN=/Android/i.test(navigator.userAgent); // Android: use the phone's own default voice, picked voices often stay silent there
 function unlockVoice(){if(VUNLOCK)return;VUNLOCK=true;try{VEL.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';VEL.play().then(()=>VEL.pause()).catch(()=>{VUNLOCK=false})}catch{VUNLOCK=false}}
 ['pointerdown','touchend','keydown','click'].forEach(e=>window.addEventListener(e,unlockVoice,{capture:true,passive:true}));
 function stopVoice(){if(VOICE){try{VEL.pause()}catch{}VEL.onended=null;VOICE=null}}
 function preLine(id,slot){if(!slot||!VLINES[id]||!VLINES[id][slot])return;const src='voice/'+id+'_'+slot+'.mp3';if(!VEL.src.endsWith(src)){stopVoice();VEL.src=src;try{VEL.load()}catch{}}}
 function playLine(id,slot,box){if(VOICE)stopVoice();if(window.__auMuted||!VLINES[id]||!VLINES[id][slot])return null;const src='voice/'+id+'_'+slot+'.mp3';if(!VEL.src.endsWith(src))VEL.src=src;else try{VEL.currentTime=0}catch{};VOICE=VEL;
- VEL.play().catch(()=>{if(!box)return;const f=box.querySelector('.frame');if(!f||f.querySelector('.tapHear'))return;const b=document.createElement('button');b.className='tapHear';b.textContent='🔊 Tap to hear';
+ DIAG.mp3++;VEL.onplaying=()=>{DIAG.mp3Ok++};VEL.play().catch(()=>{DIAG.mp3Err='blocked';if(!box)return;const f=box.querySelector('.frame');if(!f||f.querySelector('.tapHear'))return;const b=document.createElement('button');b.className='tapHear';b.textContent='🔊 Tap to hear';
   b.style.cssText='position:absolute;top:8px;left:8px;z-index:3;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;color:var(--cyan);padding:4px 10px;font-size:13px';
   b.onclick=e=>{e.stopPropagation();b.remove();VUNLOCK=true;VEL.currentTime=0;VEL.play().catch(()=>{})};f.style.position='relative';f.appendChild(b)});return VEL}
 function attachClip(box,id,slot){const img=box.querySelector('.frame img');if(!img||!CLIPS[id])return false;
@@ -939,7 +939,13 @@ function startGate(){const o=document.getElementById('overlay');
  o.style.display='flex';
  document.getElementById('gateGo').onclick=()=>{
   try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch{}
-  startChoose(true)}}
+  startChoose(true);setTimeout(soundCheck,5000)}}
+// v5.1 if the phone voice did not start, say so on screen (with the reason) instead of leaving you guessing
+function soundCheck(){if(DIAG.ttsOk>0)return;const vs=(window.speechSynthesis&&speechSynthesis.getVoices().length)||0;
+ const d=document.createElement('div');d.id='sndDiag';d.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:40;background:#3a0d12;border:2px solid #ff5a6a;border-radius:10px;padding:10px 12px;color:#fff;font:14px system-ui';
+ d.innerHTML=`<b>Sound check:</b> the phone voice didn't start.<br>Voice tries ${DIAG.tts}, started ${DIAG.ttsOk}${DIAG.ttsErr?', error: '+DIAG.ttsErr:''} · phone voices found: ${vs} · ${window.speechSynthesis?'speech supported':'NO speech in this browser'}${window.__auMuted?' · Aurora is MUTED (tap 🔇)':''}<br><small>Send Claude a screenshot of this box.</small> <button style="float:right;margin-top:-4px;background:#0b1a33;color:#fff;border:1px solid #fff;border-radius:6px;padding:3px 10px">OK</button>`;
+ d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
+
 function startChoose(narrate){const o=document.getElementById('overlay');
  o.innerHTML=`<div class="modal"><img class="art" src="art/screen-title.webp" alt="AI Race"><p>When do you want to start? Act one is real history. After November 2026, it's what-if and up to you.</p>
  <div class="pick" style="grid-template-columns:1fr 1fr"><button id="y2022"><b>Nov 2022 · ChatGPT launches</b> <span class="tag US" style="background:var(--gold);color:#1a1200">MAIN GAME</span><small>Live the whole real story: the chip war, Nvidia's rise, Sam Altman fired and rehired, Hurricane Helene, DeepSeek, the Jensen drama. About 40 turns to 2032.</small></button>
@@ -1007,8 +1013,8 @@ const AU=(()=>{
    if(PLAIN){try{u.voice=null}catch{};u.lang='en-US'}
    const my=++gen;let fin=false,began=false;const end=()=>{if(fin||my!==gen)return;fin=true;next()};
    // v4.8 if the picked voice won't start (some Android phones), switch to the phone's default voice and say it again
-   const retry=()=>{if(fin||began||my!==gen||PLAIN)return;PLAIN=true;try{speechSynthesis.cancel()}catch{};setTimeout(()=>{if(fin||my!==gen)return;const u2=new SpeechSynthesisUtterance(t);u2.lang='en-US';u2.pitch=u.pitch;u2.rate=u.rate;u2.onstart=()=>{began=true;if(it.aurora)use(V.talk)};u2.onend=end;u2.onerror=end;speechSynthesis.speak(u2)},150)};
-   u.onstart=()=>{began=true;if(it.aurora)use(V.talk)};u.onend=end;u.onerror=e=>{if(!began&&!PLAIN&&e&&e.error!=='interrupted'&&e.error!=='canceled')retry();else end()};speechSynthesis.speak(u);if(it.aurora)use(V.talk);
+   const retry=()=>{if(fin||began||my!==gen||PLAIN)return;PLAIN=true;try{speechSynthesis.cancel()}catch{};setTimeout(()=>{if(fin||my!==gen)return;const u2=new SpeechSynthesisUtterance(t);u2.lang='en-US';u2.pitch=u.pitch;u2.rate=u.rate;u2.onstart=()=>{began=true;DIAG.ttsOk++;if(it.aurora)use(V.talk)};u2.onend=end;u2.onerror=end;speechSynthesis.speak(u2)},150)};
+   DIAG.tts++;u.onstart=()=>{began=true;DIAG.ttsOk++;if(it.aurora)use(V.talk)};u.onend=end;u.onerror=e=>{DIAG.ttsErr=(e&&e.error)||'error';if(!began&&!PLAIN&&e&&e.error!=='interrupted'&&e.error!=='canceled')retry();else end()};speechSynthesis.speak(u);if(it.aurora)use(V.talk);
    setTimeout(retry,2500);safety=setTimeout(end,est+3000)}catch{next()}}
  // v4.6 phones: the first speak must happen inside a tap (iPhone), and right after cancel() Chrome can drop the next line
  let lastCancel=0,tuned=false;
