@@ -7,6 +7,7 @@
 <button id="b1">1 · Beep</button>
 <button id="b2">2 · Jensen voice clip (MP3)</button>
 <button id="b3">3 · Phone voice (Aurora)</button>
+<button id="b4">4 · Same two, 3 seconds later (like in the game)</button>
 <div id="out">Results show here.</div>
 <p><a href="index.html">← back to AI Race</a></p>
 <script>
@@ -21,4 +22,6 @@ document.getElementById('b3').onclick=()=>{if(!window.speechSynthesis){L('3 Voic
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Hi, I am Aurora. If you can hear me, the phone voice works.');u.lang='en-US';
  let ok=false;u.onstart=()=>{ok=true;L('3 Voice: started speaking')};u.onend=()=>L('3 Voice: finished');u.onerror=e=>L('3 Voice: ERROR '+e.error);
  setTimeout(()=>{speechSynthesis.speak(u)},100);setTimeout(()=>{if(!ok)L('3 Voice: did NOT start after 4 s')},4100)};
+document.getElementById('b4').onclick=()=>{L('4: waiting 3 s...');setTimeout(()=>{const a=new Audio('voice/altman_hello.mp3');a.onplaying=()=>L('4 MP3 later: playing');a.play().catch(e=>L('4 MP3 later: BLOCKED '+e.name));
+ if(window.speechSynthesis){const u=new SpeechSynthesisUtterance('This is the delayed test.');u.lang='en-US';let ok=false;u.onstart=()=>{ok=true;L('4 Voice later: started')};u.onerror=e=>L('4 Voice later: ERROR '+e.error);setTimeout(()=>speechSynthesis.speak(u),1500);setTimeout(()=>{if(!ok)L('4 Voice later: did NOT start')},6000)}},3000)};
 </script></body></html>

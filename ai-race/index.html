@@ -232,7 +232,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.8</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v4.9</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -339,9 +339,11 @@ function attachClip(box,id,slot){const img=box.querySelector('.frame img');if(!i
  const v=document.createElement('video');v.src=CLIPS[id];v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';v.crossOrigin='anonymous';
  const cv=document.createElement('canvas');cv.className='clip';cv.width=380;cv.height=480;img.replaceWith(cv);const cx=cv.getContext('2d',{willReadFrequently:true});
  const IDLE=2.5;let voice=null,started=false;preLine(id,slot);
+ // v4.9 the voice line no longer waits for the video: if the phone holds the clip back, the line still starts after the idle
+ const startVoice=()=>{if(started||!cv.isConnected||box.style.display==='none')return;started=true;voice=slot?playLine(id,slot,box):null;if(voice){voice.onended=()=>{if(VOICE===voice)VOICE=null;v.pause();v.currentTime=0}}};setTimeout(startVoice,IDLE*1000+400);
  const draw=()=>{if(!cv.isConnected){v.pause();if(voice&&VOICE===voice)stopVoice();return}if(box.style.display==='none'&&!v.paused){v.pause()}if(v.readyState>=2){cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
   for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],m=Math.max(r,b);if(g>m+40){const k=Math.min(1,(g-m-40)/60);a[i+3]=255*(1-k)}if(g>m)a[i+1]=m}cx.putImageData(d,0,0)}
-  if(!v.paused&&!started&&v.currentTime>=IDLE-0.05){started=true;voice=slot?playLine(id,slot,box):null;if(voice){voice.onended=()=>{if(VOICE===voice)VOICE=null;v.pause();v.currentTime=0}}else if(slot){setTimeout(()=>{v.pause();v.currentTime=0},2500)}}
+  if(!v.paused&&!started&&v.currentTime>=IDLE-0.05){startVoice();if(!voice&&slot){setTimeout(()=>{v.pause();v.currentTime=0},2500)}}
   if(started&&voice&&VOICE===voice&&!voice.ended&&v.duration&&v.currentTime>v.duration-0.15)v.currentTime=IDLE;
   requestAnimationFrame(draw)};
  v.onended=()=>{v.currentTime=0;v.pause()};
