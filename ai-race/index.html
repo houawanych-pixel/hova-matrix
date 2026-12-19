@@ -232,7 +232,7 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.1</span></h1>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.2</span></h1>
   <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
@@ -938,6 +938,7 @@ function startGate(){const o=document.getElementById('overlay');
  <p><button class="big" id="gateGo" style="font-size:20px;padding:14px 28px">▶ Tap to start</button></p><p style="color:var(--dim);font-size:13px">🔊 Sound on: a narrator reads everything to you.</p></div>`;
  o.style.display='flex';
  document.getElementById('gateGo').onclick=()=>{
+  try{window.__auUnmute()}catch{} // v5.2 Tap to start always turns the voices on (an old mute was keeping the whole game silent)
   try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch{}
   startChoose(true);setTimeout(soundCheck,5000)}}
 // v5.1 if the phone voice did not start, say so on screen (with the reason) instead of leaving you guessing
@@ -975,7 +976,7 @@ function startPick(){const o=document.getElementById('overlay');
 const AU=(()=>{
  const cv=document.getElementById('auCanvas'),cx=cv.getContext('2d',{willReadFrequently:true});
  const V={idle:document.getElementById('auIdle'),talk:document.getElementById('auTalk'),wave:document.getElementById('auWave')};
- let cur=V.idle,muted=false,said=0;try{muted=localStorage.getItem('airace-au-mute')==='1'}catch{};window.__auMuted=muted;
+ let cur=V.idle,muted=false,said=0;try{muted=localStorage.getItem('airace-au-mute2')==='1'}catch{};window.__auMuted=muted;
  const bub=document.getElementById('auBubble'),txt=document.getElementById('auText'),ask=document.getElementById('auAsk');
  document.getElementById('auMute').textContent=muted?'🔇':'🔊';
  function use(v){if(cur===v)return;cur.pause();cur=v;v.currentTime=0;v.play().catch(()=>{})}
@@ -1036,7 +1037,8 @@ const AU=(()=>{
  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,l:box.offsetLeft,t:box.offsetTop,moved:false};cv.setPointerCapture(e.pointerId)});
  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved){box.style.left=Math.max(0,Math.min(innerWidth-box.offsetWidth,drag.l+dx))+'px';box.style.top=Math.max(0,Math.min(innerHeight-box.offsetHeight,drag.t+dy))+'px';box.style.bottom='auto';const r=box.getBoundingClientRect();bub.style.left=Math.min(innerWidth-200,r.right+6)+'px';bub.style.bottom=Math.max(8,innerHeight-r.bottom)+'px'}});
  cv.addEventListener('pointerup',()=>{if(drag&&!drag.moved)openAsk();drag=null});
- document.getElementById('auMute').onclick=()=>{muted=!muted;window.__auMuted=muted;try{localStorage.setItem('airace-au-mute',muted?'1':'0')}catch{};document.getElementById('auMute').textContent=muted?'🔇':'🔊';if(muted)stop()};
+ window.__auUnmute=()=>{muted=false;window.__auMuted=false;try{localStorage.setItem('airace-au-mute2','0')}catch{};document.getElementById('auMute').textContent='🔊'};
+ document.getElementById('auMute').onclick=()=>{muted=!muted;window.__auMuted=muted;try{localStorage.setItem('airace-au-mute2',muted?'1':'0')}catch{};document.getElementById('auMute').textContent=muted?'🔇':'🔊';if(muted)stop()};
  document.getElementById('auHide').onclick=()=>{box.style.display='none';bub.style.display='none';stop();document.getElementById('auShow').style.display='inline-block'};
  function openAsk(){ask.style.display='block';say(S&&S.phase!=='pick'?'Hi! What do you want to know? Ask me anything about the race.':'Hi! Pick a company to start, or ask me anything.',{keep:true});setTimeout(()=>document.getElementById('auQ').focus({preventScroll:true}),50)}
  document.getElementById('auForm').onsubmit=e=>{e.preventDefault();const q=document.getElementById('auQ').value.trim();if(q){document.getElementById('auQ').value='';answer(q)}};

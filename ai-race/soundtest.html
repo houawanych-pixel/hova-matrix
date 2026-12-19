@@ -13,8 +13,8 @@
 <script>
 const out=document.getElementById('out');const L=t=>{out.textContent=(out.textContent==='Results show here.'?'':out.textContent+'\n')+t};
 L('Browser: '+navigator.userAgent.replace(/.*\) /,'').slice(0,80));
-let saved='?';try{saved=localStorage.getItem('airace-au-mute')}catch(e){}
-L('Game mute switch saved as: '+(saved==='1'?'MUTED (fixed now)':'not muted'));try{localStorage.setItem('airace-au-mute','0')}catch(e){}
+let saved='?';try{saved=localStorage.getItem('airace-au-mute2')}catch(e){}
+L('Game mute switch saved as: '+(saved==='1'?'MUTED (fixed now)':'not muted'));try{localStorage.setItem('airace-au-mute2','0')}catch(e){}
 document.getElementById('b1').onclick=()=>{try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=0.3;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.4);L('1 Beep: played (state '+c.state+')')}catch(e){L('1 Beep: FAILED '+e.message)}};
 document.getElementById('b2').onclick=()=>{const a=new Audio('voice/huang_hello.mp3');a.onplaying=()=>L('2 MP3: playing');a.onerror=()=>L('2 MP3: FAILED to load');a.play().catch(e=>L('2 MP3: BLOCKED '+e.name))};
 document.getElementById('b3').onclick=()=>{if(!window.speechSynthesis){L('3 Voice: this browser has NO phone voice');return}
