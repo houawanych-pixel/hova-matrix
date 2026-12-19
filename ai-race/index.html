@@ -241,8 +241,8 @@ body.immersive #unImm{display:block}
 <body>
 <div class="top">
   <a class="back" href="../index.html">← HOVA MATRIX</a>
-  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.6</span></h1>
-  <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
+  <h1>AI <b>RACE</b> <span style="font-size:13px;color:var(--dim)">mockup v5.7</span></h1>
+  <button id="auShow" style="display:none;background:#0b1a33;border:1px solid var(--cyan);border-radius:8px;padding:3px 8px;color:var(--cyan)" onclick="document.getElementById('aurora').style.display='block';this.style.display='none'">Aurora</button><button class="fsBtn" id="statusBtn" onclick="if(S&&S.career)moneySheet()" style="border-color:var(--gold);color:var(--gold)">📄 My status</button><button class="fsBtn" id="castBtn" onclick="openCast()">👥 Cast</button><button class="fsBtn" id="fsBtn">⛶ Full screen</button><button class="fsBtn" id="sndBtn" title="Sound effects and music">🎵 Sound</button><div class="cal"><span id="calQ" class="q">Q1 2027</span><span id="calLeft" style="color:var(--dim);font-size:13px"></span></div>
 </div>
 <div class="rotate">↻ Turn your phone sideways to see the big map. <button class="fsBtn" onclick="goFull()">Go sideways</button></div>
 <div class="game">
@@ -562,7 +562,12 @@ function careerTitle(){const C=S.career;return C.founded?'Founder & CEO':TITLES[
 function careerXP(n){const C=S.career;if(C.founded)return;C.xp+=n;const next=TITLES[C.t+1];if(next&&C.xp>=next[1]){C.t++;log(`<b style="color:var(--gold)">Promotion!</b> You're now ${next[0]} at ${me().n}. Pay: ${fmtK(next[2])} a quarter.`);
  S.pendingPromo=`${next[0]} at ${me().n}. Pay: ${fmtK(next[2])} a quarter.`;setTimeout(()=>{showPromo();AU.say(`Promotion! You're now ${next[0]}. ${C.t===1?'You can start a side app at any AI or talent spot.':C.t===4?'As a VP, you can quit and start your own company any time.':'Keep solving problems.'}`)},2600)}}
 function showPromo(){if(!S.pendingPromo||document.getElementById('overlay').style.display==='flex')return;const t=S.pendingPromo;S.pendingPromo=null;artCard('<b>PROMOTION!</b>','screen-promo',`You're now ${t}`,'Nice')}
-function careerPay(){const C=S.career;if(C.founded)return;const m=me();const pay=TITLES[C.t][2];C.sav+=pay;C.lastPay=pay;const g=m.prog-(C.lastProg??m.prog);C.lastProg=m.prog;if(g>=5){C.sav+=10*(C.t+1);C.lastPay+=10*(C.t+1)}
+// v5.7 your status in numbers (used by the status sheet and to show what changed since last quarter)
+function statusNums(){const C=S.career;const pay=C.founded?0:TITLES[C.t][2],rent=(C.rentals||0)*RENTAL.rent,hus=hustleIncome(),passive=rent+hus;
+ const owe=(C.loans||[]).filter(l=>l.left>0).reduce((t,l)=>t+l.pay*l.left,0),bills=Math.round(12+pay*0.25)+(C.loans||[]).filter(l=>l.left>0).reduce((t,l)=>t+l.pay,0);
+ const shares=Math.round(portfolio()),houses=(C.rentals||0)*RENTAL.cost,bot=C.bot?Math.round(C.bot.fund):0,biz=C.hustle?Math.round(HUSTLES[C.hustle.type].steps.slice(0,C.hustle.lvl).reduce((t,x)=>t+x[1],0)*(C.hustle.sold?0.8:1)):0;
+ return {pay,passive,bills,sav:Math.round(C.sav),shares,houses,bot,biz,owe,net:Math.round(C.sav)+shares+houses+bot+biz-owe}}
+function careerPay(){try{if(S.career)S.career.prev=statusNums()}catch{}const C=S.career;if(C.founded)return;const m=me();const pay=TITLES[C.t][2];C.sav+=pay;C.lastPay=pay;const g=m.prog-(C.lastProg??m.prog);C.lastProg=m.prog;if(g>=5){C.sav+=10*(C.t+1);C.lastPay+=10*(C.t+1)}
  {const emp=S.cos.find(x=>x.id===S.me);C.lastGrant=0;if(emp&&emp.stock>0){const val=pay*0.3,lots=Math.round(val/(emp.stock*0.1)*100)/100;S.hold[emp.id]=Math.round(((S.hold[emp.id]||0)+lots)*100)/100;C.lastGrant=Math.round(lots*100)}}
  C.lastInvest=investTick();C.sav+=C.lastInvest;
  C.lastHustle=hustleIncome();{const h=C.hustle;if(h&&(h.type==='drone'||h.type==='vr')&&h.lvl>=2&&Math.random()<0.22){C.lastHustle=Math.round(C.lastHustle/2);log(`<b>Beaten to the punch:</b> a big defense-tech rival (think Palmer Luckey's Anduril) won the ${h.type==='drone'?'drone':'VR'} contract you wanted. Half income this quarter.`)}}C.sav+=C.lastHustle;
@@ -1275,12 +1280,19 @@ function moneySheet(){const C=S.career,o=document.getElementById('overlay'),emp=
  const shares=Math.round(portfolio()),rent=(C.rentals||0)*RENTAL.rent,hus=hustleIncome(),pay=C.founded?0:TITLES[C.t][2],bills=Math.round(12+pay*0.25)+(C.loans||[]).filter(l=>l.left>0).reduce((t,l)=>t+l.pay,0),passive=rent+hus;
  const bets=(C.bets||[]).filter(b=>!b.done),pct=Math.min(100,Math.round(passive/Math.max(1,bills)*100));
  const row=(a,b)=>`<div class="msr"><span>${a}</span><b>${b}</b></div>`;
- o.innerHTML=`<div class="modal"><h2>Money sheet</h2><div class="ms"><div><h3>Income each quarter</h3>${row('Pay from your job',fmtK(pay))}${row('Side business',fmtK(hus))}${row('Rent from houses',fmtK(rent))}${row('Shares with your pay','about '+fmtK(Math.round(pay*0.3)))}
+ const N=statusNums(),P=C.prev,dl=(a,b)=>{const d=a-b;return d?` <span style="color:${d>0?'var(--green,#5dff9a)':'#ff7b7b'};font-size:12px">${d>0?'▲':'▼'} ${fmtK(Math.abs(d))}</span>`:''};
+ const ch=P?[['Net worth',N.net-P.net],['Passive income',N.passive-P.passive],['Bills',N.bills-P.bills],['Savings',N.sav-P.sav],['Shares',N.shares-P.shares]].filter(x=>x[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])):[];
+ const job=C.founded?'Founder of your own AI company':`${TITLES[C.t][0]} at ${emp?emp.n:''}`;
+ o.innerHTML=`<div class="modal"><h2>📄 My status sheet</h2><p style="margin:2px 0 8px"><b>${job}</b> · ${QN(S.q)} · ${S.maxQ-S.q} quarters left</p>
+ <div class="me" style="margin-bottom:8px"><div class="stat"><small>Net worth</small><b>${fmtK(N.net)}</b>${P?dl(N.net,P.net):''}</div><div class="stat"><small>Passive income</small><b>${fmtK(N.passive)}/q</b>${P?dl(N.passive,P.passive):''}</div><div class="stat"><small>Bills</small><b>${fmtK(N.bills)}/q</b>${P?dl(N.bills,P.bills):''}</div></div>
+ ${ch.length?`<p style="margin:0 0 6px;font-size:13px;color:var(--dim)">Since last quarter: ${ch.slice(0,3).map(x=>`${x[0]} ${x[1]>0?'up':'down'} ${fmtK(Math.abs(x[1]))}`).join(' · ')}</p>`:''}<div class="ms"><div><h3>Income each quarter</h3>${row('Pay from your job',fmtK(pay))}${row('Side business',fmtK(hus))}${row('Rent from houses',fmtK(rent))}${row('Shares with your pay','about '+fmtK(Math.round(pay*0.3)))}
  <h3>Bills each quarter</h3>${row('Rent, food, car',fmtK(bills))}</div>
  <div><h3>What you own</h3>${row('Cash savings',fmtK(Math.round(C.sav)))}${row('Shares',fmtK(shares))}${row('Rental houses',`${C.rentals||0} · ${fmtK((C.rentals||0)*RENTAL.cost)}`)}${row('Startup bets waiting',`${bets.length} · ${fmtK(bets.length*20)}`)}${C.hustle?row('Business',`${HUSTLES[C.hustle.type].n}, level ${C.hustle.lvl}${C.hustle.sold?' (you own 80%)':''}`):''}${C.bot?row('Trading bot',fmtK(C.bot.fund)):''}<h3>What you owe</h3>${row('Loans',(C.loans||[]).filter(l=>l.left>0).map(l=>fmtK(l.pay*l.left)).join(' + ')||'none')}</div></div>
  <h3>Escape the rat race</h3><div class="rr"><i style="width:${pct}%"></i></div><p style="margin:4px 0">Passive income (business + rent) ${fmtK(passive)} vs bills ${fmtK(bills)}: <b>${pct>=100?'You\'re free! Your money pays your bills. You could quit and go all in on your own AI company.':pct+'% of the way'}</b></p><button class="big" id="msOk">Close</button></div>`;
- o.style.display='flex';document.getElementById('msOk').onclick=()=>{o.style.display='none'}}
-function moneyBtn(){const b=document.createElement('button');b.className='money';b.innerHTML='📄 My money sheet<small>Income, bills, what you own</small>';b.onclick=moneySheet;return b}
+ o.style.display='flex';document.getElementById('msOk').onclick=()=>{AU.stop();o.style.display='none'};
+ const why={'Net worth':'everything you own minus what you owe','Passive income':'money that comes in without your job, from your business and houses','Bills':'what living costs you each quarter','Savings':'cash in the bank','Shares':'stock in your company'};
+ AU.read(`Your status. You're ${C.founded?'the founder of your own AI company':'a '+TITLES[C.t][0].toLowerCase()+(emp?' at '+emp.n:'')}. Net worth ${fmtK(N.net)}. Passive income ${fmtK(N.passive)} a quarter, against bills of ${fmtK(N.bills)}. ${pct>=100?'Your passive income covers your bills. You are free.':'You are '+pct+' percent of the way to covering your bills without a job.'}${ch.length?` Biggest change since last quarter: ${ch[0][0]} went ${ch[0][1]>0?'up':'down'} ${fmtK(Math.abs(ch[0][1]))}. ${ch[0][0]} means ${why[ch[0][0]]}.`:''}`,true)}
+function moneyBtn(){const b=document.createElement('button');b.className='money';b.innerHTML='📄 My status sheet<small>Pay, passive income, bills, what you own</small>';b.onclick=moneySheet;return b}
 
 // ---------- FUNDING: bank loans, government grants, investors — and your own trading bot ----------
 const GRANT_TYPES=['drone','robot','suit','fly','print'];
