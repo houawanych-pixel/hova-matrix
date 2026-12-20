@@ -741,10 +741,10 @@ function reset() {
   Object.assign(crate, {x: crateStart.x + 0.5, y: crateStart.y, vx: 0, vy: 0});
   for (const r of rockets) scene.remove(r.m); rockets.length = 0; for (const M of mines) scene.remove(M.m); mines.length = 0; lastBlast = null; player.wjT = 0; player.fireCd = 0; player.blasted = false; player.fireHeld = false; player.charge = 0; player.hook = null; player.weapon = 0; player.hookHeld = false; player.wpnHeld = false; wpnBtn.textContent = 'BEAM';
   orb.visible = true; orbLight.visible = true;
-  boomer = null; boomMesh.visible = false; Object.assign(sinkWall, {off: 0, state: 'up', t: 0}); lockOrb.visible = true; player.lockN = 1; player.swordHeld = false; player.slashCd = 0;
+  boomer = null; boomMesh.visible = false; Object.assign(sinkWall, {off: 0, state: 'up', t: 0}); lockOrb.visible = false; player.lockN = LOCK_MAX; player.hasBoost = true; orb.visible = false; orbLight.visible = false; player.swordHeld = false; player.slashCd = 0;
   time = 0; running = true; done = false; started = false;
   document.getElementById('end').style.display = 'none';
-  document.getElementById('abil').textContent = 'Abilities: run · jump · wall jump · slide · fire';
+  document.getElementById('abil').textContent = 'All abilities unlocked';
   for (const d of debris) scene.remove(d); debris.length = 0;
   showBest();
 }
