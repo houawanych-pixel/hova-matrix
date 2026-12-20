@@ -60,32 +60,32 @@ import * as Anim from './anim.js';
 // One tile = 1 m. Rows are top to bottom. # wall, B speed-booster wall (breaks only at boost speed),
 // P push crate, S start, U speed booster pickup, E exit.
 const MAP = [
-'##################################################################################################################################',
-'#......................########.........................##.....###################################################################',
-'#......................########.........................##.....###################################################################',
-'#......................########.........................##.....###################################################################',
-'#......................########.........U...............##.....###################################################################',
-'#......................########..############...........##.....###################################################################',
-'#......................########..#......................##.....###################################################################',
-'#......................########..#......................##.........#...#...#...#...#.......g...........#.....t..t..t....Z........#',
-'#......................########..#......................##.........#...#...#...#...#...................#................Z........#',
-'#......................########..#......................##.........#...#...#...#...#...................#................Z........#',
-'#......................########..#......................##.........#...#...#...#...#...................#................Z........#',
-'#......................########..#......................##.........#...#...#...#...#...................w................Z........#',
-'#......................########..#......................##.........#...#...#...#...#...................w................Z........#',
-'#......................########..#......................##.........#...#...#...#...#...................w................Z........#',
-'#......................########..#......................##.........#...#...#...#...#...................w..L.............Z....E...#',
-'#................................#......................BB.........o...m...s...c...b...........###################################',
-'#..............###################......................BB.........o...m...s...c...b...........###################################',
-'#..............###################......................BB.........o...m...s...c...b...........###################################',
-'#.S.....P......###################......................BB.........o...m...s...c...b...........###################################',
-'##################################################################################################################################',
-'##################################################################################################################################',
+'######################################################################################################################################################',
+'#......................########.........................##.....#######################################################################################',
+'#......................########.........................##.....#######################################################################################',
+'#......................########.........................##.....#######################################################################################',
+'#......................########.........U...............##.....#######################################################################################',
+'#......................########..############...........##.....#######################################################################################',
+'#......................########..#......................##.....#######################################################################################',
+'#......................########..#......................##.........#...#...#...#...#.......g...........#.....t..t..t....Z............................#',
+'#......................########..#......................##.........#...#...#...#...#...................#................Z............................#',
+'#......................########..#......................##.........#...#...#...#...#...................#................Z............................#',
+'#......................########..#......................##.........#...#...#...#...#...................#................Z............................#',
+'#......................########..#......................##.........#...#...#...#...#...................w................Z............................#',
+'#......................########..#......................##.........#...#...#...#...#...................w................Z............................#',
+'#......................########..#......................##.........#...#...#...#...#...................w................Z............................#',
+'#......................########..#......................##.........#...#...#...#...#...................w..L.............Z........................E...#',
+'#................................#......................BB.........o...m...s...c...b...........#############################...p...p...p....##########',
+'#..............###################......................BB.........o...m...s...c...b...........#############################...p...p...p....##########',
+'#..............###################......................BB.........o...m...s...c...b...........#############################...p...p...p....##########',
+'#.S.....P......###################......................BB.........o...m...s...c...b...........#############################...p...p...p....##########',
+'######################################################################################################################################################',
+'######################################################################################################################################################',
 ];
 const H = MAP.length, W = MAP[0].length;
 // breakable blocks (each marked with an icon for what breaks it): 2 speed booster, 3 any shot, 4 missile, 5 super missile,
 // 6 mine, 7 charge blast; 8 is a grapple point
-const TILE_OF = {B: 2, o: 3, m: 4, s: 5, b: 6, c: 7, g: 8, w: 9, Z: 10, t: 11};
+const TILE_OF = {B: 2, o: 3, m: 4, s: 5, b: 6, c: 7, g: 8, w: 9, Z: 10, t: 11, p: 12};
 const BREAKS = {beam: [3], charge: [3, 7], missile: [3, 4], super: [3, 4, 5], mine: [3, 6], sword: [3, 9]};
 const BLOCK_LOOK = {2: ['#7a4a22', '#ffb060', 'speed'], 3: ['#2c5d86', '#9fe0ff', 'beam'], 4: ['#7a2a24', '#ff6a50', 'missile'], 5: ['#1f6a3c', '#5dff9a', 'super'],
   6: ['#4a2a6a', '#d090ff', 'mine'], 7: ['#6a5a1a', '#ffd84a', 'charge'], 8: ['#1a3a5a', '#4fb4ff', 'grapple'], 9: ['#1a4a4a', '#5ffff0', 'sword'], 11: ['#5a1a1a', '#ff5a5a', 'target']};
@@ -107,6 +107,7 @@ const tileAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 1 : grid[y][x];
 
 // ---------------------------------------------------------------- tuning
 const G = -30, JUMP_V = 12.2, RUN = 7, BOOST = 13.5, ACC_G = 42, ACC_A = 26, FRIC = 34;
+const SPARK_V = 24, SHINE_T = 3;   // shinespark: boost-run, crouch (SLIDE) to store it, then a neutral JUMP launches you straight up
 const WALL_SLIDE = -2.6, WJ_VY = 11.6, WJ_VX = 7.5, WJ_LOCK = 0.17;
 const CHARGE_T = 0.75, SHOT_V = 30, HOOK_RANGE = 14, WEAPONS = ['BEAM', 'MISSILE', 'SUPER MISSILE', 'MINE'];
 const SHOTS = {beam: {v: 30, life: 0.8, cd: 0.16, size: 0.25, jump: false}, charge: {v: 22, life: 1.2, cd: 0.2, size: 1, jump: true}, missile: {v: 24, life: 1.2, cd: 0.32, size: 0.6, jump: false}, super: {v: 20, life: 1.4, cd: 0.9, size: 1.4, jump: true}, mine: {cd: 0.5, size: 1.1, jump: true}};
@@ -195,7 +196,7 @@ for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) {
   const s = new THREE.Mesh(new THREE.BoxGeometry(1, 0.035, 0.05), stripMat);
   s.position.set(x + 0.5, y + 0.02, -DEPTH / 2 + 0.06); scene.add(s);
 }
-for (const [x, y, c] of [[6, 6, 0xffb347], [19, 8, 0x47b5ff], [31, 10, 0xff6a3d], [39, 18, 0xffd27a], [46, 7, 0x47b5ff], [58, 6, 0xff8a3d], [69, 9, 0x9fe0ff], [77, 9, 0x5dff9a], [85, 9, 0xd090ff], [93, 10, 0x4fb4ff], [104, 10, 0x5ffff0], [112, 10, 0xff5a5a], [124, 10, 0x56ffb0]]) {
+for (const [x, y, c] of [[6, 6, 0xffb347], [19, 8, 0x47b5ff], [31, 10, 0xff6a3d], [39, 18, 0xffd27a], [46, 7, 0x47b5ff], [58, 6, 0xff8a3d], [69, 9, 0x9fe0ff], [77, 9, 0x5dff9a], [85, 9, 0xd090ff], [93, 10, 0x4fb4ff], [104, 10, 0x5ffff0], [112, 10, 0xff5a5a], [124, 10, 0x56ffb0], [131, 9, 0xc8ff5a], [144, 10, 0x56ffb0]]) {
   const p = new THREE.PointLight(c, 6, 14, 1.6); p.position.set(x, y, 1.2); scene.add(p);
 }
 
@@ -215,6 +216,7 @@ function iconTexture(base, ink, icon) {
     case 'charge': P([[72, 22], [40, 70], [62, 70], [54, 106], [88, 56], [66, 56]], true); g.fill(); break;                       // lightning
     case 'sword': P([[40, 92], [86, 46]]); g.lineWidth = 12; g.stroke(); g.lineWidth = 9; P([[32, 76], [56, 100]]); g.stroke(); P([[86, 46], [96, 32]]); g.stroke(); break;   // blade
     case 'target': for (const r of [40, 26, 12]) { g.beginPath(); g.arc(64, 64, r, 0, 7); r === 12 ? g.fill() : g.stroke(); } break;
+    case 'sink': P([[64, 26], [64, 92]]); g.stroke(); P([[38, 70], [64, 98], [90, 70]]); g.stroke(); break;   // down arrow
     case 'grapple': g.beginPath(); g.arc(64, 54, 22, 0, 7); g.stroke(); P([[64, 76], [64, 104]]); g.stroke(); P([[48, 96], [64, 108], [80, 96]]); g.stroke(); break;   // hook ring
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -222,7 +224,7 @@ function iconTexture(base, ink, icon) {
 const blockMats = {}, iconBoxGeo = new THREE.BoxGeometry(0.96, 0.96, DEPTH * 0.8);   // plain box: each face shows the whole icon
 for (const k in BLOCK_LOOK) { const [base, ink, icon] = BLOCK_LOOK[k]; blockMats[k] = new THREE.MeshStandardMaterial({map: iconTexture(base, ink, icon), emissive: new THREE.Color(ink), emissiveIntensity: 0.18, emissiveMap: null, roughness: 0.6}); }
 const bTiles = [];
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x] >= 2 && grid[y][x] !== 10) {
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x] >= 2 && grid[y][x] !== 10 && grid[y][x] !== 12) {
   const type = grid[y][x];
   const m = new THREE.Mesh(iconBoxGeo, blockMats[type]); m.position.set(x + 0.5, y + 0.5, 0); m.castShadow = true; scene.add(m);
   bTiles.push({x, y, m, type});
@@ -336,6 +338,7 @@ function solidFor(x, y, who) {
   if (t === 1) return true;
   if (t === 2) return !(who === 'p' && player.boosting);
   if (t === 10) return y < sinkWall.y1 + 1 - sinkWall.off;
+  if (t === 12) { const q = pillarAt[x]; return q && y + 1 <= q.y1 + 1 - q.off + 1e-4; }   // rows partly sunk don't block; the ride code holds you on top
   return t >= 3;
 }
 function overlapsTiles(x, y, w, h, who) {
@@ -444,6 +447,28 @@ function stepBoomer(dt) {
     if (targetsLeft() && b.hit.length) { for (const [x, y] of b.hit) { grid[y][x] = 11; for (const t of bTiles) if (t.x === x && t.y === y) t.m.visible = true; } toast('NOT ALL TARGETS', 'Hit all three in one throw.'); }
   }
 }
+// sinking pillars: stand on one and it starts sinking into the acid; it rises back once you're off it
+const pillars = [], pillarAt = {};
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x] === 12) { let q = pillarAt[x]; if (!q) { q = pillarAt[x] = {x, y0: y, y1: y, off: 0, on: 0, away: 0}; pillars.push(q); } q.y0 = Math.min(q.y0, y); q.y1 = Math.max(q.y1, y); }
+const PIT = pillars.length ? {x0: Math.min(...pillars.map(q => q.x)) - 3, x1: Math.max(...pillars.map(q => q.x)) + 4, y: pillars[0].y0} : null;
+function stepPillars(dt) {
+  const p = player;
+  for (const q of pillars) {
+    const full = q.y1 - q.y0 + 1.2;
+    const top = q.y1 + 1 - q.off;
+    const standing = p.vy <= 0.5 && Math.abs(p.x - (q.x + .5)) < 0.5 + PW / 2 - 0.05 && p.y >= top - 1.0 && p.y - top < 0.12;
+    if (standing) {
+      q.on += dt; q.away = 0;
+      if (q.on > 0.25) q.off = Math.min(full, q.off + 1.3 * dt);
+      const nt = q.y1 + 1 - q.off;
+      if (q.off < full) { p.y = nt; p.vy = 0; p.ground = true; p.coyote = 0.1; }   // ride it down
+    }
+    else { q.on = 0; q.away += dt; if (q.away > 1) q.off = Math.max(0, q.off - 2.2 * dt); }
+  }
+  if (PIT && p.x > PIT.x0 && p.x < PIT.x1 && p.y < PIT.y + 0.3) {   // fell in the acid
+    burst(p.x, p.y + 0.5, 8, blockMats[11]); Object.assign(p, {x: PIT.x0 - 0.5, y: PIT.y + 4, vx: 0, vy: 0}); shake = 0.2; toast('ACID!', 'Keep moving: the pillars sink while you stand on them.');
+  }
+}
 function playerInWall() { const p = player; return Math.abs(p.x - (sinkWall.x + .5)) < 0.5 + PW / 2; }
 function stepSinkWall(dt) {
   const w = sinkWall, full = w.y1 - w.y0 + 1;
@@ -457,6 +482,10 @@ function stepSinkWall(dt) {
 const sinkMesh = new THREE.Mesh(new THREE.BoxGeometry(0.96, sinkWall.y1 - sinkWall.y0 + 1, DEPTH * 0.8), new THREE.MeshStandardMaterial({map: iconTexture('#3a3f48', '#ff5a5a', 'target'), roughness: 0.7, emissive: 0xff3a3a, emissiveIntensity: 0.12}));
 sinkMesh.material.map.repeat.set(1, sinkWall.y1 - sinkWall.y0 + 1); sinkMesh.material.map.wrapT = THREE.RepeatWrapping;
 sinkMesh.castShadow = true; scene.add(sinkMesh);
+const pillarMat = new THREE.MeshStandardMaterial({map: iconTexture('#3a4a2a', '#c8ff5a', 'sink'), roughness: 0.7, emissive: 0x9aff3a, emissiveIntensity: 0.1});
+for (const q of pillars) { q.m = new THREE.Mesh(new THREE.BoxGeometry(0.96, q.y1 - q.y0 + 1, DEPTH * 0.8), pillarMat); q.m.castShadow = true; scene.add(q.m); }
+if (PIT) { const acid = new THREE.Mesh(new THREE.BoxGeometry(PIT.x1 - PIT.x0, 0.5, DEPTH), new THREE.MeshStandardMaterial({color: 0x2a6a10, emissive: 0x7aff30, emissiveIntensity: 0.9, transparent: true, opacity: 0.85}));
+  acid.position.set((PIT.x0 + PIT.x1) / 2, PIT.y + 0.1, 0); scene.add(acid); const al = new THREE.PointLight(0x7aff30, 8, 10, 1.5); al.position.set((PIT.x0 + PIT.x1) / 2, PIT.y + 1.5, 1); scene.add(al); }
 const lockOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.4), new THREE.MeshStandardMaterial({color: 0xff7070, emissive: 0xff3030, emissiveIntensity: 1.6}));
 lockOrb.position.set(lockPos.x + .5, lockPos.y + .9, 0); scene.add(lockOrb);
 
@@ -498,8 +527,15 @@ function stepPlayer(dt) {
     if (dir) p.face = dir;
   }
 
+  // shinespark: while boosting on the ground, press SLIDE (crouch) to store the charge for a few seconds
+  p.shine = Math.max(0, (p.shine || 0) - dt);
+  if (p.boosting && p.ground && input.slide && !p.slideHeld) {
+    p.shine = SHINE_T; p.boosting = false; p.boostT = 0; p.vx = 0; p.sliding = false; p.h = PH; shake = 0.12;
+    toast('SHINESPARK STORED', 'JUMP with no direction held to launch straight up.');
+  }
+  const slideNow = input.slide && !p.slideHeld; p.slideHeld = input.slide;
   // slide start
-  if (!p.aiming && input.slide && p.ground && !p.sliding && Math.abs(p.vx) > 2.5) {
+  if (!p.aiming && input.slide && p.ground && !p.sliding && !p.shine && Math.abs(p.vx) > 2.5) {
     p.sliding = true; p.slide = SLIDE_T; p.h = PH_SLIDE; p.vx = Math.sign(p.vx) * Math.max(Math.abs(p.vx), SLIDE_V);
   }
   if (p.sliding) {
@@ -510,7 +546,9 @@ function stepPlayer(dt) {
     if (!p.ground && p.slide <= 0 && !roof) { p.sliding = false; p.h = PH; }
   } else if (p.lock <= 0 && !p.aiming && !(p.hook && !p.ground)) {
     const max = p.boosting ? BOOST : RUN * (input.mag || 1);
-    const acc = p.ground ? ACC_G : ACC_A;
+    // steering straight back to the wall you just kicked off is quick, so you can climb one wall (Super Metroid style)
+    p.kickT = Math.max(0, (p.kickT || 0) - dt);
+    const acc = p.ground ? ACC_G : (p.kickT > 0 && dir === p.kickWall ? ACC_A * 2.4 : ACC_A);
     if (dir) {
       if (Math.sign(p.vx) !== dir && p.vx !== 0) p.vx += dir * (acc + FRIC) * dt;
       else if (Math.abs(p.vx) < max) p.vx = dir * Math.min(max, Math.abs(p.vx) + acc * dt);
@@ -538,11 +576,13 @@ function stepPlayer(dt) {
   }
   if (p.buffer > 0 && !p.aiming) {
     const roofOk = !p.sliding || !overlapsTiles(p.x, p.y, PW, PH, 'p');
-    if (p.coyote > 0 && roofOk) {
+    if (p.coyote > 0 && roofOk && p.shine > 0 && !dir) {        // neutral jump only: a diagonal jump doesn't fire it
+      p.spark = true; p.shine = 0; p.vx = 0; p.vy = SPARK_V; p.ground = false; p.coyote = 0; p.buffer = 0; shake = 0.25; toast('SHINESPARK!', '');
+    } else if (p.coyote > 0 && roofOk) {
       if (p.sliding) { p.sliding = false; p.h = PH; }
       p.vy = JUMP_V; p.ground = false; p.coyote = 0; p.buffer = 0;
     } else if (!p.ground && p.wall) {
-      p.vy = WJ_VY; p.vx = -p.wall * WJ_VX; p.face = -p.wall; p.lock = WJ_LOCK; p.buffer = 0; p.wall = 0;
+      p.vy = WJ_VY; p.vx = -p.wall * WJ_VX; p.face = -p.wall; p.lock = WJ_LOCK; p.buffer = 0; p.kickWall = p.wall; p.kickT = 0.6; p.wall = 0;
       p.wjT = BLAST_WIN;
       if (lastBlast && simTime - lastBlast.t <= BLAST_WIN && Math.hypot(lastBlast.x - p.x, lastBlast.y - (p.y + 0.9)) < BLAST_R) blastJump();
     }
@@ -551,7 +591,7 @@ function stepPlayer(dt) {
   p.jumpHeld = input.jump;
 
   // gravity, wall slide
-  p.vy += G * dt;
+  if (p.spark) { p.vy = SPARK_V; p.vx = 0; } else p.vy += G * dt;
   if (p.hook) {   // on the grapple: reel with the stick, swing with left/right, the rope never stretches
     const H = p.hook;
     if (input.ay > 0.5) H.len = Math.max(1.6, H.len - 7 * dt); else if (input.ay < -0.5) H.len = Math.min(HOOK_RANGE, H.len + 7 * dt);
@@ -602,7 +642,9 @@ function stepPlayer(dt) {
   const wasGround = p.ground;
   p.ground = false;
   const ty = overlapsTiles(p.x, ny, PW, p.h, 'p');
-  if (ty) {
+  if (ty && p.spark && tileAt(ty.tx, ty.ty) === 2) { breakBoostWall(ty.tx, ty.ty); }   // a spark smashes speed blocks
+  else if (ty) {
+    if (p.spark) { p.spark = false; shake = 0.35; burst(p.x, p.y + p.h, 10, blockMats[2]); }   // slam into the ceiling
     if (p.vy <= 0) { ny = ty.ty + 1; p.ground = true; }
     else { ny = ty.ty - p.h; }
     p.vy = 0;
@@ -737,11 +779,11 @@ function reset() {
   // restore the speed wall
   for (const t of bTiles) { grid[t.y][t.x] = t.type; t.m.visible = true; }
   Object.assign(player, {x: start.x + 0.5, y: start.y, vx: 0, vy: 0, h: PH, ground: true, face: 1, wall: 0, slide: 0, sliding: false,
-    boostT: 0, boosting: false, hasBoost: false, lock: 0, jumpHeld: false, coyote: 0, buffer: 0});
+    boostT: 0, boosting: false, hasBoost: false, lock: 0, jumpHeld: false, coyote: 0, buffer: 0, shine: 0, spark: false, slideHeld: false});
   Object.assign(crate, {x: crateStart.x + 0.5, y: crateStart.y, vx: 0, vy: 0});
   for (const r of rockets) scene.remove(r.m); rockets.length = 0; for (const M of mines) scene.remove(M.m); mines.length = 0; lastBlast = null; player.wjT = 0; player.fireCd = 0; player.blasted = false; player.fireHeld = false; player.charge = 0; player.hook = null; player.weapon = 0; player.hookHeld = false; player.wpnHeld = false; wpnBtn.textContent = 'BEAM';
   orb.visible = true; orbLight.visible = true;
-  boomer = null; boomMesh.visible = false; Object.assign(sinkWall, {off: 0, state: 'up', t: 0}); lockOrb.visible = false; player.lockN = LOCK_MAX; player.hasBoost = true; orb.visible = false; orbLight.visible = false; player.swordHeld = false; player.slashCd = 0;
+  boomer = null; boomMesh.visible = false; Object.assign(sinkWall, {off: 0, state: 'up', t: 0}); for (const q of pillars) Object.assign(q, {off: 0, on: 0, away: 0}); lockOrb.visible = false; player.lockN = LOCK_MAX; player.hasBoost = true; orb.visible = false; orbLight.visible = false; player.swordHeld = false; player.slashCd = 0;
   time = 0; running = true; done = false; started = false;
   document.getElementById('end').style.display = 'none';
   document.getElementById('abil').textContent = 'All abilities unlocked';
@@ -762,6 +804,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyR') reset(); });
 
 function hintFor() {
   const p = player;
+  if (p.x > 120.6) return 'Sinking pillars: they drop into the acid while you stand on them. Keep hopping!';
   if (p.x > 99) return !lockOrb.visible ? 'Hold SWORD, point the stick up at the three targets, let go. The sword locks on, hits all three and comes back. Then run through quick!' : p.x > 104 ? 'Grab the red LOCK-ON upgrade.' : 'Laser sword: tap SWORD to slash the cyan block.';
   if (p.x > 63) return p.x > 84 ? 'Grapple: hold HOOK, point the stick at the blue hook block, let go to fire. Stick up reels in; swing and JUMP off onto the ledge.' : 'Ability Lab: switch weapons with the top button. Each block\'s icon shows what breaks it (see the sign).';
   if (p.hasBoost) return 'Run left to the far wall, then hold → on the long straight. When you glow, you can smash the orange wall.';
@@ -791,7 +834,7 @@ const ROOMS = [
   {name: 'Wall-Jump Shaft', x0: 23, x1: 34, y0: 1, y1: 20},
   {name: 'Booster Run', x0: 34, x1: 63, y0: 1, y1: 20},
   {name: 'Ability Lab', x0: 63, x1: 99, y0: 1, y1: 14},
-  {name: 'Sword Hall', x0: 99, x1: 129, y0: 5, y1: 14},
+  {name: 'Sword Hall', x0: 99, x1: 149, y0: 1, y1: 14},
 ];
 function roomAt(x, y) { return ROOMS.find(r => x >= r.x0 && x < r.x1) || ROOMS[0]; }
 let curRoom = null, camSweep = 1;
@@ -818,7 +861,7 @@ function sim(dt) {
     if (!started && (input.l || input.r || input.jump)) started = true;
     if (started) time += dt;
     const sub = 3;
-    for (let i = 0; i < sub; i++) { simTime += dt / sub; stepPlayer(dt / sub); stepRockets(dt / sub); stepBoomer(dt / sub); stepSinkWall(dt / sub); stepMines(dt / sub); stepCrate(dt / sub); }
+    for (let i = 0; i < sub; i++) { simTime += dt / sub; stepPlayer(dt / sub); stepRockets(dt / sub); stepBoomer(dt / sub); stepSinkWall(dt / sub); stepPillars(dt / sub); stepMines(dt / sub); stepCrate(dt / sub); }
     // pickup
     if (orb.visible && Math.abs(player.x - (pickup.x + .5)) < 0.8 && Math.abs(player.y + 0.8 - (pickup.y + .5)) < 1.2) {
       orb.visible = false; orbLight.visible = false; player.hasBoost = true;
@@ -831,7 +874,7 @@ function sim(dt) {
     if (Math.abs(player.x - (exitPos.x + .5)) < 0.8 && player.y < exitPos.y + 1) finish();
     hintEl.textContent = hintFor();
   }
-  window.__state = {sword: boomer ? [+boomer.x.toFixed(2), +boomer.y.toFixed(2)] : null, lockN: player.lockN || 1, sink: [sinkWall.state, +sinkWall.off.toFixed(2)], targets: targetsLeft(), hook: player.hook ? {x: +player.hook.x.toFixed(2), y: +player.hook.y.toFixed(2), len: +player.hook.len.toFixed(2)} : null, weapon: WEAPONS[player.weapon || 0], aiming: !!player.aiming, aimA: player.aimA, rockets: rockets.map(r => [+r.x.toFixed(2), +r.y.toFixed(2)]), blasted: !!player.blasted, x: player.x, y: player.y, vx: player.vx, vy: player.vy, ground: player.ground, wall: player.wall, sliding: player.sliding, boosting: player.boosting, hasBoost: player.hasBoost, crateX: crate.x, crateY: crate.y, done, time};
+  window.__state = {sword: boomer ? [+boomer.x.toFixed(2), +boomer.y.toFixed(2)] : null, lockN: player.lockN || 1, sink: [sinkWall.state, +sinkWall.off.toFixed(2)], targets: targetsLeft(), pillars: pillars.map(q => +q.off.toFixed(2)), hook: player.hook ? {x: +player.hook.x.toFixed(2), y: +player.hook.y.toFixed(2), len: +player.hook.len.toFixed(2)} : null, weapon: WEAPONS[player.weapon || 0], aiming: !!player.aiming, aimA: player.aimA, rockets: rockets.map(r => [+r.x.toFixed(2), +r.y.toFixed(2)]), blasted: !!player.blasted, shine: +(player.shine || 0).toFixed(2), spark: !!player.spark, x: player.x, y: player.y, vx: player.vx, vy: player.vy, ground: player.ground, wall: player.wall, sliding: player.sliding, boosting: player.boosting, hasBoost: player.hasBoost, crateX: crate.x, crateY: crate.y, done, time};
 }
 window.__tp = (x, y) => { player.x = x; player.y = y; player.vx = player.vy = 0; };
 window.__step = n => { for (let i = 0; i < n; i++) sim(1 / 60); return window.__state; };
@@ -893,7 +936,7 @@ function render(dt) {
     sight.visible = (p.charge || 0) > 0.12;   // the aim line only shows while you charge
     if (sight.visible) { const a = p.aimA !== undefined ? p.aimA : (p.face > 0 ? 0 : Math.PI), ox = p.x + Math.cos(a) * 0.45, oy = p.y + 1.25 + Math.sin(a) * 0.45, L = sightLen(ox, oy, a);
       sight.position.set(ox, oy, 0.05); sight.rotation.z = a; sight.scale.x = L; }
-    const glow = p.boosting ? 1 : p.boostT / BOOST_CHARGE * 0.5;
+    const glow = p.boosting || p.spark ? 1 : p.shine > 0 ? 0.6 + Math.sin(performance.now() / 60) * 0.4 : p.boostT / BOOST_CHARGE * 0.5;
     robot.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setRGB(1, 0.45, 0.05); o.material.emissiveIntensity = glow * (0.6 + Math.sin(performance.now() / 40) * 0.25); } });
     if (p.boosting && Math.random() < 0.8) {
       const g = new THREE.Mesh(trailGeo, trailMat.clone()); g.position.set(p.x - Math.sign(p.vx) * 0.3, p.y + 0.9 + (Math.random() - 0.5) * 0.6, -0.1);
@@ -905,6 +948,7 @@ function render(dt) {
   for (const r of rockets) r.m.position.set(r.x, r.y, 0);
   if (boomer) { boomMesh.position.set(boomer.x, boomer.y, 0.1); boomMesh.rotation.z = boomer.spin; }
   slashMesh.visible = slashFx > 0; if (slashFx > 0) { const p = player; slashMesh.position.set(p.x + p.face * 0.2, p.y + 1.15, 0.12); slashMesh.scale.x = p.face; slashMesh.material.opacity = slashFx / 0.14; slashFx -= dt; }
+  for (const q of pillars) q.m.position.set(q.x + .5, (q.y0 + q.y1 + 1) / 2 - q.off, 0);
   sinkMesh.position.set(sinkWall.x + .5, (sinkWall.y0 + sinkWall.y1 + 1) / 2 - sinkWall.off, 0);
   lockOrb.rotation.y += dt * 2;
   for (const M of mines) { M.m.position.set(M.x, M.y + 0.07, 0); M.m.material.emissiveIntensity = (Math.floor(M.t * (M.t > MINE_FUSE * 0.6 ? 12 : 4)) % 2) ? 2.5 : 0.3; }
