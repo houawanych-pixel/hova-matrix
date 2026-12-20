@@ -24,7 +24,7 @@
   #stickZone{position:fixed;left:0;bottom:0;width:45vw;height:70vh;touch-action:none}
   #stick{position:fixed;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(140,200,255,.45);background:radial-gradient(circle,rgba(40,70,110,.35),rgba(20,35,60,.25));left:110px;bottom:auto;top:calc(100vh - 120px);pointer-events:none}
   #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(150,200,255,.55);border:2px solid #cfe6ff;box-shadow:0 0 12px rgba(90,160,255,.6)}
-  #padR{flex-wrap:wrap;width:250px;justify-content:flex-end;align-items:flex-end}
+  #padR{flex-wrap:wrap;width:340px;justify-content:flex-end;align-items:flex-end}
   @media (hover:hover) and (pointer:fine){#stickZone,#stick{display:none}}
   #end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,12,.6)}
   #end .box{background:rgba(12,22,36,.92);border:1px solid rgba(140,200,255,.35);border-radius:14px;padding:22px 30px;text-align:center}
@@ -44,7 +44,7 @@
 <button id="fs" aria-label="Full screen">⛶</button>
 <div id="toast"></div>
 <div id="stickZone"></div><div id="stick"><div id="knob"></div></div>
-<div class="pad" id="padR"><div class="btn" id="bF">FIRE</div><div class="btn" id="bS">SLIDE</div><div class="btn" id="bJump">JUMP</div></div>
+<div class="pad" id="padR"><div class="btn" id="bW" style="font-size:12px;text-align:center">BEAM</div><div class="btn" id="bH">HOOK</div><div class="btn" id="bF">FIRE</div><div class="btn" id="bS">SLIDE</div><div class="btn" id="bJump">JUMP</div></div>
 <div id="end"><div class="box"><h2>AREA CLEAR</h2><p id="endTime"></p><p id="endBest"></p><button id="again">Run it again</button></div></div>
 <div id="rot">Turn your phone sideways to play.</div>
 
@@ -101,7 +101,9 @@ const tileAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 1 : grid[y][x];
 // ---------------------------------------------------------------- tuning
 const G = -30, JUMP_V = 12.2, RUN = 7, BOOST = 13.5, ACC_G = 42, ACC_A = 26, FRIC = 34;
 const WALL_SLIDE = -2.6, WJ_VY = 11.6, WJ_VX = 7.5, WJ_LOCK = 0.17;
-const CHARGE_T = 0.75, SHOT_V = 30;
+const CHARGE_T = 0.75, SHOT_V = 30, HOOK_RANGE = 14, WEAPONS = ['BEAM', 'MISSILE', 'SUPER MISSILE', 'MINE'];
+const SHOTS = {beam: {v: 30, life: 0.8, cd: 0.16, size: 0.25, jump: false}, charge: {v: 22, life: 1.2, cd: 0.2, size: 1, jump: true}, missile: {v: 24, life: 1.2, cd: 0.32, size: 0.6, jump: false}, super: {v: 20, life: 1.4, cd: 0.9, size: 1.4, jump: true}, mine: {cd: 0.5, size: 1.1, jump: true}};
+const MINE_FUSE = 1.3, MINE_THROW = 13;
 const BLAST_VY = 17.5, BLAST_WIN = 0.14, BLAST_R = 1.8, ROCKET_V = 22;
 const PW = 0.8, PH = 1.7, PH_SLIDE = 0.8, SLIDE_V = 9, SLIDE_T = 0.5, BOOST_CHARGE = 0.9;
 
@@ -231,12 +233,12 @@ const trail = [];
 const trailGeo = new THREE.PlaneGeometry(0.5, 1.4), trailMat = new THREE.MeshBasicMaterial({color: 0xff8a2a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false});
 
 // ---------------------------------------------------------------- input
-const input = {l: false, r: false, jump: false, slide: false, fire: false, aim: false, ax: 0, ay: 0, mag: 1};
+const input = {l: false, r: false, jump: false, slide: false, fire: false, hook: false, wpn: false, aim: false, ax: 0, ay: 0, mag: 1};
 window.__input = input;   // (tests drive this)
 const keys = {};
-addEventListener('keydown', e => { keys[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
-const touch = {l: false, r: false, jump: false, slide: false, fire: false, aim: false, mag: 1, down: false, ax: 0, ay: 0};
+const touch = {l: false, r: false, jump: false, slide: false, fire: false, hook: false, wpn: false, aim: false, mag: 1, down: false, ax: 0, ay: 0};
 // analog stick (Homelancer style): it appears where your thumb lands on the left side; push left/right to run
 // (how far you push sets the speed), pull down to slide
 {
@@ -258,7 +260,7 @@ const touch = {l: false, r: false, jump: false, slide: false, fire: false, aim: 
   zone.addEventListener('pointermove', move); zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
 }
 const held = new Map();
-for (const [id, k] of [['bJump', 'jump'], ['bS', 'slide'], ['bF', 'fire']]) {
+for (const [id, k] of [['bJump', 'jump'], ['bS', 'slide'], ['bF', 'fire'], ['bH', 'hook'], ['bW', 'wpn']]) {
   const el = document.getElementById(id);
   const on = e => { e.preventDefault(); touch[k] = true; el.classList.add('on'); held.set(e.pointerId, [k, el]); };
   el.addEventListener('pointerdown', on);
@@ -279,6 +281,8 @@ function readInput() {
   const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
   input.ax = kx || ky ? kx : touch.ax; input.ay = kx || ky ? ky : touch.ay;
   input.slide = !!(keys.ShiftLeft || keys.KeyJ || touch.slide);
+  input.hook = !!(keys.KeyG || keys.KeyU || touch.hook);
+  input.wpn = !!(keys.KeyQ || keys.Tab || touch.wpn);
   input.mag = (keys.ArrowLeft || keys.ArrowRight || keys.KeyA || keys.KeyD) ? 1 : touch.mag;
   input.fire = !!(keys.KeyF || keys.KeyL || keys.ControlLeft || touch.fire);
 }
@@ -321,9 +325,18 @@ function stepPlayer(dt) {
   p.lock = Math.max(0, p.lock - dt);
   p.wjT = Math.max(0, (p.wjT || 0) - dt);
   p.fireCd = Math.max(0, (p.fireCd || 0) - dt);
-  if (input.fire && !p.fireHeld && p.fireCd <= 0) fireShot(false);
-  if (input.fire) p.charge = Math.min(CHARGE_T, (p.charge || 0) + dt);
-  else { if (p.fireHeld && p.charge >= CHARGE_T) fireShot(true); p.charge = 0; }
+  if (input.wpn && !p.wpnHeld) { p.weapon = ((p.weapon || 0) + 1) % WEAPONS.length; p.charge = 0; wpnBtn.textContent = WEAPONS[p.weapon]; toast(WEAPONS[p.weapon], ''); }
+  p.wpnHeld = input.wpn;
+  const wk = ['beam', 'missile', 'super', 'mine'][p.weapon || 0];
+  if (input.fire && !p.fireHeld && p.fireCd <= 0) { if (wk === 'mine') dropMine(); else fireShot(wk); }
+  if (input.fire && wk === 'beam') p.charge = Math.min(CHARGE_T, (p.charge || 0) + dt);
+  else { if (p.fireHeld && p.charge >= CHARGE_T) fireShot('charge'); p.charge = 0; }
+  // grapple beam (Metroid Dread): hold HOOK to aim the blue line with the stick, let go to fire it
+  if (input.hook && !p.hookHeld && p.hook) { p.hook = null; p.hookCd = 0.2; }        // tap HOOK again to let go
+  else if (!input.hook && p.hookHeld && !p.hook && p.hookAiming) fireHook();
+  p.hookAiming = input.hook && !p.hook && (p.hookCd || 0) <= 0;
+  p.hookCd = Math.max(0, (p.hookCd || 0) - dt);
+  p.hookHeld = input.hook;
   p.fireHeld = input.fire;
   const dir = (input.r ? 1 : 0) - (input.l ? 1 : 0);
   // aiming (Metroid): the stick points the gun all the way round while you move; near level counts as straight ahead
@@ -345,7 +358,7 @@ function stepPlayer(dt) {
     if (p.slide <= 0 && !roof) { p.sliding = false; p.h = PH; }
     else if (p.slide <= 0 && roof) p.vx = Math.sign(p.vx || p.face) * Math.max(Math.abs(p.vx), 4.5);
     if (!p.ground && p.slide <= 0 && !roof) { p.sliding = false; p.h = PH; }
-  } else if (p.lock <= 0 && !p.aiming) {
+  } else if (p.lock <= 0 && !p.aiming && !(p.hook && !p.ground)) {
     const max = p.boosting ? BOOST : RUN * (input.mag || 1);
     const acc = p.ground ? ACC_G : ACC_A;
     if (dir) {
@@ -370,6 +383,9 @@ function stepPlayer(dt) {
   p.coyote = p.ground ? 0.1 : Math.max(0, p.coyote - dt);
   const pressed = input.jump && !p.jumpHeld;
   p.buffer = pressed ? 0.12 : Math.max(0, p.buffer - dt);
+  if (p.buffer > 0 && p.hook) {   // jump off the grapple, keeping the swing
+    p.hook = null; p.vy = Math.max(p.vy, 9); p.buffer = 0; p.hookCd = 0.2;
+  }
   if (p.buffer > 0 && !p.aiming) {
     const roofOk = !p.sliding || !overlapsTiles(p.x, p.y, PW, PH, 'p');
     if (p.coyote > 0 && roofOk) {
@@ -386,6 +402,13 @@ function stepPlayer(dt) {
 
   // gravity, wall slide
   p.vy += G * dt;
+  if (p.hook) {   // on the grapple: reel with the stick, swing with left/right, the rope never stretches
+    const H = p.hook;
+    if (input.ay > 0.5) H.len = Math.max(1.6, H.len - 7 * dt); else if (input.ay < -0.5) H.len = Math.min(HOOK_RANGE, H.len + 7 * dt);
+    if (!p.ground && dir) p.vx += dir * 11 * dt;
+    const rx = p.x - H.x, ry = p.y + 1.3 - H.y, d = Math.hypot(rx, ry);
+    if (d >= H.len - 0.02) { const nx = rx / d, ny = ry / d, vr = p.vx * nx + p.vy * ny; if (vr > 0) { p.vx -= vr * nx; p.vy -= vr * ny; } }
+  }
   if (p.vy < -22) p.vy = -22;
 
   // X move
@@ -440,6 +463,10 @@ function stepPlayer(dt) {
     else if (p.vy > 0) { ny = cb2.y - p.h; p.vy = 0; }
   }
   p.y = ny;
+  if (p.hook) {   // pull back onto the rope's length
+    const H = p.hook, rx = p.x - H.x, ry = p.y + 1.3 - H.y, d = Math.hypot(rx, ry);
+    if (d > H.len + 0.02) { const tx = H.x + rx / d * H.len, ty = H.y + ry / d * H.len - 1.3; if (!overlapsTiles(tx, ty, PW, p.h, 'p')) { p.x = tx; p.y = ty; } }
+  }
   if (p.ground && !wasGround && !p.sliding) landPuff = 0.2;
   if (p.ground || p.wall) p.blasted = false;
 }
@@ -455,19 +482,51 @@ const rocketGeo = new THREE.CapsuleGeometry(0.07, 0.32, 3, 8); rocketGeo.rotateZ
 const rocketMat = new THREE.MeshStandardMaterial({color: 0xffe0b0, emissive: 0xff8a2a, emissiveIntensity: 2.2});
 const boltGeo = new THREE.CapsuleGeometry(0.05, 0.22, 3, 6); boltGeo.rotateZ(Math.PI / 2);
 const boltMat = new THREE.MeshBasicMaterial({color: 0x9fe0ff});
-function fireShot(big) {
-  const p = player;
-  p.fireCd = big ? 0.2 : 0.16;
+const missileMat = new THREE.MeshStandardMaterial({color: 0xd0d6de, emissive: 0xff5030, emissiveIntensity: 1.6});
+const superMat = new THREE.MeshStandardMaterial({color: 0x3fdc7a, emissive: 0x2aff8a, emissiveIntensity: 1.8});
+function fireShot(kind) {
+  const p = player, S = SHOTS[kind], big = kind !== 'beam';
+  p.fireCd = S.cd;
   let a;
   if (p.wall) a = p.wall > 0 ? 0 : Math.PI;                       // on a wall you fire into it
   else if (p.aimA !== undefined) a = p.aimA;                       // free aim
   else if (input.ay > 0.6 && Math.abs(input.ax) < 0.4) a = Math.PI / 2;   // stick up: straight up
   else a = p.face > 0 ? 0 : Math.PI;
   const cx = Math.cos(a), cy = Math.sin(a), oy = p.sliding ? 0.45 : 1.25;
-  const m = new THREE.Mesh(big ? rocketGeo : boltGeo, big ? rocketMat : boltMat); m.rotation.z = a; scene.add(m);
-  const v = big ? ROCKET_V : SHOT_V;
-  rockets.push({x: p.x + cx * 0.45, y: p.y + oy + cy * 0.45, vx: cx * v, vy: cy * v, life: big ? 1.2 : 0.8, big, m});
+  const m = new THREE.Mesh(big ? rocketGeo : boltGeo, kind === 'super' ? superMat : kind === 'missile' ? missileMat : big ? rocketMat : boltMat); m.rotation.z = a;
+  if (kind === 'super') m.scale.setScalar(1.5); scene.add(m);
+  rockets.push({x: p.x + cx * 0.45, y: p.y + oy + cy * 0.45, vx: cx * S.v, vy: cy * S.v, life: S.life, kind, m});
+  if (kind === 'super') { p.vx -= cx * 3; shake = Math.max(shake, 0.12); }   // a super missile kicks back
   muzzle = 0.06;
+}
+function hookAngle() { const p = player; return p.aimA !== undefined ? p.aimA : (p.face > 0 ? 0.96 : Math.PI - 0.96); }
+function fireHook() {
+  const p = player, a = hookAngle(), ox = p.x, oy = p.y + 1.3, cx = Math.cos(a), cy = Math.sin(a);
+  for (let d = 0.3; d <= HOOK_RANGE; d += 0.08) {
+    const x = ox + cx * d, y = oy + cy * d, t = tileAt(Math.floor(x), Math.floor(y));
+    if (t === 1) { const hx = ox + cx * (d - 0.08), hy = oy + cy * (d - 0.08); p.hook = {x: hx, y: hy, len: Math.max(1.6, d - 0.08)}; hookFlash = 0.15; return; }
+    if (t) break;
+  }
+  hookMiss = 0.18;   // nothing in reach: the beam flicks out and back
+}
+let hookFlash = 0, hookMiss = 0;
+// mines: drop one at your feet, it blinks and blows after a short fuse; stand on it to be thrown up (a bomb jump)
+const mines = [];
+const mineGeo = new THREE.CylinderGeometry(0.22, 0.26, 0.14, 12), mineMat = new THREE.MeshStandardMaterial({color: 0x30343a, emissive: 0xff2020, emissiveIntensity: 0.5});
+function dropMine() {
+  const p = player; p.fireCd = SHOTS.mine.cd;
+  if (mines.length >= 3) return;
+  const m = new THREE.Mesh(mineGeo, mineMat.clone()); m.castShadow = true; scene.add(m);
+  mines.push({x: p.x, y: p.y + 0.3, vy: 0, t: 0, m});
+}
+function stepMines(dt) {
+  for (let i = mines.length - 1; i >= 0; i--) {
+    const M = mines[i];
+    M.t += dt; M.vy += G * dt; let ny = M.y + M.vy * dt;
+    if (tileAt(Math.floor(M.x), Math.floor(ny))) { ny = Math.floor(ny) + 1; M.vy = 0; }
+    M.y = ny;
+    if (M.t >= MINE_FUSE) { explode(M.x, M.y + 0.2, 'mine'); scene.remove(M.m); mines.splice(i, 1); }
+  }
 }
 function stepRockets(dt) {
   for (let i = rockets.length - 1; i >= 0; i--) {
@@ -475,12 +534,15 @@ function stepRockets(dt) {
     r.x += r.vx * dt; r.y += (r.vy || 0) * dt; r.life -= dt;
     const t = tileAt(Math.floor(r.x), Math.floor(r.y));
     const hitCrate = Math.abs(r.x - crate.x) < 0.5 && r.y > crate.y && r.y < crate.y + 1;
-    if (t || hitCrate || r.life <= 0) { const sp = Math.hypot(r.vx, r.vy || 0) || 1; explode(r.x - r.vx / sp * 0.1, r.y - (r.vy || 0) / sp * 0.1, r.big); scene.remove(r.m); rockets.splice(i, 1); }
+    if (t || hitCrate || r.life <= 0) { const sp = Math.hypot(r.vx, r.vy || 0) || 1; explode(r.x - r.vx / sp * 0.1, r.y - (r.vy || 0) / sp * 0.1, r.kind); scene.remove(r.m); rockets.splice(i, 1); }
   }
 }
-function explode(x, y, big) {
-  blasts.push({x, y, age: 0, big});
-  if (!big) return;                       // a normal shot just pops
+function explode(x, y, kind) {
+  const S = SHOTS[kind] || SHOTS.beam;
+  blasts.push({x, y, age: 0, big: kind !== 'beam', size: S.size, kind});
+  if (kind === 'super') shake = Math.max(shake, 0.3);
+  if (!S.jump) return;                    // beam shots and missiles don't throw you
+  if (kind === 'mine') { const p = player; if (Math.abs(x - p.x) < 1.3 && p.y - y < 1.2 && p.y - y > -0.6) { p.vy = Math.max(p.vy, MINE_THROW); p.ground = false; shake = 0.2; } }
   lastBlast = {x, y, t: simTime};
   const p = player;
   if (p.wjT > 0 && Math.hypot(x - p.x, y - (p.y + 0.9)) < BLAST_R) blastJump();
@@ -492,6 +554,8 @@ function blastJump() {
   p.blasted = true; p.wjT = 0; shake = 0.25; toast('BLAST JUMP!', '');
 }
 const blasts = [];
+const hookLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineBasicMaterial({color: 0x4fb4ff, transparent: true, opacity: 0.8})); hookLine.visible = false; scene.add(hookLine);
+const wpnBtn = document.getElementById('bW');
 const chargeOrb = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({color: 0x9fe0ff})); chargeOrb.visible = false; scene.add(chargeOrb);
 let muzzle = 0;
 // laser sight while aiming: from the gun to the first wall
@@ -524,7 +588,7 @@ function reset() {
   Object.assign(player, {x: start.x + 0.5, y: start.y, vx: 0, vy: 0, h: PH, ground: true, face: 1, wall: 0, slide: 0, sliding: false,
     boostT: 0, boosting: false, hasBoost: false, lock: 0, jumpHeld: false, coyote: 0, buffer: 0});
   Object.assign(crate, {x: crateStart.x + 0.5, y: crateStart.y, vx: 0, vy: 0});
-  for (const r of rockets) scene.remove(r.m); rockets.length = 0; lastBlast = null; player.wjT = 0; player.fireCd = 0; player.blasted = false; player.fireHeld = false; player.charge = 0;
+  for (const r of rockets) scene.remove(r.m); rockets.length = 0; for (const M of mines) scene.remove(M.m); mines.length = 0; lastBlast = null; player.wjT = 0; player.fireCd = 0; player.blasted = false; player.fireHeld = false; player.charge = 0; player.hook = null; player.weapon = 0; player.hookHeld = false; player.wpnHeld = false; wpnBtn.textContent = 'BEAM';
   orb.visible = true; orbLight.visible = true;
   time = 0; running = true; done = false; started = false;
   document.getElementById('end').style.display = 'none';
@@ -598,7 +662,7 @@ function sim(dt) {
     if (!started && (input.l || input.r || input.jump)) started = true;
     if (started) time += dt;
     const sub = 3;
-    for (let i = 0; i < sub; i++) { simTime += dt / sub; stepPlayer(dt / sub); stepRockets(dt / sub); stepCrate(dt / sub); }
+    for (let i = 0; i < sub; i++) { simTime += dt / sub; stepPlayer(dt / sub); stepRockets(dt / sub); stepMines(dt / sub); stepCrate(dt / sub); }
     // pickup
     if (orb.visible && Math.abs(player.x - (pickup.x + .5)) < 0.8 && Math.abs(player.y + 0.8 - (pickup.y + .5)) < 1.2) {
       orb.visible = false; orbLight.visible = false; player.hasBoost = true;
@@ -608,8 +672,9 @@ function sim(dt) {
     if (Math.abs(player.x - (exitPos.x + .5)) < 0.8 && player.y < exitPos.y + 1) finish();
     hintEl.textContent = hintFor();
   }
-  window.__state = {aiming: !!player.aiming, aimA: player.aimA, rockets: rockets.map(r => [+r.x.toFixed(2), +r.y.toFixed(2)]), blasted: !!player.blasted, x: player.x, y: player.y, vx: player.vx, vy: player.vy, ground: player.ground, wall: player.wall, sliding: player.sliding, boosting: player.boosting, hasBoost: player.hasBoost, crateX: crate.x, crateY: crate.y, done, time};
+  window.__state = {hook: player.hook ? {x: +player.hook.x.toFixed(2), y: +player.hook.y.toFixed(2), len: +player.hook.len.toFixed(2)} : null, weapon: WEAPONS[player.weapon || 0], aiming: !!player.aiming, aimA: player.aimA, rockets: rockets.map(r => [+r.x.toFixed(2), +r.y.toFixed(2)]), blasted: !!player.blasted, x: player.x, y: player.y, vx: player.vx, vy: player.vy, ground: player.ground, wall: player.wall, sliding: player.sliding, boosting: player.boosting, hasBoost: player.hasBoost, crateX: crate.x, crateY: crate.y, done, time};
 }
+window.__tp = (x, y) => { player.x = x; player.y = y; player.vx = player.vy = 0; };
 window.__step = n => { for (let i = 0; i < n; i++) sim(1 / 60); return window.__state; };
 function render(dt) {
   document.getElementById('time').textContent = fmt(time);
@@ -657,8 +722,17 @@ function render(dt) {
     if (chargeOrb.visible) { const a = p.aimA !== undefined ? p.aimA : (p.face > 0 ? 0 : Math.PI), f = p.charge / CHARGE_T;
       chargeOrb.position.set(p.x + Math.cos(a) * 0.5, p.y + (p.sliding ? 0.45 : 1.25) + Math.sin(a) * 0.5, 0.1);
       chargeOrb.scale.setScalar(0.08 + f * 0.2 + (f >= 1 ? Math.sin(performance.now() / 40) * 0.03 : 0)); chargeOrb.material.color.setHex(f >= 1 ? 0xffb04a : 0x9fe0ff); }
-    sight.visible = p.aimA !== undefined;
-    if (sight.visible) { const a = p.aimA, ox = p.x + Math.cos(a) * 0.45, oy = p.y + 1.25 + Math.sin(a) * 0.45, L = sightLen(ox, oy, a);
+    hookLine.visible = !!p.hookAiming || !!p.hook || hookMiss > 0;
+    if (hookLine.visible) {
+      const ox = p.x, oy = p.y + 1.3;
+      let ex, ey;
+      if (p.hook) { ex = p.hook.x; ey = p.hook.y; hookLine.material.opacity = 1; }
+      else { const a = hookAngle(), L = p.hookAiming ? Math.min(HOOK_RANGE, sightLen(ox, oy, a)) : HOOK_RANGE * (hookMiss / 0.18); ex = ox + Math.cos(a) * L; ey = oy + Math.sin(a) * L; hookLine.material.opacity = p.hookAiming ? 0.75 : 0.5; }
+      hookLine.position.set(ox, oy, 0.06); hookLine.rotation.z = Math.atan2(ey - oy, ex - ox); hookLine.scale.x = Math.hypot(ex - ox, ey - oy);
+      hookMiss = Math.max(0, hookMiss - dt);
+    }
+    sight.visible = (p.charge || 0) > 0.12;   // the aim line only shows while you charge
+    if (sight.visible) { const a = p.aimA !== undefined ? p.aimA : (p.face > 0 ? 0 : Math.PI), ox = p.x + Math.cos(a) * 0.45, oy = p.y + 1.25 + Math.sin(a) * 0.45, L = sightLen(ox, oy, a);
       sight.position.set(ox, oy, 0.05); sight.rotation.z = a; sight.scale.x = L; }
     const glow = p.boosting ? 1 : p.boostT / BOOST_CHARGE * 0.5;
     robot.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setRGB(1, 0.45, 0.05); o.material.emissiveIntensity = glow * (0.6 + Math.sin(performance.now() / 40) * 0.25); } });
@@ -670,11 +744,12 @@ function render(dt) {
   for (let i = trail.length - 1; i >= 0; i--) { const t = trail[i]; t.life -= dt; t.g.material.opacity = Math.max(0, t.life / 0.25 * 0.5); t.g.scale.x = 1 + (0.25 - t.life) * 6; if (t.life <= 0) { scene.remove(t.g); trail.splice(i, 1); } }
   for (let i = debris.length - 1; i >= 0; i--) { const d = debris[i], u = d.userData; u.vy += G * 0.7 * dt; d.position.x += u.vx * dt; d.position.y += u.vy * dt; d.position.z += u.vz * dt; d.rotation.x += u.r * dt; d.rotation.y += u.r * dt; u.life -= dt; if (d.position.y < 2) { d.position.y = 2; u.vy *= -0.3; u.vx *= 0.6; } if (u.life <= 0) { scene.remove(d); debris.splice(i, 1); } }
   for (const r of rockets) r.m.position.set(r.x, r.y, 0);
+  for (const M of mines) { M.m.position.set(M.x, M.y + 0.07, 0); M.m.material.emissiveIntensity = (Math.floor(M.t * (M.t > MINE_FUSE * 0.6 ? 12 : 4)) % 2) ? 2.5 : 0.3; }
   for (let i = blasts.length - 1; i >= 0; i--) {
     const b = blasts[i];
-    if (!b.m) { b.m = new THREE.Mesh(blastGeo, new THREE.MeshBasicMaterial({color: b.big ? 0xffb04a : 0x9fe0ff, transparent: true, opacity: 0.85})); b.l = new THREE.PointLight(b.big ? 0xff9a3a : 0x7fd0ff, b.big ? 40 : 8, b.big ? 8 : 3, 1.6); b.m.position.set(b.x, b.y, 0); b.l.position.set(b.x, b.y, 1); scene.add(b.m, b.l); }
+    if (!b.m) { b.m = new THREE.Mesh(blastGeo, new THREE.MeshBasicMaterial({color: b.kind === 'mine' ? 0xff6040 : b.kind === 'super' ? 0x7dffb0 : b.big ? 0xffb04a : 0x9fe0ff, transparent: true, opacity: 0.85})); b.l = new THREE.PointLight(b.big ? 0xff9a3a : 0x7fd0ff, b.big ? 40 : 8, b.big ? 8 : 3, 1.6); b.m.position.set(b.x, b.y, 0); b.l.position.set(b.x, b.y, 1); scene.add(b.m, b.l); }
     b.age += dt; const k = b.age / (b.big ? 0.35 : 0.18);
-    b.m.scale.setScalar(b.big ? 0.3 + k * 1.6 : 0.08 + k * 0.35); b.m.material.opacity = Math.max(0, 0.85 * (1 - k)); b.l.intensity = Math.max(0, (b.big ? 40 : 8) * (1 - k));
+    b.m.scale.setScalar(b.big ? (0.3 + k * 1.6) * b.size : 0.08 + k * 0.35); b.m.material.opacity = Math.max(0, 0.85 * (1 - k)); b.l.intensity = Math.max(0, (b.big ? 40 : 8) * (1 - k));
     if (k >= 1) { scene.remove(b.m, b.l); blasts.splice(i, 1); }
   }
   crateMesh.position.set(crate.x, crate.y + 0.49, 0);
