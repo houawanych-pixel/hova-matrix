@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Play Global Mecha Strike | Hova Matrix</title>
+<style>
+@font-face{font-family:Saira;font-weight:600;src:url(saira600.woff2)}
+@font-face{font-family:Saira;font-weight:800;src:url(saira800.woff2)}
+html,body{margin:0;height:100%;background:#0b090c;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:Saira,sans-serif}
+#canvas{display:block;outline:none;touch-action:none}
+#load{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 max(6vw,24px);background:linear-gradient(90deg,#0b090cf2 25%,#0b090c55),url(cover.webp) center/cover #0b090c}
+h1{margin:0;font-weight:800;font-size:clamp(44px,9vmin,96px);line-height:.92;text-transform:uppercase}
+#load p{margin:0;font-weight:600;font-size:18px;color:#d8d0cb;max-width:30em}
+#bar{width:min(400px,80vw);height:8px;background:#ffffff26;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:#ebcc8f;transform-origin:0 0;transform:scaleX(0)}
+#top{position:fixed;z-index:3;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px}
+#top a,#top button{font:600 13px Saira,sans-serif;letter-spacing:.03em;color:#fff;background:#0e0d11c9;border:1px solid #ffffff40;padding:9px 12px;text-decoration:none;cursor:pointer}
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas">This browser cannot show the game.</canvas>
+<div id="load"><h1>Global<br>Mecha Strike</h1><p id="msg">Loading the battle. About 45 MB the first time.</p><div id="bar"><i id="fill"></i></div></div>
+<div id="top"><a href="../">Hova Matrix</a><button id="full" type="button">Full screen</button></div>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36675024,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+const $ = id => document.getElementById(id);
+const say = t => { $('load').hidden = false; $('load').style.display = 'flex'; $('msg').textContent = t; };
+const full = $('full'), root = document.documentElement;
+if (!root.requestFullscreen) full.remove();
+full.onclick = async () => {
+	try {
+		if (document.fullscreenElement) return document.exitFullscreen();
+		await root.requestFullscreen({ navigationUI: 'hide' });
+		await screen.orientation.lock('landscape');
+	} catch (e) { /* the phone decides which way up it is */ }
+};
+document.addEventListener('fullscreenchange', () => { full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+for (const t of ['gesturestart', 'gesturechange', 'contextmenu']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+if (missing.length) say('This browser is missing something the game needs: ' + missing.join(', '));
+else engine.startGame({ onProgress: (now, all) => { if (all > 0) $('fill').style.transform = `scaleX(${now / all})`; } })
+	.then(() => { $('load').remove(); })
+	.catch(e => say('The game could not start: ' + (e.message || e)));
+</script>
+</body>
+</html>
+
