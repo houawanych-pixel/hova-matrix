@@ -44,3 +44,9 @@ canvas.drag{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
 @media(max-width:820px) and (orientation:portrait){.table{grid-template-columns:none;grid-template-rows:min(calc(100vw + 47px),60dvh) minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line)}.art{height:150px}.txt h2{font-size:25px}}
 @media(max-width:960px) and (orientation:landscape){.table{grid-template-columns:minmax(0,1fr) 330px}.top{height:42px}.art{height:160px}.txt h2{font-size:23px}}
 @media(max-width:480px){.brand{font-size:11px}.top{gap:10px}.top h1{font-size:16px}}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:6px}
+.rooms button{padding:0;text-align:left}.rooms img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}.rooms button:hover img{border-color:var(--cy)}
+.rooms b{display:block;margin-top:6px;font:600 15px HL,sans-serif}.rooms small{display:block;color:var(--mut);font:400 13px/1.35 HL,sans-serif}
+#pic{width:min(1500px,100vw);max-width:none;max-height:100dvh;margin:auto;padding:0;border:0;background:#040814;color:var(--ink)}#pic::backdrop{background:#000d}
+.picbar{display:flex;align-items:center;justify-content:space-between;padding-left:16px}.picbar button{height:48px;padding:0 18px;color:var(--cy)}
+#picscroll{overflow:auto;max-height:calc(100dvh - 48px)}#picimg{display:block;height:min(66dvh,1000px);width:auto;max-width:none;margin:0 auto}

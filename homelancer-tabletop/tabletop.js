@@ -187,7 +187,8 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 listEl.innerHTML = '<div class="intro"><h2>' + S.name + '</h2><p>' + S.where + '. Tap a place on the board or in this list to open its card.</p></div>' +
   S.groups.map((g, i) => '<h3 class="group">' + g + '</h3><ul class="places">' + S.places.filter(p => p.g === i).map(p =>
     '<li><button data-go="' + p.id + '" style="--c:' + p.c + '"><i></i>' + esc(p.n) + '<span>' + square(p) + '</span></button></li>').join('') + '</ul>').join('') +
-  '<h3 class="group">Ships</h3><ul class="places"><li><a href="capital-ship/" style="--c:#ff6058"><i></i>Imperium Capital Ship<span>5 decks</span></a></li></ul>';
+  '<h3 class="group">Ships and mechs</h3><ul class="places"><li><a href="capital-ship/" style="--c:#ff6058"><i></i>Imperium Capital Ship<span>5 decks</span></a></li><li><button data-pic="art/ship-frames.webp" data-cap="Ship frames" style="--c:#5fb4ff"><i></i>Ship frames<span>Levels 1 to 3</span></button></li><li><button data-pic="art/mech-frames.webp" data-cap="Mech frames" style="--c:#5fb4ff"><i></i>Mech frames<span>Levels 1 to 3</span></button></li></ul>';
+const ROOMS = [['hub', 'Hub', 'Mission board, command'], ['hangar', 'Hangar', 'Ships, mechs, weapons'], ['lounge', 'Lounge', 'Talk to people'], ['supplies', 'Supplies', 'Repair, ammo, medical']];
 let listTop = 0;
 function open(p, quiet) {
   if (!sel) listTop = side.scrollTop;
@@ -203,6 +204,7 @@ function open(p, quiet) {
     sec('Where', '<p>Solara ' + square(p) + ', on board card ' + boardCard(p) + ' of 6</p>') +
     sec('About', p.d ? '<p>' + esc(p.d) + '</p>' : '') +
     sec('On the surface', p.s ? '<ul>' + p.s.map(s => '<li>' + s[0] + ' <small>' + s[1] + '</small></li>').join('') + '</ul>' : '') +
+    (p.g < 2 && p.id !== 'solara-star' ? '<h3>Rooms</h3><div class="rooms">' + ROOMS.map(([r, n, u]) => '<button data-pic="art/rooms/' + p.id + '-' + r + '.webp" data-cap="' + esc(p.n) + ', ' + n.toLowerCase() + '"><img src="art/rooms/' + p.id + '-' + r + '-s.webp" alt="" width="640" height="320"><b>' + n + '</b><small>' + u + '</small></button>').join('') + '</div>' : '') +
     sec('Special rule', rule ? '<p>' + rule + '</p>' : '') +
     sec('Trade lanes to', links(near)) + sec('Inside it', links(inside)) +
     '<div class="foot"><span>HL-SOL</span><span><b>HOMELANCER</b>homelancergame.com</span></div></div>';
@@ -220,9 +222,14 @@ function close() {
 }
 side.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.go) open(by[b.dataset.go]); else if ('back' in b.dataset) close();
+  if (b.dataset.pic) show(b.dataset.pic, b.dataset.cap); else if (b.dataset.go) open(by[b.dataset.go]); else if ('back' in b.dataset) close();
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pic').open) close(); });
+function show(src, cap) {                                               // a picture at full size; rooms are wide, so drag sideways
+  const g = $('picimg'); g.src = src; g.alt = cap; $('piccap').textContent = cap; $('pic').showModal(); $('picscroll').scrollLeft = 0;
+}
+$('picclose').onclick = () => $('pic').close();
+$('pic').addEventListener('click', e => { if (e.target === $('pic')) $('pic').close(); });
 addEventListener('hashchange', () => { const p = by[location.hash.slice(1)]; if (p && p !== sel) open(p); });
 new ResizeObserver(resize).observe(cv);
 resize();
