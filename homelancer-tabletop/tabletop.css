@@ -23,8 +23,8 @@ canvas.drag{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
 .intro{padding:18px 18px 4px}.intro h2{font:700 26px HLD,sans-serif;margin:0 0 6px}.intro p{margin:0;color:var(--mut);font-weight:400;font-size:15px;line-height:1.5}
 .group{margin:18px 18px 4px;font:600 13px HL,sans-serif;color:var(--cy)}
 .places{list-style:none;margin:0;padding:0}
-.places button{width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:8px 18px;text-align:left;font-size:16px}
-.places button:hover{background:#0f2440}
+.places button,.places a{width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:8px 18px;text-align:left;font-size:16px}
+.places a{font-weight:600;color:inherit;text-decoration:none}.places button:hover,.places a:hover{background:#0f2440}
 .places i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
 .places span{margin-left:auto;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 .bar{position:sticky;top:0;z-index:2;display:flex;background:var(--panel);border-bottom:1px solid var(--line)}

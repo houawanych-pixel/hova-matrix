@@ -8,3 +8,7 @@ The tabletop version of Homelancer, separate from the digital game.
 
 ## Versions
 - v0.1: the Solara board. Zoom, drag, tap a place to open its card, show the six 4 x 6 card cuts.
+- v0.2: the Imperium Capital Ship: ship card (front and deck map), five decks on quarter-inch squares, and a one-inch arrow token you can walk through them.
+
+## Capital ship decks
+`tools/capital_ship/decks.py` snaps the game's traced decks (`tools/trace/fleet_imperium_capital/decks_v2/plan_*.json`) to 48 x 24 quarter-inch squares (14 m each, 12 x 6 in, three 4 x 6 cards a deck). Every lift sits on the same squares on every deck, and the script checks that every room can be reached with the right key card. Room names come from the owner's dungeon route map, then the game's own labels. `draw.py` draws the decks, `card.py` the ship card and token.

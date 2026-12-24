@@ -1,0 +1,9 @@
+:root{--fac:#ff8a80}
+.decks{flex:none;display:flex;border-bottom:1px solid var(--line);background:#061020;overflow-x:auto}
+.decks button{flex:1;min-height:44px;padding:0 9px;font-size:13px;white-space:nowrap;border-left:1px solid var(--line)}.decks button:first-child{border-left:0}
+.decks [aria-pressed=true]{background:#123354;color:var(--cy)}
+.txt h2{margin-top:2px}.txt #say{min-height:1.5em;margin-top:4px;color:var(--mut)}
+#keys [aria-pressed=true]{color:#141008;border-color:transparent}#keys [data-k=Y][aria-pressed=true]{background:#ffd440}#keys [data-k=O][aria-pressed=true]{background:#ff9234}#keys [data-k=R][aria-pressed=true]{background:#ff5454}
+#lift button{background:#d6a828;color:#1d1404;border-color:transparent}
+.cardpic{display:block;width:100%;height:auto;border-radius:8px;margin-top:10px}
+@media(max-width:480px){.decks button{font-size:12px;padding:0 6px}.top h1{font-size:15px}}
