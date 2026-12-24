@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#040814">
+<title>Homelancer Tabletop | Hova Matrix</title>
+<meta name="description" content="The Homelancer tabletop game. Explore the Solara star system board: zoom in and tap any place to open its card.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preload" href="art/solara-1440.webp" as="image">
+<link rel="stylesheet" href="tabletop.css?v=0.1">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html" aria-label="Hova Matrix home">HOVA MATRIX</a>
+  <h1>Homelancer Tabletop</h1>
+  <span class="ver">v0.1</span>
+</header>
+<main class="table">
+  <section class="boardwrap" aria-label="Solara board">
+    <canvas id="board" tabindex="0" role="img" aria-label="The Solara star system board, a 10 by 10 grid. Every place on it is also in the list of places."></canvas>
+    <div class="tools">
+      <button id="cards" aria-pressed="false">Six cards</button>
+      <button id="fit">Whole board</button>
+      <button id="out" aria-label="Zoom out">&#8722;</button>
+      <button id="in" aria-label="Zoom in">+</button>
+    </div>
+  </section>
+  <aside class="side" id="side"><div id="list"></div><article id="card" hidden tabindex="-1"></article></aside>
+</main>
+<noscript><p class="nojs">The board needs JavaScript turned on.</p></noscript>
+<script src="solara.js?v=0.1"></script>
+<script src="tabletop.js?v=0.1"></script>
+</body></html>
