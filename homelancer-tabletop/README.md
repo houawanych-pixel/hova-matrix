@@ -15,6 +15,8 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.6: status cards for pilot, mech and ship, a token sheet, and the print page (`print/`) with every card so far. One pilot token stands for the player everywhere. Pilot life 4 and two care kits are placeholders, not yet approved by the owner.
 - v0.7: the ship duel (`duel/`), player against player or the computer on the Solara board. `rules.js` holds the rules.
 - v0.8: Play Solara (`play/`), the first full test game: fly, take missions, fight, get paid, one to four pilots or the computer. `game.js` holds the rules, `space.js` the board. The duel and the printed board are on the quarter-inch grid too.
+- v0.9: the owner's 24 character markers (`markers/`). They are the tokens in every game and on the print page, and you pick your pilot in Play Solara.
+- v0.10: the owner's own cards (`cards/`), viewable and printable, plus the Solara destinations card his instructions card asks for.
 
 ## Play Solara rules (owner, Dec 24, 2026)
 - Quarter-inch squares everywhere: the 12 inch board is 48 x 48. Mark One flies 8 squares a turn, Mark Two 12, Mark Three 16, and 4 more on a trade route. You arrive, and the fight starts on your next turn. One pilot token for everything.

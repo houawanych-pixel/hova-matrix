@@ -1,0 +1,27 @@
+// The owner's one-inch markers (Dec 24, 2026). The arrow tip, bottom centre, marks the square you stand in.
+window.MARKERS = [
+ { "id": "alliance-trooper", "n": "Alliance Trooper", "f": "Unity" },
+ { "id": "mira-dane", "n": "Mira Dane", "f": "Unity" },
+ { "id": "rowan-hale", "n": "Rowan Hale", "f": "Unity" },
+ { "id": "selene-ward", "n": "Selene Ward", "f": "Unity" },
+ { "id": "unity-elite-guard", "n": "Unity Elite Guard", "f": "Unity" },
+ { "id": "elara-voss", "n": "Elara Voss", "f": "Unity" },
+ { "id": "liberator-trooper", "n": "Liberator Trooper", "f": "Liberator" },
+ { "id": "lena-torres", "n": "Lena Torres", "f": "Liberator" },
+ { "id": "brok-tal", "n": "Brok Tal", "f": "Liberator" },
+ { "id": "kai-mori", "n": "Kai Mori", "f": "Liberator" },
+ { "id": "liberator-vanguard", "n": "Liberator Vanguard", "f": "Liberator" },
+ { "id": "marcus-vale", "n": "Marcus Vale", "f": "Liberator" },
+ { "id": "orion-survey-trooper", "n": "Orion Survey Trooper", "f": "Orion" },
+ { "id": "ryan-solace", "n": "Ryan Solace", "f": "Orion" },
+ { "id": "syra-ntel", "n": "Syra N’Tel", "f": "Orion" },
+ { "id": "korvax", "n": "Korvax", "f": "Orion" },
+ { "id": "orion-vanguard", "n": "Orion Vanguard", "f": "Orion" },
+ { "id": "caleb-rynn", "n": "Caleb Rynn", "f": "Orion" },
+ { "id": "hova", "n": "Hova", "f": "Heroes" },
+ { "id": "judi", "n": "Judi", "f": "Heroes" },
+ { "id": "vexa", "n": "Vexa Drak", "f": "Imperium" },
+ { "id": "garrik", "n": "Garrik Rend", "f": "Imperium" },
+ { "id": "nyx", "n": "Nyx Dar’Kesh", "f": "Imperium" },
+ { "id": "kraeg", "n": "Lord Kraeg", "f": "Imperium" }
+];

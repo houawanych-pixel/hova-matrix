@@ -9,7 +9,7 @@ for (const d of S) {                                                    // doors
 const start = { k: 2, c: 41, r: 12 };
 let deck = 2, me = { ...start }, held = new Set(), shown = null, walkT = 0;
 let W = 0, H = 0, dpr = 1, z = 8, ox = 0, oy = 0, raf = 0, anim = 0;
-const pics = S.map(() => ({})), tok = new Image(); tok.onload = () => draw(); tok.src = 'token.webp';
+const pics = S.map(() => ({})), tok = new Image(); tok.onload = () => draw(); tok.src = '../markers/hova.webp';
 function pic(k) {
   const p = pics[k];
   if (!p.s) { p.s = new Image(); p.s.onload = () => { draw(); if (!p.b) { p.b = new Image(); p.b.onload = draw; p.b.src = 'deck' + (k + 1) + '.webp'; } }; p.s.src = 'deck' + (k + 1) + '-s.webp'; }
@@ -45,7 +45,7 @@ function paint() {
   if (me.k !== deck) return;
   const x = ox + (me.c + .5) * z, y = oy + (me.r + .5) * z, s = Math.max(z * 4, 38);   // the token is one inch: four squares wide
   cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.strokeRect(x - z / 2, y - z / 2, z, z);
-  if (tok.complete && tok.naturalWidth) cx.drawImage(tok, x - s / 2, y - s * 1.15, s, s * 1.15);
+  if (tok.complete && tok.naturalWidth) cx.drawImage(tok, x - s / 2, y - s, s, s);
 }
 function resize() {
   const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return; const first = !W;

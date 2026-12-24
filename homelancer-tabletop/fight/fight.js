@@ -9,7 +9,7 @@ FIG.legs.push(FIG.legs[0].split(' ').map(q => { const [x, y] = q.split(',').map(
 let G, friend = false, busy = false, gun = 'right', aim = 'core', peek = null, flash = null, runId = 0;
 let W = 0, H = 0, dpr = 1, z = 10, ox = 0, oy = 0, raf = 0;
 const pic = new Image(), toks = [new Image(), new Image()]; pic.onload = draw; toks.forEach(t => { t.onload = draw; });
-pic.src = '../capital-ship/deck3.webp'; toks[0].src = '../capital-ship/token.webp'; toks[1].src = 'token-imperium.webp';
+pic.src = '../capital-ship/deck3.webp'; toks[0].src = '../markers/hova.webp'; toks[1].src = '../markers/vexa.webp';
 const me = () => G.units[G.turn], foe = () => R.other(G, me()), human = u => friend || u.side === 'you';
 const mine = () => !busy && !G.over && human(me()), plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
@@ -45,7 +45,7 @@ function paint() {
     const d = R.DIRS[v.f], n = Math.hypot(d[0], d[1]), px = d[0] / n, py = d[1] / n, q = z * .5;
     cx.fillStyle = '#fff'; cx.strokeStyle = '#000'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(x + px * q * 2.1, y + py * q * 2.1); cx.lineTo(x + px * q * .9 - py * q * .7, y + py * q * .9 + px * q * .7); cx.lineTo(x + px * q * .9 + py * q * .7, y + py * q * .9 - px * q * .7); cx.closePath(); cx.stroke(); cx.fill();
     cx.strokeStyle = c; cx.lineWidth = 2.5; cx.strokeRect(ox + v.c * z + 1, oy + v.r * z + 1, z - 2, z - 2);
-    if (toks[i].complete && toks[i].naturalWidth) { cx.globalAlpha = v.hp.core > 0 ? 1 : .35; cx.drawImage(toks[i], x - s / 2, y - s * 1.15, s, s * 1.15); cx.globalAlpha = 1; }
+    if (toks[i].complete && toks[i].naturalWidth) { cx.globalAlpha = v.hp.core > 0 ? 1 : .35; cx.drawImage(toks[i], x - s / 2, y - s, s, s); cx.globalAlpha = 1; }
   }
 }
 // ---- the panel

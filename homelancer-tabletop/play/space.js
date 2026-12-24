@@ -1,8 +1,8 @@
 // The Solara board on its quarter-inch grid: drag, pinch, tap a square. Shared by the test game and the ship duel.
 window.SPACE = (cv, W, S, base, onpick) => {
   'use strict';
-  const N = 48, Q = 4.8, cx = cv.getContext('2d'), im = new Image(), tok = new Image(); let w = 0, h = 0, dpr = 1, z = 8, ox = 0, oy = 0, raf = 0, v = {}, seen = false, want = null, anim = 0;
-  const draw = () => { if (!raf) raf = requestAnimationFrame(paint); }; im.onload = tok.onload = draw; im.src = base + 'art/solara-3600.webp'; tok.src = base + 'capital-ship/token.webp';
+  const N = 48, Q = 4.8, cx = cv.getContext('2d'), im = new Image(), pics = {}; let w = 0, h = 0, dpr = 1, z = 8, ox = 0, oy = 0, raf = 0, v = {}, seen = false, want = null, anim = 0;
+  const draw = () => { if (!raf) raf = requestAnimationFrame(paint); }; im.onload = draw; const pic = i => pics[i] || (pics[i] = Object.assign(new Image(), { onload: draw, src: base + 'markers/' + i + '.webp' })); im.src = base + 'art/solara-3600.webp';
   const lim = (o, len, size) => len <= size ? (size - len) / 2 : Math.min(0, Math.max(size - len, o)), clamp = () => { z = Math.min(Math.max(Math.min(w, h) / N, z), 60); ox = lim(ox, z * N, w); oy = lim(oy, z * N, h); };
   function size() { const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return; w = r.width; h = r.height; dpr = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); if (!seen) { seen = true; z = 0; } clamp(); if (want) { look(...want); want = null; } draw(); }
   function look(c, r, span) { if (!w) { want = [c, r, span]; return; } z = Math.min(w, h) / span; ox = w / 2 - (c + .5) * z; oy = h / 2 - (r + .5) * z; clamp(); draw(); }
@@ -21,9 +21,9 @@ window.SPACE = (cv, W, S, base, onpick) => {
     if (v.sel) { const [c, r] = v.sel.split(',').map(Number); cx.lineWidth = 3; cx.strokeStyle = '#fff'; cx.strokeRect(X(c) - 1, Y(r) - 1, z + 2, z + 2); }
     const T = v.tokens || [], at = {}; for (const t of [...T].sort((a, b) => !!a.on - !!b.on)) {
       const k = t.c + ',' + t.r, n = at[k] = (at[k] || 0) + 1, s = Math.max(30, Math.min(z * 4, 74)), x = X(t.c + .5) + (n - 1) * s * .55, y = Y(t.r + .5); cx.globalAlpha = t.dead ? .3 : 1;
-      cx.fillStyle = t.col; cx.beginPath(); cx.moveTo(x - s * .12, y - s * .17); cx.lineTo(x + s * .12, y - s * .17); cx.lineTo(X(t.c + .5), y); cx.closePath(); cx.fill(); cx.beginPath(); cx.roundRect(x - s / 2, y - s * 1.15, s, s, s * .1); cx.fill();
-      const q = s * .05; if (tok.naturalWidth) { cx.save(); cx.beginPath(); cx.roundRect(x - s / 2 + q, y - s * 1.15 + q, s - q * 2, s - q * 2, s * .07); cx.clip(); cx.drawImage(tok, 14, 14, 272, 272, x - s / 2 + q, y - s * 1.15 + q, s - q * 2, s - q * 2); cx.globalAlpha *= .3; cx.fillStyle = t.col; cx.fillRect(x - s, y - s * 1.2, s * 2, s * 1.2); cx.restore(); }
-      if (t.on) { cx.lineWidth = 2.5; cx.strokeStyle = '#fff'; cx.beginPath(); cx.roundRect(x - s / 2 - 2, y - s * 1.15 - 2, s + 4, s + 4, s * .12); cx.stroke(); } cx.globalAlpha = 1;
+      const p = pic(t.img), u = s * .083, oct = g => { cx.beginPath(); cx.moveTo(x - s / 2 + u, y - s - g); cx.lineTo(x + s / 2 - u, y - s - g); cx.lineTo(x + s / 2 + g, y - s + u); cx.lineTo(x + s / 2 + g, y - u); cx.lineTo(x + s / 2 - u, y + g); cx.lineTo(x - s / 2 + u, y + g); cx.lineTo(x - s / 2 - g, y - u); cx.lineTo(x - s / 2 - g, y - s + u); cx.closePath(); };
+      if (n > 1) { cx.strokeStyle = t.col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(X(t.c + .5), y); cx.stroke(); }
+      if (t.on) { oct(5); cx.fillStyle = '#fff'; cx.fill(); } if (t.ring !== false) { oct(3); cx.fillStyle = t.col; cx.fill(); } if (p.naturalWidth) cx.drawImage(p, x - s / 2, y - s, s, s); cx.globalAlpha = 1;
     }
   }
   function pick(x, y) { const c = Math.floor((x - ox) / z), r = Math.floor((y - oy) / z); if (!v.reach || !v.reach.size) return; let b = null; const m = Math.max(1, Math.ceil(22 / z)); for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) { const k = (c + i) + ',' + (r + j), d = Math.hypot(i, j); if (v.reach.has(k) && (!b || d < b.d)) b = { d, k }; } onpick(b ? b.k : null); }
