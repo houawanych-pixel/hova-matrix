@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040814">
+<title>Mech fight | Homelancer Tabletop</title>
+<meta name="description" content="Fight mech against mech on the Imperium Capital Ship. No dice: stretch a string for your line of fire and pick the part you hit.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../tabletop.css?v=0.4"><link rel="stylesheet" href="fight.css?v=0.4">
+</head><body>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Mech fight</h1><span class="ver">v0.4</span></header>
+<main class="table">
+<section class="boardwrap" aria-label="Fight board">
+  <canvas id="board" tabindex="0" role="img" aria-label="The Hangar Bay and mech halls of the Imperium Capital Ship on quarter-inch squares"></canvas>
+  <p id="string" role="status"></p>
+</section>
+<aside class="side" id="side"><div class="txt">
+  <h2 id="turn"></h2><p id="say" role="status"></p>
+  <div id="react" class="react" hidden></div>
+  <div id="play">
+    <div class="row" id="spin" role="group" aria-label="Turn your mech"><button data-by="-2">&larr; 90&deg;</button><button data-by="-1">&larr; 45&deg;</button><button data-by="1">45&deg; &rarr;</button><button data-by="2">90&deg; &rarr;</button></div>
+    <h3>Pick a gun</h3><div id="guns" class="stack"></div>
+    <h3 id="aimh">Pick the part to hit</h3>
+    <div class="figs"><div id="figA"></div><div id="figB"></div></div>
+    <button id="fire" class="go">Fire</button>
+    <button id="end" class="wide">End turn</button>
+  </div>
+  <h3>How you fight</h3>
+  <ul class="rules">
+    <li><b>No dice.</b> You get 4 actions a turn. Move, turn or shoot, one action each.</li>
+    <li><b>The string.</b> Stretch a string from your square to theirs. If it crosses a wall or a closed door, you can’t shoot. If it clips a crate or a corner, they’re in cover and take half.</li>
+    <li><b>Aim at parts.</b> The shield goes first. Lose an arm and its gun is gone. Lose the legs and you move half as far. Lose the core and you’re out.</li>
+    <li><b>Arms and core.</b> The left arm covers your left side, the right arm your right side, and the rocket fires straight ahead.</li>
+    <li><b>Move or turn before every shot.</b></li>
+    <li><b>Save actions.</b> Any you don’t use are for their turn: boost to cancel a hit, twice a fight, or shoot back first.</li>
+  </ul>
+  <h3>New fight</h3><div class="links"><button data-new="ai">Against the computer</button><button data-new="friend">Two players, one phone</button></div>
+</div></aside>
+</main>
+<script src="../capital-ship/ship.js?v=0.4"></script><script src="engine.js?v=0.4"></script><script src="fight.js?v=0.4"></script>
+</body></html>
