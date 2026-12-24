@@ -11,6 +11,19 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.2: the Imperium Capital Ship: ship card (front and deck map), five decks on quarter-inch squares, and a one-inch arrow token you can walk through them.
 - v0.3: room pictures on the station and planet cards, the mech and ship frame sheets, and the drone and pod on the ship card.
 - v0.4: the mech fight screen (`fight/`). No dice, 4 actions a turn, part damage, and a string for the line of fire. `engine.js` holds the rules and all the numbers. Ship card pay is now 9,000 plus 2,250 for blowing up the ship. First-pass numbers, not yet approved by the owner: core 120, arms and legs 60, shield 120, 20 shield back a turn, two boosts a fight.
+- v0.5: the bounty hunt (`bounty/`), ship fights with one six-sided die, one to four players on one phone, and six printable cards. `rules.js` holds the rules.
+
+## Ship fight rules (owner, Dec 24, 2026)
+- Ranks C, B, A, S. Same rank: 4 or higher hits. One rank above you: 5. Two above: 6. Three above: no roll can hit.
+- A wave is ten ships. A hit takes out five, so two hits clear it. Roll twice a turn, then pass. Hits carry over. One wave a turn at most.
+- A miss costs you a chunk of life. If you blow up, you lose the mission and the pay.
+- One missile blows up one ship; carry 30. Fewer missiles means a hit takes out fewer.
+- Bounties: two ambushes by the target's crew, then the boss, then you capture them. Escorts: one or two ambushes by distance and difficulty. The ambush card is reused at any rank.
+- Nukes: ships of level 8 and up, five at most, bought with credits. One clears a wave or drops a capital ship's shield.
+- Ship marks: Mark One is levels 1 to 4, Mark Two 5 to 8, Mark Three 9 to 12.
+- From the game: the targets, their ships, the pay (600 a rank) and the nuke price (400).
+- Filled in to make it playable, not yet approved by the owner: shield 2 and hull 4, two of each kit, a kit takes one roll, a nuke takes the turn and counts as one hit on a boss, the boss takes two hits, a hit with no missiles takes out one ship, and the square each target hides in.
+- `tools/bounty/cards.py` draws the cards.
 
 ## Capital ship decks
 `tools/capital_ship/decks.py` snaps the game's traced decks (`tools/trace/fleet_imperium_capital/decks_v2/plan_*.json`) to 48 x 24 quarter-inch squares (14 m each, 12 x 6 in, three 4 x 6 cards a deck). Every lift sits on the same squares on every deck, and the script checks that every room can be reached with the right key card. Room names come from the owner's dungeon route map, then the game's own labels. `draw.py` draws the decks, `card.py` the ship card and token.
