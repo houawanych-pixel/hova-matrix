@@ -28,11 +28,12 @@ def ship():
         a=X+i*53+(i//4)*5; c=(BLU,(92,230,140),(255,212,64))[i//4]; d.rounded_rectangle([a*S,y*S,(a+46)*S,(y+50)*S],8*S,outline=c,width=4*S,fill=(12,28,50)); T(d,a+23,y+25,str(i+1),B(25),INK,'mm')
     for i,n in enumerate(('Mark One','Mark Two','Mark Three')): T(d,X+i*217,y+58,n,M(24),(BLU,(92,230,140),(255,212,64))[i])
     y+=100
-    for n,k,c in(('Shield',2,BLU),('Hull',4,ORG)): T(d,X,y+27,n,M(29),INK,'lm'); boxes(d,X+200,y,k,c,100,54); y+=68
-    y+=6; T(d,X,y,'Missiles, 30. A mine stops one',M(29),BLU); boxes(d,X,y+40,6,(190,206,226),98,54,10,['5']*6); y+=112
+    for i,(n,v,c) in enumerate((('Shield','20, 30, 40',BLU),('Hull','40, 60, 80',ORG))): T(d,X+i*330,y,n,M(29),c); T(d,X+i*330+300,y+3,v,M(24),MUT,'ra'); write(d,X+i*330,y+38,300,64)
+    y+=118
+    y+=6; T(d,X,y,'Missiles, 30',M(29),BLU); boxes(d,X,y+40,6,(190,206,226),98,54,10,['5']*6); y+=112
     T(d,X,y,'Nukes, level 8+',M(29),BLU); boxes(d,X,y+40,5,(255,212,64),58,54,8); T(d,X+375,y,'Boosts, one a mark',M(26),BLU); boxes(d,X+375,y+40,3,INK,80,54,12,['1','2','3']); y+=112
     T(d,X,y,'Mines: 10, 12 or 14 by mark',M(29),BLU); boxes(d,X,y+40,14,(230,150,255),38,54,8); y+=112
-    T(d,X,y,'Repair kits',M(29),BLU); boxes(d,X,y+40,2,ORG,98,54); T(d,X+330,y,'Shield repairs',M(29),BLU); boxes(d,X+330,y+40,2,BLU,98,54); y+=112
+    T(d,X,y,'Kits',M(29),BLU); boxes(d,X,y+40,4,ORG,54,54,8); T(d,X+330,y,'Cannon',M(29),BLU); write(d,X+330,y+38,300,58); y+=112
     T(d,X,y,'In the hold',M(29),BLU); write(d,X,y+38,W,56); y+=98; assert y<1085,y; foot(d,'HL-STA-02',BLU); return save(im,'status-ship')
 def mech():
     im=base(BLU); put(im,G+'/assets/crew_standees/mech_unity_l1.png',540,690,820,960); d=panel(im,BLU); head(d,'MECH','Write what’s left of each part.',BLU)

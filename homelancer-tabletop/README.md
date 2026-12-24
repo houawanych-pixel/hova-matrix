@@ -18,27 +18,21 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.9: the owner's 24 character markers (`markers/`). They are the tokens in every game and on the print page, and you pick your pilot in Play Solara.
 - v0.10: the owner's own cards (`cards/`), viewable and printable, plus the Solara destinations card his instructions card asks for.
 
-## Play Solara rules (owner, Dec 24, 2026)
-- Quarter-inch squares everywhere: the 12 inch board is 48 x 48. Mark One flies 8 squares a turn, Mark Two 12, Mark Three 16, and 4 more on a trade route. You arrive, and the fight starts on your next turn. One pilot token for everything.
-- From the game: missiles 10 credits, mines 60, nukes 400.
-- First pass, not yet approved: the first to bring in Lord Kraeg wins; a bounty at your rank or above moves you up a rank; Mark Two costs 3,000 and Mark Three 7,000, and come at levels 8 and 12; kits 100; docking repairs the ship for free; ships fire at each other within 12 squares, never at a docked ship or one in a fight; blow up a pilot carrying a bounty and you take it; blown up means the mission is lost and you restart at Liberty Hub.
+- v0.11: his mission board and weapons catalog in every ship game. Bounty cards redrawn with his markers. `tools/upscale.py` sharpens the marker art four times.
 
-## Ship duel rules (owner, Dec 24, 2026)
-- Boosts by mark: one, two, three. A boost dodges. Ten mines, more on higher marks; one mine stops one missile. Fire as many missiles at once as the ship has fitted. Ammo runs down first, then the damage starts.
-- From the rulebooks: move up to 2, range 5.
-- First pass, not yet approved: mines 10, 12, 14 and missiles fitted 2, 3, 4 by mark; a missile hits on 3 or higher, 4 or higher in clouds and rocks; one of each kit; guns fire one shot when the missiles are gone. No nukes in duels yet.
+## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
+- **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
+- **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.
+- **Waves**: ten ships, a hit takes out five and costs five missiles, two rolls a turn, hits carry over, one wave a turn. A miss costs life. Blow up and you lose the mission and the pay.
+- **Bosses, duels**: weapon dice from his weapons catalog. Bounties are two ambushes, then the boss, then capture. Escorts have one or two ambushes.
+- **Duels**: one mine stops one missile; a boost dodges, one, two or three by mark; fire as many missiles at once as the ship has fitted.
+- **Ships**: Mark One is levels 1 to 4, Two 5 to 8, Three 9 to 12. They fly 8, 12 and 16 quarter-inch squares a turn, 4 more on a trade route. Nukes need level 8. One pilot token for everything.
+- **First pass, not yet approved**: shield and hull 20/40, 30/60, 40/80 by mark; a miss costs 15; kits give 20; boss life 30, 50, 80, 120 and guns 2d6, 3d6, 3d8, 4d8; missiles and mines come ten for the catalog price; missiles in a duel do 3d6 and cover halves it; a finished mission at your rank or higher ranks you up; Mark Two 7,000 and Mark Three 12,000 (the digital game's prices); one re-roll of a mission; range 12; first to bring in Lord Kraeg wins; blow up a pilot carrying a bounty and you take it.
+- Super Missiles and nukes are in. The three upgraded mines are not used yet.
 
-## Ship fight rules (owner, Dec 24, 2026)
-- Ranks C, B, A, S. Same rank: 4 or higher hits. One rank above you: 5. Two above: 6. Three above: no roll can hit.
-- A wave is ten ships. A hit takes out five, so two hits clear it. Roll twice a turn, then pass. Hits carry over. One wave a turn at most.
-- A miss costs you a chunk of life. If you blow up, you lose the mission and the pay.
-- One missile blows up one ship; carry 30. Fewer missiles means a hit takes out fewer.
-- Bounties: two ambushes by the target's crew, then the boss, then you capture them. Escorts: one or two ambushes by distance and difficulty. The ambush card is reused at any rank.
-- Nukes: ships of level 8 and up, five at most, bought with credits. One clears a wave or drops a capital ship's shield.
-- Ship marks: Mark One is levels 1 to 4, Mark Two 5 to 8, Mark Three 9 to 12.
-- From the game: the targets, their ships, the pay (600 a rank) and the nuke price (400).
-- Filled in to make it playable, not yet approved by the owner: shield 2 and hull 4, two of each kit, a kit takes one roll, a nuke takes the turn and counts as one hit on a boss, the boss takes two hits, a hit with no missiles takes out one ship, and the square each target hides in.
-- `tools/bounty/cards.py` draws the cards.
+## Still to build (owner, Dec 24, 2026)
+- 40 room cards laid like dominoes: 20 for capital ships, 20 for facilities. T rooms, cross rooms, and dead ends that lead to a boss or the objective (hostage or capture target). Not too many doors. Key doors go yellow, orange, red, then purple.
+- Puzzles in place of some keys: one or two matching pieces, such as a safe, with a special weapon or tool as the reward. Nothing from "Lost Contact Odyssey".
 
 ## Capital ship decks
 `tools/capital_ship/decks.py` snaps the game's traced decks (`tools/trace/fleet_imperium_capital/decks_v2/plan_*.json`) to 48 x 24 quarter-inch squares (14 m each, 12 x 6 in, three 4 x 6 cards a deck). Every lift sits on the same squares on every deck, and the script checks that every room can be reached with the right key card. Room names come from the owner's dungeon route map, then the game's own labels. `draw.py` draws the decks, `card.py` the ship card and token.
