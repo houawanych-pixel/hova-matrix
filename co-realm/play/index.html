@@ -457,6 +457,8 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 .dbrow.t-spell{border-left-color:#1fa58f}.dbrow.t-trap{border-left-color:#b0337a}.dbrow.t-vanguard,.dbrow.t-fusion{border-left-color:#ffd66b}.dbrow.t-normal{border-left-color:#d8b25a}.dbrow.t-equip{border-left-color:#1fa58f}
 .dbrow .dbn{flex:1;display:flex;flex-direction:column;min-width:0}.dbrow .dbn b{font-size:13px}.dbrow .dbc{width:18px;text-align:center}
 
+.spdbtn{margin-left:6px;min-width:38px;padding:6px 8px;border-radius:999px;border:1px solid var(--goldd);background:#0008;color:var(--gold);font-weight:700;font-size:12px}
+.md-spd{align-self:center}
 .autobtn{margin-left:auto;padding:6px 14px;border-radius:20px;font-weight:900;letter-spacing:.06em;background:linear-gradient(#3a4a80,#1d2650);border:2px solid var(--gold);color:#ffe9a8}
 .autobtn.on{background:linear-gradient(#ff8a3d,#a83a0e);color:#fff;box-shadow:0 0 14px #ff8a3daa;animation:pspulse 1.2s infinite}
 .md-auto{margin-left:auto;width:52px;height:52px;border-radius:50%;padding:0;font-size:12px;font-weight:900;background:radial-gradient(circle at 35% 30%,#ffb347,#a4520f);border:2px solid var(--gold);color:#fff;box-shadow:0 0 12px #ffb34788}
@@ -481,7 +483,7 @@ const CONFIG_DEFAULT = {
   abilityCooldown: 3, autoPass: true,
   hiddenInfo: true, allowSupport: true, supportLinksPerChain: 1,
   emberAtk: 300, wardDef: 500, flankBonus: 400,
-  pack: 'corealm', map: 'autumn', teamSize: 3, lineup: 'pip,vesper,hrolf,zahra|scarlet,cassian,marina,kitsu', decks: 'shade,scrapper,shade,windcaller|wyrmlord,windcaller,scrapper,wyrmlord', duelTable: true, cpuTeam: 'dusk', cpuDelay: 650, kingLP: 8000, respawnTurns: 2, tributes: true
+  pack: 'corealm', autoSpeed: 1, map: 'autumn', teamSize: 3, lineup: 'pip,vesper,hrolf,zahra|scarlet,cassian,marina,kitsu', decks: 'shade,scrapper,shade,windcaller|wyrmlord,windcaller,scrapper,wyrmlord', duelTable: true, cpuTeam: 'dusk', cpuDelay: 650, kingLP: 8000, respawnTurns: 2, tributes: true
 };
 let CONFIG = Object.assign({}, CONFIG_DEFAULT);
 try { Object.assign(CONFIG, JSON.parse(localStorage.getItem('corealm.public2') || '{}')); } catch (e) {}
@@ -806,7 +808,10 @@ let G = null;
 const Z = () => Array(CONFIG.zones).fill(null);
 const padZ = a => { const z = Z(); a.slice(0, z.length).forEach((v, i) => z[i] = v); return z; };
 const STANDEE = {};
-const T = ms => (typeof G !== 'undefined' && G && G.autoDuel ? Math.min(ms, 30) : ms);
+const SPEED_F = { 1: 1, 2: 0.4, 3: 0.15 };
+const autoSpeed = () => (CONFIG.autoSpeed in SPEED_F ? CONFIG.autoSpeed : 1);
+const spdF = () => (typeof G !== 'undefined' && G && G.autoAll ? SPEED_F[autoSpeed()] : 1);
+const T = ms => (typeof G !== 'undefined' && G && G.autoDuel ? Math.min(ms, 30) : ms * spdF());
 const sleep = ms => new Promise(r => setTimeout(r, T(ms)));
 const hero = id => G.heroes[id];
 const cur = () => G.heroes[G.order[G.turnIdx]];
@@ -1047,7 +1052,7 @@ function tapCell(x, y) {
   if (occ && occ.team !== h.team && occ.alive && !h.acted && !h.isKing && humanControls(h)) {
     if (adjacent(h, occ)) { G.ui = {}; return beginEngage(h, occ); }
     const sq = !h.moved && approachSquare(h, occ);
-    if (sq) { h.x = sq[0]; h.y = sq[1]; h.moved = true; G.ui = {}; log(`${h.name} moves to ${colName(sq[0])}${CONFIG.gridH - sq[1]}.`); SFX.play('step'); render(); return setTimeout(() => { if (G.mode === 'world' && cur() === h) beginEngage(h, occ); }, 350); }
+    if (sq) { h.x = sq[0]; h.y = sq[1]; h.moved = true; G.ui = {}; log(`${h.name} moves to ${colName(sq[0])}${CONFIG.gridH - sq[1]}.`); SFX.play('step'); render(); return setTimeout(() => { if (G.mode === 'world' && cur() === h) beginEngage(h, occ); }, T(350)); }
   }
   if (occ && occ !== h && occ.team === h.team && humanControls(h) && !h.moved && !h.acted && swapTurn(h, occ)) return;
   if (!occ && h.alive && !h.moved && humanControls(h) && reachable(h).has(x + ',' + y)) {
@@ -1319,7 +1324,7 @@ function pickCenter(s) {
 function toIntro() {
   const B = G.battle; B.stage = 'intro'; render();
   cine('ENGAGE', `${hero(B.a).name} vs ${hero(B.d).name}`);
-  setTimeout(() => { if (G && G.battle === B) { B.stage = 'fight'; startBattleTurn(); } }, 1500);
+  setTimeout(() => { if (G && G.battle === B) { B.stage = 'fight'; startBattleTurn(); } }, T(1500));
 }
 function startBattleTurn() {
   const B = G.battle; B.bturn++; G.turnTag++;
@@ -1517,7 +1522,7 @@ function givePriority(hid) {
   const B = G.battle; B.priority = hid; B.ui = {}; render();
   const lonelyCrystal = hero(hid).isKing && !(B.support && B.support[hid] || []).length;
   if (((CONFIG.autoPass && !CONFIG.hiddenInfo) || lonelyCrystal) && !G.demo && responses(hid).length === 0) {
-    setTimeout(() => { if (G.battle === B && B.priority === hid && !B.resolving) pass(true); }, 700);
+    setTimeout(() => { if (G.battle === B && B.priority === hid && !B.resolving) pass(true); }, T(700));
   }
 }
 function pass(auto) {
@@ -2092,7 +2097,7 @@ const humanTeam = () => CONFIG.cpuTeam === 'dusk' ? 'dawn' : CONFIG.cpuTeam === 
 const isCpu = h => !!h && ((G && G.autoAll && (!humanTeam() || h.team === humanTeam())) || (G && G.autoDuel && G.mode === 'battle') || (!!CONFIG.cpuTeam && (CONFIG.cpuTeam === 'both' || h.team === CONFIG.cpuTeam)));
 function cpuSchedule() {
   if (!G || G.duelResult || (!CONFIG.cpuTeam && !G.autoDuel && !G.autoAll) || G.demo || G.mode === 'over' || G.over || CPU_T) return;
-  CPU_T = setTimeout(() => { CPU_T = null; try { cpuStep(); } catch (e) { console.error('cpu', e); } }, G.autoDuel ? 15 : (CONFIG.cpuDelay || 650));
+  CPU_T = setTimeout(() => { CPU_T = null; try { cpuStep(); } catch (e) { console.error('cpu', e); } }, G.autoDuel ? 15 : (CONFIG.cpuDelay || 650) * spdF());
 }
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 function monScore(d) { return (d.atk || 0) + (d.def || 0) / 3; }
@@ -2271,7 +2276,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v2.6</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v2.7</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
@@ -2297,7 +2302,7 @@ function renderWorld() {
   const showRange = !h.acted && G.ui.mode !== 'move';
   let s = `<div class="turnbar"><span class="dot" style="background:var(--${h.team})"></span>
     <div style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>${h.name}</b> <span style="color:var(--quiet);font-size:12px">· ${TEAM_NAME[h.team]} · R${G.round}</span></div><div class="spacer"></div>
-    <button class="autobtn ${G.autoAll ? 'on' : ''}" onclick="toggleAutoAll()">AUTO${G.autoAll ? ' ON' : ''}</button></div>`;
+    <button class="autobtn ${G.autoAll ? 'on' : ''}" onclick="toggleAutoAll()">AUTO${G.autoAll ? ' ON' : ''}</button><button class="spdbtn" onclick="cycleSpeed()" title="Auto speed: 1 normal, 2 fast, 3 skip duels">x${autoSpeed()}</button></div>`;
   if (G.round >= CONFIG.stormRound) s += `<div class="hint" style="color:var(--bad);margin:0 0 6px">Storm active: ${CONFIG.stormDamage + 100 * (G.round - CONFIG.stormRound)} LP lost at each turn start.</div>`;
   const M = map(), art = W === M.cols && H === M.rows, R = M.rect;
   s += art ? `<div class="stage ${M.flat ? 'flatstage' : ''}"><div class="boardArt ${M.flat ? 'flat' : ''}" style="background-image:url('${M.src}');aspect-ratio:${M.flat ? M.cols * R[3] + '/' + M.rows * R[2] : '1'}"><div class="board" style="left:${R[0]}%;top:${R[1]}%;width:${R[2]}%;height:${R[3]}%;grid-template-columns:repeat(${W},1fr);grid-template-rows:repeat(${H},1fr)">`
@@ -2466,7 +2471,7 @@ function mdBattle(flip) {
   const ownTop = () => B.chain.length && hero(B.chain[B.chain.length - 1].owner).team === hero(B.priority).team;
   const needAsk = () => responses(B.priority).length && !ownTop();
   if (B.priority && !B.resolving && humanSees(hero(B.priority)) && !needAsk() && !B.autoPassT) {
-    B.autoPassT = setTimeout(() => { B.autoPassT = null; if (G.battle === B && B.priority && !needAsk()) pass(true); }, 450);
+    B.autoPassT = setTimeout(() => { B.autoPassT = null; if (G.battle === B && B.priority && !needAsk()) pass(true); }, T(450));
   }
   const owner = hero(B.turnOwner), myTurn = B.stage === 'fight' && !B.priority && !B.resolving && humanSees(owner) && canOpen(owner.id);
   let s = `<div class="md">`;
@@ -2481,7 +2486,7 @@ function mdBattle(flip) {
   }
   s += `</div>`;
   s += `<div class="md-bot">${bot ? mdInfo(bot, 'me') : ''}<div class="md-extra">${botIds.filter(x => x !== bot).map(x => `<span class="chip ${x.team}">${x.name} ${x.lp}</span>`).join('')}</div>
-    <button class="md-auto ${G.autoAll ? 'on' : ''}" onclick="${G.autoAll ? 'toggleAutoAll()' : 'startAutoDuel()'}">AUTO</button>
+    <button class="md-auto ${G.autoAll ? 'on' : ''}" onclick="${G.autoAll ? 'toggleAutoAll()' : 'startAutoDuel()'}">AUTO</button><button class="spdbtn md-spd" onclick="cycleSpeed()" title="Auto speed: 1 normal, 2 fast, 3 skip duels">x${autoSpeed()}</button>
     <button class="md-skill" onclick="openSheet('skills')" ${myTurn ? '' : 'disabled'}>Skill</button>
     <button class="md-phase ${B.phase === 'battle' ? 'bp' : ''}" onclick="phaseMenu(this)" ${myTurn ? '' : 'disabled'}><span>${({ draw: 'DP', standby: 'SP', main: 'MP', battle: 'BP', end: 'EP' })[B.phase] || 'MP'}</span><small>${myTurn ? 'Phase' : B.resolving ? 'Chain' : 'Wait'}</small></button></div>`;
   s += `<div class="md-hand">${hh ? hh.hand.map(c => handCard(hh, c)).join('') : ''}</div>`;
@@ -2657,7 +2662,7 @@ function duelResult(hs, auto) {
   const lost = r => -r.d; const myLoss = me.reduce((a, r) => a + lost(r), 0), theirLoss = them.reduce((a, r) => a + lost(r), 0);
   const ko = rows.filter(r => !r.h.alive).map(r => r.h.name);
   const verdict = ko.some(n => me.find(r => r.h.name === n)) && !ko.some(n => them.find(r => r.h.name === n)) ? 'DEFEAT' : ko.some(n => them.find(r => r.h.name === n)) ? 'VICTORY' : theirLoss > myLoss ? 'WIN' : myLoss > theirLoss ? 'LOSS' : 'DRAW';
-  if (G.autoAll) setTimeout(() => { if (G.duelResult && G.autoAll) { G.duelResult = null; render(); cpuSchedule(); } }, 1800);
+  if (G.autoAll) setTimeout(() => { if (G.duelResult && G.autoAll) { G.duelResult = null; render(); cpuSchedule(); } }, T(1800));
   G.duelResult = { verdict, auto, rows: rows.map(r => ({ id: r.h.id, name: r.h.name, team: r.h.team, d: r.d, lp: r.h.lp, ko: !r.h.alive })) };
   SFX.play(['VICTORY', 'WIN'].includes(verdict) ? 'win' : verdict === 'DRAW' ? 'turn' : 'lose');
 }
@@ -2702,6 +2707,7 @@ function deckAdd(k, id, dir, sideMode) {
   else { const have = d.cards[id] || 0; if (dir > 0 && have < 3 && deckCount(d.cards) < 60) d.cards[id] = have + 1; if (dir < 0 && have) { if (have === 1) delete d.cards[id]; else d.cards[id] = have - 1; } }
   saveMyDecks(D); const sc = document.querySelector('.dblist') && document.querySelector('.dblist').scrollTop; render(); const l = document.querySelector('.dblist'); if (l && sc) l.scrollTop = sc;
 }
+function cycleSpeed() { CONFIG.autoSpeed = autoSpeed() % 3 + 1; try { localStorage.setItem('corealm.public2', JSON.stringify(CONFIG)); localStorage.setItem('corealm.public2', JSON.stringify(CONFIG)); } catch (e) {} banner('AUTO SPEED ' + CONFIG.autoSpeed + ' · ' + ['NORMAL', 'FAST', 'SKIP DUELS'][CONFIG.autoSpeed - 1], humanTeam() || 'dawn'); render(); }
 function toggleAutoAll() { G.autoAll = !G.autoAll; closeIcons(); G.sheet = null; if (G.autoAll) banner('AUTO BATTLE', humanTeam() || 'dawn'); render(); cpuSchedule(); }
 function toggleAutoDuels() { CONFIG.autoFight = !CONFIG.autoFight; try { localStorage.setItem('corealm.public2', JSON.stringify(CONFIG)); } catch (e) {} }
 function startAutoDuel() { if (!G.battle) return; G.autoDuel = true; closeIcons(); G.sheet = null; render(); }
@@ -2710,7 +2716,7 @@ function turnBanner(h) { if (h.isKing) return; const mine = CONFIG.cpuTeam && !i
 function goEnd() {
   const B = G.battle, h = hero(B.turnOwner); if (!canOpen(h.id) || isCpu(h)) return;
   B.phase = 'end'; banner('END PHASE', h.team); render();
-  setTimeout(() => { if (G.battle === B && B.phase === 'end') endBattleTurn(); }, 700);
+  setTimeout(() => { if (G.battle === B && B.phase === 'end') endBattleTurn(); }, T(700));
 }
 function goBattle() {
   const B = G.battle, h = hero(B.turnOwner); if (!canOpen(h.id) || isCpu(h) || B.phase !== 'main' || !attackers(h).length) return;
@@ -2963,7 +2969,7 @@ function resetSettings() { CONFIG = Object.assign({}, CONFIG_DEFAULT); try { loc
   wrap('loseLP', null, (r) => { if (r > 0 || r === undefined) SFX.play('lp'); });
   wrap('heal', () => SFX.play('heal'));
   wrap('addLink', (owner, spec) => { const B = G && G.battle; if (!B) return; SFX.play(B.chain.length ? 'chain' : (spec && spec.kind === 'trap' ? 'trap' : spec && spec.kind === 'attack' ? 'attack' : 'activate')); });
-  wrap('beginEngage', () => { if ((CONFIG.autoFight && humanControls(cur())) || G.autoAll) G.autoDuel = true; G._preLP = {}; Object.values(G.heroes).forEach(h => G._preLP[h.id] = h.lp); SFX.play('engage'); if (!G.autoDuel) setTimeout(() => banner('DUEL!', ''), 50); });
+  wrap('beginEngage', () => { if ((CONFIG.autoFight && humanControls(cur())) || (G.autoAll && autoSpeed() === 3)) G.autoDuel = true; G._preLP = {}; Object.values(G.heroes).forEach(h => G._preLP[h.id] = h.lp); SFX.play('engage'); if (!G.autoDuel) setTimeout(() => banner('DUEL!', ''), 50); });
   wrap('destroyMon', () => SFX.play('destroy'));
   wrap('startHeroTurn', () => { if (G && G.mode === 'world') SFX.play('turn'); });
   wrap('tapCell', null, () => {});
