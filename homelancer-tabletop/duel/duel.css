@@ -1,9 +1,6 @@
 body{overflow:auto;height:auto;min-height:100dvh}#app{width:100%;max-width:640px;margin:0 auto;padding:12px 14px 36px}
 #app h2{font:700 22px/1.2 HLD,sans-serif;margin:14px 0 0}#app h3{font:600 16px HL,sans-serif;color:var(--cy);margin:24px 0 8px}#say{margin:3px 0 0;line-height:1.45;min-height:2.9em}
-#board{position:relative;aspect-ratio:1;background:#000 url(../art/solara-1440.webp) center/100% 100%;display:grid;grid-template:repeat(10,1fr)/repeat(10,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden}
-#board button{min-width:0;min-height:0;padding:0;border-radius:0;font-size:0}#board .go{background:#5fd7ff3d;box-shadow:inset 0 0 0 1.5px #5fd7ff}#board .cv{box-shadow:inset 0 0 0 1px #ffffff45}#board .cv.go{box-shadow:inset 0 0 0 2.5px #5cf08c;background:#5cf08c33}
-#board button:disabled{cursor:default}#board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.tok{position:absolute;width:15%;height:15%;transform:translate(-50%,-50%);transition:left .35s,top .35s;pointer-events:none;display:grid;place-items:center}.tok img{max-width:100%;max-height:100%;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 5px var(--k))}.tok.dead{opacity:.25}.tok.on::after{content:"";position:absolute;inset:4%;border:2px solid var(--k);border-radius:50%}
+#board{display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:6px}
 #ships{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.sh{border:1px solid var(--line);border-top:4px solid var(--k);border-radius:8px;padding:8px 10px;font:600 14px HL,sans-serif;background:#0a1729}.sh.on{background:#122c4c}
 .sh b{font:700 16px HLD,sans-serif}.sh small{color:var(--mut);font-size:13px;display:block;margin-bottom:6px}.bar{display:flex;gap:3px;margin-bottom:4px}.bar i{flex:1;height:11px;border-radius:3px;border:1.5px solid var(--c);background:var(--c)}.bar i.x{background:none;opacity:.4}
 .sh p{display:flex;justify-content:space-between;margin:3px 0 0;font-variant-numeric:tabular-nums}.sh p span:first-child{color:var(--mut)}

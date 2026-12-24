@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040814">
+<title>Play Solara | Homelancer Tabletop</title>
+<meta name="description" content="Fly the Solara board, take missions, fight and get paid. First to bring in Lord Kraeg wins.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../tabletop.css?v=0.8"><link rel="stylesheet" href="play.css?v=0.8">
+</head><body>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Play Solara</h1><span class="ver">v0.8</span></header>
+<main class="table">
+<section class="boardwrap" aria-label="Solara board"><canvas id="board" role="img" aria-label="The Solara board on quarter-inch squares"></canvas>
+  <div class="tools"><button id="mine">My ship</button><button id="whole">Whole board</button><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></section>
+<aside class="side" id="side"><div class="txt">
+  <div id="setup"><h2>First to bring in Lord Kraeg wins</h2>
+    <p class="mut">Everyone starts at Liberty Hub with a C rank and a Mark One ship. Bring in a bounty at your rank to rank up.</p>
+    <div id="seats"></div><button id="start" class="go">Start the game</button></div>
+  <div id="game" hidden><h2 id="turn"></h2><p id="say" role="status"></p><div id="fight"></div><div id="acts"></div><div id="shop"></div><h3>Pilots</h3><div id="pilots"></div><button id="new" class="wide">New game</button></div>
+  <details><summary>How to play</summary><ul>
+    <li><b>Your turn.</b> Fly, then fight if someone’s in range. If you’re at your waypoint, you fight instead of flying.</li>
+    <li><b>Flying.</b> Mark One goes 8 squares, Mark Two 12, Mark Three 16. Start and end on a trade route for 4 more.</li>
+    <li><b>Waves.</b> Ten ships. Roll twice. Each hit takes out five and costs five missiles. Each miss costs you a shield or a hull.</li>
+    <li><b>Other pilots.</b> Within 12 squares you can fire on them. They can drop mines or boost away. Blow up a pilot with a bounty in the hold and it’s yours.</li>
+    <li><b>Stations.</b> Docking fixes your ship. Buy missiles, mines, kits, nukes and a better ship there. You can’t be shot while docked.</li>
+    <li><b>Blown up?</b> You lose the mission and restart at Liberty Hub.</li></ul></details>
+</div></aside>
+</main>
+<script src="../solara.js?v=0.8"></script><script src="../bounty/rules.js?v=0.8"></script><script src="../duel/rules.js?v=0.8"></script><script src="game.js?v=0.8"></script><script src="space.js?v=0.8"></script><script src="play.js?v=0.8"></script>
+</body></html>
