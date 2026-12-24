@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const R = window.ROOMS, $ = id => document.getElementById(id), cv = $('board'), cx = cv.getContext('2d'), M = window.MARKERS, V = '?v=0.13';
+const R = window.ROOMS, $ = id => document.getElementById(id), cv = $('board'), cx = cv.getContext('2d'), M = window.MARKERS, V = '?v=0.13.1';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 60) : ms));
 let G = null, busy = false, offer = null, pick = { deck: 'ship', row: 0, rank: 0, who: 'hova' }, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0; const pics = {};
 const pic = id => { if (!pics[id]) { const i = pics[id] = new Image(); i.onload = draw; i.src = id + '.webp' + V; } return pics[id]; };
@@ -34,7 +34,8 @@ function panel(msg, die) {
     if (offer) { b('lay', 'Lay it here', 1); if (offer.f.length > 1) b('turn', 'Turn the card'); }
     else if (G.fight) { const left = 2 - (G.fight.rolled || 0), need = Math.max(2, G.need - (G.items.includes('rifle') ? 1 : 0)); if (left) b('roll', 'Roll, ' + (need < 6 ? need + ' or higher' : '6') + ' hits (' + left + ' left this turn)', 1); else b('end', 'Next turn', 1); if (G.items.includes('grenade')) b('grenade', 'Throw a stun grenade, sure hit'); }
     else {
-      R.openable(G).forEach((d, i) => b('open' + i, 'Open the door', 1));
+      if (G.goal && R.reach(G).has(R.key(G.home))) b('home', 'Go back to the green door', 1);
+      R.openable(G).forEach((d, i) => b('open' + i, 'Open the door', !G.goal));
       const l = R.lootable(G); if (l) { if (l.t === 'safe' && !l.ok) b('x', 'Safe: you still need the ' + l.need.join(' and the ') + ' piece', 0, 1); else b('loot', l.t === 'goal' ? ACT.goal[G.job] : ACT[l.t], 1); }
       for (const d of R.locked(G)) { b('x', cap(R.NAME[d.lock]) + ' door. You need the ' + R.NAME[d.lock] + ' key card', 0, 1); if (G.items.includes('charge') && !G.acted) b('charge', 'Blow the door with the Breaching Charge'); }
       if (R.noDoors(G) && !G.acted && !G.goal) b('lift', 'Take the lift to a new room', 1); if (G.acted) b('end', 'Next turn', !A.some(s => s.includes('main')));
@@ -54,6 +55,7 @@ async function walk(k) {
 function act(a) {
   if (busy || !G) return; let r;
   if (a.startsWith('open')) { const d = R.openable(G)[+a.slice(4)]; if (!d) return; r = R.draw(G, d); if (!r) { panel('Nothing fits here. This door is jammed.'); return; } offer = { ...r, i: 0 }; near(); panel('You drew ' + name(r.id) + '.' + (r.f.length > 1 ? ' Turn it if you like, then lay it.' : '')); }
+  else if (a === 'home') walk(R.key(G.home));
   else if (a === 'turn') { offer.i = (offer.i + 1) % offer.f.length; near(); panel(); }
   else if (a === 'lay') { R.settle(G, offer, offer.i); const c = G.cards[offer.id], k = Object.values(c.doors).find(q => R.KEYS.includes(q)); offer = null; panel(k ? 'It has ' + (k === 'O' ? 'an ' : 'a ') + R.NAME[k] + ' door.' + (G.keys.includes(k) ? ' You have the key.' : ' You need the ' + R.NAME[k] + ' key card.') : 'Tap a blue square to walk in, or end your turn.'); }
   else if (a === 'roll') { r = R.roll(G); panel(r.hit ? (r.left ? 'Hit! One more.' : r.boss ? 'The boss is down.' : 'Guards cleared.') + keyTalk(r) : G.over ? 'Missed. That was your last life. No pay.' : 'Missed. You lose a life.', r.die); }
@@ -81,6 +83,7 @@ cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q
 const up = e => {
   if (!pts.delete(e.pointerId) || pts.size || e.type !== 'pointerup' || moved > 7 || !G || busy || offer || G.fight || G.over) return; const [px, py] = pos(e), fx = (px - ox) / z, fy = (py - oy) / z, seen = R.reach(G); let k = R.key([Math.floor(fx), Math.floor(fy)]);
   const d = R.doors(G).filter(q => !q.to && !q.shut).map(q => ({ q, n: Math.hypot(q.x - fx, q.y - fy) })).sort((a, b) => a.n - b.n)[0]; if (d && d.n * z < Math.max(24, z * 1.2)) { const s = R.sides(d.q).map(R.key).filter(s => seen.has(s)).sort((a, b) => seen.get(a).d - seen.get(b).d)[0]; if (s) k = s; }
+  if (G.goal && Math.hypot(G.home[0] + .5 - fx, G.home[1] + .5 - fy) * z < 30 && seen.has(R.key(G.home))) k = R.key(G.home);
   if (k === R.key(G.at)) return; if (seen.has(k)) walk(k); else { let b = null; for (const s of seen.keys()) { const [x, y] = s.split(',').map(Number), n = Math.hypot(x + .5 - fx, y + .5 - fy); if (n < 1.6 && (!b || n < b.n)) b = { n, s }; } if (b && b.s !== R.key(G.at)) walk(b.s); }
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), ...pos(e)); }, { passive: false });

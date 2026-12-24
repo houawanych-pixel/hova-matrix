@@ -20,7 +20,7 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.11: his mission board and weapons catalog in every ship game. Bounty cards redrawn with his markers. `tools/upscale.py` sharpens the marker art four times.
 - v0.12: catalog dice in the mech fight. Pick Mark One, Two or Three.
-- v0.13: 40 room cards, the search pile and a playable boarding page.
+- v0.13: 40 room cards, the search pile and a playable boarding page. v0.13.1: a button back to the green door.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
