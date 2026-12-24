@@ -19,15 +19,17 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.10: the owner's own cards (`cards/`), viewable and printable, plus the Solara destinations card his instructions card asks for.
 
 - v0.11: his mission board and weapons catalog in every ship game. Bounty cards redrawn with his markers. `tools/upscale.py` sharpens the marker art four times.
+- v0.12: catalog dice in the mech fight. Pick Mark One, Two or Three.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
 - **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.
 - **Waves**: ten ships, a hit takes out five and costs five missiles, two rolls a turn, hits carry over, one wave a turn. A miss costs life. Blow up and you lose the mission and the pay.
 - **Bosses, duels**: weapon dice from his weapons catalog. Bounties are two ambushes, then the boss, then capture. Escorts have one or two ambushes.
+- **Mech fight** (`fight/engine.js`): four actions a turn. Pulse cannon on the left arm, laser cannon on the right, missile in the core (Super Missile from Mark Two), all with catalog dice. The shield soaks first, the rest hits the picked part, cover halves the total. If one mech can reach the other with the string, both can.
 - **Duels**: one mine stops one missile; a boost dodges, one, two or three by mark; fire as many missiles at once as the ship has fitted.
 - **Ships**: Mark One is levels 1 to 4, Two 5 to 8, Three 9 to 12. They fly 8, 12 and 16 quarter-inch squares a turn, 4 more on a trade route. Nukes need level 8. One pilot token for everything.
-- **First pass, not yet approved**: shield and hull 20/40, 30/60, 40/80 by mark; a miss costs 15; kits give 20; boss life 30, 50, 80, 120 and guns 2d6, 3d6, 3d8, 4d8; missiles and mines come ten for the catalog price; missiles in a duel do 3d6 and cover halves it; a finished mission at your rank or higher ranks you up; Mark Two 7,000 and Mark Three 12,000 (the digital game's prices); one re-roll of a mission; range 12; first to bring in Lord Kraeg wins; blow up a pilot carrying a bounty and you take it.
+- **First pass, not yet approved**: shield and hull 20/40, 30/60, 40/80 by mark; a miss costs 15; kits give 20; mech shield 20/30/40, core 40/60/80, arms and legs 20/30/40 by mark, 5 shield back a turn; boss life 30, 50, 80, 120 and guns 2d6, 3d6, 3d8, 4d8; missiles and mines come ten for the catalog price; missiles in a duel do 3d6 and cover halves it; a finished mission at your rank or higher ranks you up; Mark Two 7,000 and Mark Three 12,000 (the digital game's prices); one re-roll of a mission; range 12; first to bring in Lord Kraeg wins; blow up a pilot carrying a bounty and you take it.
 - Super Missiles and nukes are in. The three upgraded mines are not used yet.
 
 ## Still to build (owner, Dec 24, 2026)

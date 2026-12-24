@@ -1,14 +1,18 @@
-// Homelancer Tabletop fight rules, from the owner's rulebooks (v6.1 mech combat, v8.3 numbers). No dice.
+// Homelancer Tabletop fight rules, from the owner's v6.1 mech rulebook, with the dice from his weapons catalog.
 // One square is a quarter inch; one tile in the old rulebook is two squares here.
 (function (root) {
 'use strict';
 const DIRS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];     // 8 facings, clockwise from up
 const PARTS = { core: 'Core', left: 'Left arm', right: 'Right arm', legs: 'Legs' };
-const GUNS = {
-  left: { name: 'Pulse Arm Blaster', s: 18, h: 10, range: 8 }, right: { name: 'Ballistic Cannon Arm', s: 10, h: 26, range: 8 }, core: { name: 'Rocket', s: 35, h: 30, range: 10 }
-};
-const MAX = { core: 120, left: 60, right: 60, legs: 60 }, SHIELD = 120, REGEN = 20, MOVE = 4, ACTIONS = 4;
-const unit = (side, name, c, r, f) => ({ side, name, c, r, f, hp: { ...MAX }, shield: SHIELD, acts: 0, primed: false, charges: 0, boosts: 2 });
+const GUNS = [                                                                           // by mark: catalog dice, count then sides
+  { left: { name: 'Low Pulse Cannon', dice: [2, 6], range: 8 }, right: { name: 'Low Laser Cannon', dice: [2, 8], range: 8 }, core: { name: 'Missile', dice: [3, 6], range: 10 } },
+  { left: { name: 'Medium Pulse Cannon', dice: [3, 6], range: 8 }, right: { name: 'Medium Laser Cannon', dice: [3, 8], range: 8 }, core: { name: 'Super Missile', dice: [4, 8], range: 10 } },
+  { left: { name: 'High Pulse Cannon', dice: [4, 6], range: 8 }, right: { name: 'High Laser Cannon', dice: [4, 8], range: 8 }, core: { name: 'Super Missile', dice: [4, 8], range: 10 } }
+];
+const FRAMES = ['Scout', 'Assault', 'Heavy'], LIFE = [{ core: 40, left: 20, right: 20, legs: 20 }, { core: 60, left: 30, right: 30, legs: 30 }, { core: 80, left: 40, right: 40, legs: 40 }], SHIELD = [20, 30, 40], REGEN = 5, MOVE = 4, ACTIONS = 4;
+const unit = (side, name, c, r, f, mark = 0) => ({ side, name, c, r, f, mark, hp: { ...LIFE[mark] }, shield: SHIELD[mark], acts: 0, primed: false, charges: 0, boosts: mark + 1 });
+const toss = ([n, sides], d) => Array.from({ length: n }, () => d ? d(sides) : 1 + Math.floor(Math.random() * sides));
+const words = ([n, sides]) => n + 'd' + sides, sum = a => a.reduce((x, y) => x + y, 0);
 function game(deck, crates) {
   const G = { grid: deck.grid, open: new Set(), doors: new Set(), crates: new Set(crates.map(String)), lock: new Set(), units: [], turn: 0, over: null };
   for (const [a, b, c, e] of deck.doors) { G.doors.add([a, b, c, e].join()); G.doors.add([c, e, a, b].join()); }
@@ -47,7 +51,7 @@ function pull(G, x0, y0, x1, y1) {
   }
   return { hit: null, cells };
 }
-function string(G, a, b) {
+function string(G, a, b, back) {
   const x0 = a.c + .5, y0 = a.r + .5, spots = [[0, 0], [-.34, -.34], [.34, -.34], [-.34, .34], [.34, .34]]; let clear = 0, wall = null, crate = false, aim = null;
   for (const [i, j] of spots) {
     const x1 = b.c + .5 + i, y1 = b.r + .5 + j, n = Math.hypot(x1 - x0, y1 - y0) || 1, ox = -(y1 - y0) / n * 1e-3, oy = (x1 - x0) / n * 1e-3;
@@ -56,20 +60,21 @@ function string(G, a, b) {
     clear++; if (!aim) aim = [x1, y1];
     if (p.cells.some(k => G.crates.has(k) && k !== b.c + ',' + b.r)) crate = true;
   }
+  if (!clear && !back) { const q = string(G, b, a, true); if (q.state !== 'blocked') return { ...q, state: 'cover', from: q.to, to: q.from }; }      // if they can reach you, you can reach them
   return { state: !clear ? 'blocked' : clear < 5 || crate ? 'cover' : 'clear', from: [x0, y0], to: aim || [b.c + .5, b.r + .5], wall: clear ? null : wall, dist: Math.hypot(b.c - a.c, b.r - a.r) };
 }
 function bearing(a, b) { const f = DIRS[a.f], t = Math.atan2(b.r - a.r, b.c - a.c) - Math.atan2(f[1], f[0]); return Math.round(Math.atan2(Math.sin(t), Math.cos(t)) * 180 / Math.PI * 10) / 10; }   // + is to the right
 const inArc = (g, d) => g === 'core' ? Math.abs(d) <= 22.5 : g === 'right' ? d >= 0 && d <= 90 : d <= 0 && d >= -90;
-function shot(G, a, b, g) {                                                              // can this gun hit, and what would it do
+function shot(G, a, b, g) {                                                              // can this gun hit, and what would an average roll do
   if (a.hp[g] <= 0) return { ok: false, why: 'Destroyed' };
-  const s = string(G, a, b), w = GUNS[g];
+  const s = string(G, a, b), w = GUNS[a.mark][g];
   if (s.state === 'blocked') return { ok: false, why: 'A wall blocks the string', s };
   if (s.dist > w.range) return { ok: false, why: 'Out of range', s };
   if (!inArc(g, bearing(a, b))) return { ok: false, why: 'Outside its arc, turn first', s };
-  const k = s.state === 'cover' ? .5 : 1, S = Math.ceil(w.s * k), H = Math.ceil(w.h * k), sh = Math.min(b.shield, S);
-  return { ok: true, s, shield: sh, hull: b.shield <= 0 ? H : b.shield >= S ? 0 : Math.ceil(H * (1 - b.shield / S)) };
+  const half = s.state === 'cover', avg = w.dice[0] * (w.dice[1] + 1) / 2 / (half ? 2 : 1), sh = Math.min(b.shield, avg);
+  return { ok: true, s, dice: w.dice, half, shield: sh, hull: avg - sh };
 }
-function begin(G, i) { G.turn = i; const u = G.units[i]; u.shield = Math.min(SHIELD, u.shield + REGEN); u.acts = ACTIONS; u.primed = false; u.charges = 0; return u; }
+function begin(G, i) { G.turn = i; const u = G.units[i]; u.shield = Math.min(SHIELD[u.mark], u.shield + REGEN); u.acts = ACTIONS; u.primed = false; u.charges = 0; return u; }
 function end(G) { const u = G.units[G.turn]; u.charges = u.acts; u.acts = 0; u.primed = false; return begin(G, 1 - G.turn); }
 function move(G, u, k) {
   const seen = reach(G, u); if (!seen.has(k) || !seen.get(k).d || u.acts < 1) return null; const p = way(seen, k);
@@ -77,23 +82,24 @@ function move(G, u, k) {
   [u.c, u.r] = p[p.length - 1]; u.acts--; u.primed = true; return p;
 }
 function turn(u, by) { if (u.acts < 1) return false; u.f = (u.f + by + 8) % 8; u.acts--; u.primed = true; return true; }
-function hurt(G, a, b, g, part) {
+function hurt(G, a, b, g, part, d) {                                                     // roll it; the shield soaks first and the rest goes to the part
   const s = shot(G, a, b, g); if (!s.ok) return null;
-  b.shield -= s.shield; const was = b.hp[part]; b.hp[part] = Math.max(0, was - s.hull);
-  const broke = was > 0 && b.hp[part] === 0; if (b.hp.core <= 0) G.over = a.side; return { ...s, broke, part };
+  const rolled = toss(s.dice, d), total = Math.ceil(sum(rolled) * (s.half ? .5 : 1)), shield = Math.min(b.shield, total), hull = total - shield;
+  b.shield -= shield; const was = b.hp[part]; b.hp[part] = Math.max(0, was - hull);
+  const broke = was > 0 && b.hp[part] === 0; if (b.hp.core <= 0) G.over = a.side; return { ...s, rolled, total, shield, hull, broke, part };
 }
-const pickPart = b => { const live = ['core', 'right', 'left', 'legs'].filter(p => b.hp[p] > 0); return b.hp.core <= 40 ? 'core' : b.hp.right > 0 && b.hp.right <= b.hp.core ? 'right' : live[0]; };
+const pickPart = b => { const live = ['core', 'right', 'left', 'legs'].filter(p => b.hp[p] > 0); return b.hp.core <= LIFE[b.mark].core / 3 ? 'core' : b.hp.right > 0 && b.hp.right <= b.hp.core ? 'right' : live[0]; };
 const guns = (G, a, b) => ['core', 'right', 'left'].map(g => ({ g, ...shot(G, a, b, g) })).filter(s => s.ok).map(s => ({ ...s, v: s.shield + s.hull * 1.6 })).sort((x, y) => y.v - x.v);
 function think(G) {                                                                      // the computer's next action; it saves one to react once its shield is low
   const u = G.units[G.turn], foe = other(G, u); if (u.acts < 1) return { do: 'end' };
   const now = guns(G, u, foe);
-  if (u.acts === 1 && u.shield < 40 && u.boosts > 0) return { do: 'end' };
+  if (u.acts === 1 && u.shield < SHIELD[u.mark] / 3 && u.boosts > 0) return { do: 'end' };
   if (now.length && u.primed) return { do: 'fire', g: now[0].g, part: pickPart(foe) };
   if (u.acts <= 1) return { do: 'end' };
   const seen = reach(G, u); let best = null;
   for (const [k, n] of seen) {
     if (!n.d) continue; const [c, r] = k.split(',').map(Number), me = { ...u, c, r }, sh = guns(G, me, foe); if (!sh.length) continue;
-    const v = sh[0].v + (string(G, foe, me).state === 'cover' ? 8 : 0) - n.d * .3; if (!best || v > best.v) best = { v, k };
+    const v = sh[0].v + (string(G, foe, me).state === 'cover' ? 3 : 0) - n.d * .15; if (!best || v > best.v) best = { v, k };
   }
   let spin = null; for (const by of [1, -1, 2, -2]) { const sh = guns(G, { ...u, f: (u.f + by + 8) % 8 }, foe); if (sh.length && (!spin || sh[0].v > spin.v)) spin = { v: sh[0].v, by }; }
   if (best && (!spin || best.v >= spin.v)) return { do: 'move', k: best.k };
@@ -105,9 +111,9 @@ function think(G) {                                                             
 }
 const answer = (G, me, foe, s) => {                                                      // the computer's reaction to a shot
   if (me.charges < 1) return { do: 'take' };
-  if (me.boosts > 0 && s.shield + s.hull * 1.6 >= 30) return { do: 'boost' };
+  if (me.boosts > 0 && s.shield + s.hull * 1.6 >= sum(Object.values(LIFE[me.mark])) * .09) return { do: 'boost' };
   const g = guns(G, me, foe); return g.length ? { do: 'fire', g: g[0].g, part: pickPart(foe) } : { do: 'take' };
 };
-const api = { DIRS, PARTS, GUNS, MAX, SHIELD, ACTIONS, unit, game, room, reach, way, string, bearing, inArc, shot, begin, end, move, turn, hurt, think, answer, guns, other, stride };
+const api = { DIRS, PARTS, GUNS, LIFE, FRAMES, SHIELD, ACTIONS, words, sum, unit, game, room, reach, way, string, bearing, inArc, shot, begin, end, move, turn, hurt, think, answer, guns, other, stride };
 if (typeof module !== 'undefined') module.exports = api; else root.RULES = api;
 })(this);

@@ -6,7 +6,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), wait = ms => new P
 const FIG = { core: ['162,25 288,25 308,93 280,200 234,293 208,293 162,200 138,93'], left: ['78,85 108,51 158,65 162,150 122,167 108,235 62,330 8,313 30,235 76,157'], legs: ['134,217 186,207 212,293 200,427 32,427 62,345 98,303'] };
 FIG.right = FIG.left.map(p => p.split(' ').map(q => { const [x, y] = q.split(',').map(Number); return (446 - x) + ',' + y; }).join(' '));
 FIG.legs.push(FIG.legs[0].split(' ').map(q => { const [x, y] = q.split(',').map(Number); return (446 - x) + ',' + y; }).join(' '));
-let G, friend = false, busy = false, gun = 'right', aim = 'core', peek = null, flash = null, runId = 0;
+let G, friend = false, busy = false, gun = 'right', aim = 'core', peek = null, flash = null, runId = 0, mark = 0;
 let W = 0, H = 0, dpr = 1, z = 10, ox = 0, oy = 0, raf = 0;
 const pic = new Image(), toks = [new Image(), new Image()]; pic.onload = draw; toks.forEach(t => { t.onload = draw; });
 pic.src = '../capital-ship/deck3.webp'; toks[0].src = '../markers/hova.webp'; toks[1].src = '../markers/vexa.webp';
@@ -36,7 +36,7 @@ function paint() {
   if (mine() && u.acts > 0) { cx.fillStyle = 'rgba(95,215,255,.26)'; for (const [k, n] of R.reach(G, u)) if (n.d) { const [c, r] = k.split(',').map(Number); cx.fillRect(ox + (c + .12) * z, oy + (r + .12) * z, z * .76, z * .76); } }
   if (mine()) {                                                         // the chosen gun's reach and side
     const d = R.DIRS[u.f], a = Math.atan2(d[1], d[0]), [lo, hi] = gun === 'core' ? [-.393, .393] : gun === 'right' ? [0, Math.PI / 2] : [-Math.PI / 2, 0], x = ox + (at.c + .5) * z, y = oy + (at.r + .5) * z;
-    cx.beginPath(); cx.moveTo(x, y); cx.arc(x, y, R.GUNS[gun].range * z, a + lo, a + hi); cx.closePath(); cx.fillStyle = 'rgba(255,255,255,.1)'; cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.lineWidth = 1; cx.stroke();
+    cx.beginPath(); cx.moveTo(x, y); cx.arc(x, y, R.GUNS[u.mark][gun].range * z, a + lo, a + hi); cx.closePath(); cx.fillStyle = 'rgba(255,255,255,.1)'; cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.lineWidth = 1; cx.stroke();
   }
   if (peek) { cx.strokeStyle = '#fff'; cx.lineWidth = 2.5; cx.strokeRect(ox + peek.c * z, oy + peek.r * z, z, z); }
   if (!G.over) rope(flash || R.string(G, { ...u, c: at.c, r: at.r }, f), flash ? 6 : 3.5);
@@ -51,18 +51,20 @@ function paint() {
 // ---- the panel
 function fig(u, id, canAim) {
   const you = u.side === 'you', k = Object.keys(R.PARTS);
-  const col = p => { const v = u.hp[p] / R.MAX[p]; return v <= 0 ? 'rgba(0,0,0,.78)' : v < .34 ? 'rgba(255,60,52,.5)' : v < .67 ? 'rgba(255,212,64,.32)' : v < 1 ? 'rgba(92,240,140,.14)' : 'transparent'; };
-  $(id).innerHTML = '<h4>' + u.name + '</h4><p class="sh">Shield ' + u.shield + ' of ' + R.SHIELD + '</p><svg viewBox="0 0 446 432" aria-hidden="true"><image href="' + (you ? 'mech-you.webp' : 'mech-imperium.webp') + '" width="446" height="432"/>' +
+  const col = p => { const v = u.hp[p] / R.LIFE[u.mark][p]; return v <= 0 ? 'rgba(0,0,0,.78)' : v < .34 ? 'rgba(255,60,52,.5)' : v < .67 ? 'rgba(255,212,64,.32)' : v < 1 ? 'rgba(92,240,140,.14)' : 'transparent'; };
+  $(id).innerHTML = '<h4>' + u.name + '</h4><p class="sh">Shield ' + u.shield + ' of ' + R.SHIELD[u.mark] + '</p><svg viewBox="0 0 446 432" aria-hidden="true"><image href="' + (you ? 'mech-you.webp' : 'mech-imperium.webp') + '" width="446" height="432"/>' +
     k.map(p => FIG[p].map(q => '<polygon points="' + q + '" fill="' + col(p) + '" stroke="' + (canAim && p === aim ? '#fff' : 'transparent') + '" stroke-width="5"' + (canAim ? ' data-part="' + p + '"' : '') + '/>').join('')).join('') + '</svg><div class="parts">' +
-    k.map(p => { const v = u.hp[p], w = v / R.MAX[p], cls = v <= 0 ? 'out' : w < .34 ? 'bad' : w < .67 ? 'low' : '', t = '<span>' + R.PARTS[p] + '</span><span>' + v + '</span><i style="width:' + w * 100 + '%"></i>'; return canAim ? '<button class="' + cls + '" data-part="' + p + '" aria-pressed="' + (p === aim) + '"' + (v <= 0 ? ' disabled' : '') + '>' + t + '</button>' : '<div class="' + cls + '">' + t + '</div>'; }).join('') + '</div>';
+    k.map(p => { const v = u.hp[p], w = v / R.LIFE[u.mark][p], cls = v <= 0 ? 'out' : w < .34 ? 'bad' : w < .67 ? 'low' : '', t = '<span>' + R.PARTS[p] + '</span><span>' + v + '</span><i style="width:' + w * 100 + '%"></i>'; return canAim ? '<button class="' + cls + '" data-part="' + p + '" aria-pressed="' + (p === aim) + '"' + (v <= 0 ? ' disabled' : '') + '>' + t + '</button>' : '<div class="' + cls + '">' + t + '</div>'; }).join('') + '</div>';
 }
+const dice = s => R.words(s.dice) + (s.half ? ', half for cover' : '');
+const rolled = h => 'rolled ' + h.rolled.join(' + ') + (h.half ? ', half is ' : ' = ') + h.total;
 const effect = s => [s.shield ? s.shield + ' off the shield' : '', s.hull ? s.hull + ' damage' : ''].filter(Boolean).join(', ');
 function panel(msg) {
   if (msg !== undefined) $('say').textContent = msg;
   const u = me(), f = foe(), ok = mine(), can = ok && !peek; if (f.hp[aim] <= 0) aim = 'core';
   $('turn').textContent = G.over ? G.units.find(v => v.side === G.over).name + (friend ? ' wins' : G.over === 'you' ? ' win' : ' wins') : u.side === 'you' && !friend ? 'Your turn, ' + plural(u.acts, 'action') + ' left' : u.name + ', ' + plural(u.acts, 'action') + ' left';
   [...$('spin').children].forEach(b => { b.disabled = !ok || u.acts < 1; });
-  $('guns').innerHTML = ['left', 'core', 'right'].map(g => { const s = R.shot(G, peek ? { ...u, c: peek.c, r: peek.r } : u, f, g); return '<button data-gun="' + g + '" aria-pressed="' + (g === gun) + '"' + (ok ? '' : ' disabled') + '><span>' + R.GUNS[g].name + '</span><small>' + (s.ok ? effect(s) : s.why) + '</small></button>'; }).join('');
+  $('guns').innerHTML = ['left', 'core', 'right'].map(g => { const s = R.shot(G, peek ? { ...u, c: peek.c, r: peek.r } : u, f, g); return '<button data-gun="' + g + '" aria-pressed="' + (g === gun) + '"' + (ok ? '' : ' disabled') + '><span>' + R.GUNS[u.mark][g].name + '</span><small>' + (s.ok ? dice(s) : s.why) + '</small></button>'; }).join('');
   const s = R.shot(G, u, f, gun); $('fire').disabled = !can || !s.ok || !u.primed || u.acts < 1;
   $('fire').textContent = peek ? 'Move here first' : !ok ? 'Fire' : u.acts < 1 ? 'No actions left' : !s.ok ? s.why : !u.primed ? 'Move or turn before you shoot' : 'Fire at the ' + R.PARTS[aim].toLowerCase();
   if (peek && ok) { $('fire').disabled = false; $('fire').textContent = 'Move here, ' + peek.d + ' of ' + R.stride(u) + ' squares'; }
@@ -83,19 +85,19 @@ function ask(html) {                                                    // the d
   return new Promise(ok => { const b = $('react'); b.innerHTML = html; b.hidden = false; $('play').hidden = true; $('side').scrollTop = 0; b.onclick = e => { const x = e.target.closest('button'); if (!x) return; b.hidden = true; $('play').hidden = false; ok(x.dataset); }; });
 }
 async function volley(a, b, g, part) {
-  const id = runId, s = R.shot(G, a, b, g); if (!s.ok) return; busy = true; a.acts--; a.primed = false; flash = s.s; panel(a.name + (a.side === 'you' && !friend ? ' fire the ' : ' fires the ') + R.GUNS[g].name + '.'); await wait(650); if (id !== runId) return;
+  const id = runId, s = R.shot(G, a, b, g); if (!s.ok) return; busy = true; a.acts--; a.primed = false; flash = s.s; panel(a.name + (a.side === 'you' && !friend ? ' fire the ' : ' fires the ') + R.GUNS[a.mark][g].name + '.'); await wait(650); if (id !== runId) return;
   let ans = { do: 'take' };
   if (b.charges > 0) {
     if (human(b)) {
-      const back = R.guns(G, b, a), d = await ask('<p><b>' + (friend ? b.name + ': ' : '') + a.name + (a.side === 'you' && !friend ? ' are' : ' is') + ' firing the ' + R.GUNS[g].name + ' at your ' + R.PARTS[part].toLowerCase() + '.</b> ' + effect(s) + '. You saved ' + plural(b.charges, 'action') + '.</p>' + (b.boosts > 0 ? '<button data-do="boost">Boost away, no damage (' + b.boosts + ' left this fight)</button>' : '') + back.map(w => '<button data-do="fire" data-g="' + w.g + '">Shoot back first: ' + R.GUNS[w.g].name + ', ' + effect(w) + '</button>').join('') + '<button data-do="take">Take the hit</button>');
+      const back = R.guns(G, b, a), d = await ask('<p><b>' + (friend ? b.name + ': ' : '') + a.name + (a.side === 'you' && !friend ? ' are' : ' is') + ' firing the ' + R.GUNS[a.mark][g].name + ' at your ' + R.PARTS[part].toLowerCase() + '.</b> It rolls ' + dice(s) + '. You saved ' + plural(b.charges, 'action') + '.</p>' + (b.boosts > 0 ? '<button data-do="boost">Boost away, no damage (' + b.boosts + ' left)</button>' : '') + back.map(w => '<button data-do="fire" data-g="' + w.g + '">Shoot back first: ' + R.GUNS[b.mark][w.g].name + ', ' + dice(w) + '</button>').join('') + '<button data-do="take">Take the hit</button>');
       if (id !== runId) return; ans = { do: d.do, g: d.g, part: a.hp[g] > 0 ? g : 'core' };
     } else ans = R.answer(G, b, a, s);
   }
   const Y = v => v.side === 'you' && !friend, his = v => Y(v) ? 'your ' : v.name + '’s '; let m = '';
   if (ans.do === 'boost') { b.charges--; b.boosts--; m = b.name + (Y(b) ? ' boost' : ' boosts') + ' away. No damage.'; }
   else {
-    if (ans.do === 'fire') { b.charges--; const h = R.hurt(G, b, a, ans.g, ans.part); if (h) { m = b.name + (Y(b) ? ' shoot' : ' shoots') + ' back first: ' + effect(h) + (h.broke ? ', ' + R.PARTS[h.part].toLowerCase() + ' destroyed' : '') + '. '; flash = R.string(G, b, a); panel(m); await wait(900); if (id !== runId) return; } }
-    if (!G.over) { const h = R.hurt(G, a, b, g, part); m += h ? (h.hull ? 'Hit on ' + his(b) + R.PARTS[part].toLowerCase() + ': ' : 'Hit: ') + effect(h) + '.' + (h.broke ? ' ' + R.PARTS[part] + ' destroyed!' : '') : 'That gun is gone, so the shot is lost.'; }
+    if (ans.do === 'fire') { b.charges--; const h = R.hurt(G, b, a, ans.g, ans.part); if (h) { m = b.name + (Y(b) ? ' shoot' : ' shoots') + ' back first, ' + rolled(h) + ': ' + effect(h) + (h.broke ? ', ' + R.PARTS[h.part].toLowerCase() + ' destroyed' : '') + '. '; flash = R.string(G, b, a); panel(m); await wait(900); if (id !== runId) return; } }
+    if (!G.over) { const h = R.hurt(G, a, b, g, part); m += h ? (Y(a) ? 'You ' : a.name + ' ') + rolled(h) + (h.hull ? ' on ' + his(b) + R.PARTS[part].toLowerCase() : '') + ': ' + effect(h) + '.' + (h.broke ? ' ' + R.PARTS[part] + ' destroyed!' : '') : 'That gun is gone, so the shot is lost.'; }
   }
   flash = null; busy = false; panel(m); await wait(human(a) ? 0 : 1100);
 }
@@ -113,7 +115,7 @@ async function computer() {
 function next() { const saved = me().acts, was = me().name; R.end(G); peek = null; const u = me(); aim = 'core'; panel(was + ' saved ' + plural(saved, 'action') + '. ' + (human(u) ? (friend ? 'Pass the phone to ' + u.name + '.' : 'Tap a blue square to move, or turn.') : '')); if (!human(u)) computer(); }
 function fresh(two) {
   runId++; friend = two; busy = false; flash = peek = null; gun = 'right'; aim = 'core'; $('react').hidden = true; $('play').hidden = false;
-  G = R.game(deck, CRATES); G.units = [R.unit('you', two ? 'Unity' : 'You', 21, 15, 0), R.unit('foe', 'Imperium', 25, 7, 4)]; R.begin(G, 0); $('side').scrollTop = 0; panel('Tap a blue square to move, or turn. Then shoot.');
+  G = R.game(deck, CRATES); G.units = [R.unit('you', two ? 'Unity' : 'You', 21, 15, 0, mark), R.unit('foe', 'Imperium', 25, 7, 4, mark)]; R.begin(G, 0); $('side').scrollTop = 0; panel('Tap a blue square to move, or turn. Then shoot.');
 }
 $('spin').onclick = e => { const b = e.target.closest('button'); if (b && mine()) { peek = null; R.turn(me(), +b.dataset.by); panel('You turned.'); } };
 $('guns').onclick = e => { const b = e.target.closest('button'); if (b && mine()) { gun = b.dataset.gun; panel(); } };
@@ -121,6 +123,8 @@ $('fire').onclick = async () => { if (G.over) { fresh(friend); return; } if (!mi
 $('end').onclick = () => { if (mine()) next(); };
 for (const id of ['figA', 'figB']) $(id).onclick = e => { const p = e.target.closest('[data-part]'); if (p && mine() && foe().hp[p.dataset.part] > 0) { aim = p.dataset.part; panel(); } };
 document.querySelectorAll('[data-new]').forEach(b => { b.onclick = () => fresh(b.dataset.new === 'friend'); });
+const marks = () => document.querySelectorAll('[data-mark]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.mark === mark));
+document.querySelectorAll('[data-mark]').forEach(b => { b.onclick = () => { mark = +b.dataset.mark; marks(); fresh(friend); }; }); marks();
 // ---- touch: tap a blue square to test the string from there, tap it again to go
 const pts = new Map(); let moved = 0, pinch = 1; const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
 const zoomAt = (f, x, y) => { const a = (x - ox) / z, b = (y - oy) / z; z *= f; clamp(); ox = x - a * z; oy = y - b * z; clamp(); draw(); };
