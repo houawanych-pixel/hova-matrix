@@ -1,0 +1,53 @@
+# The search-pile and reward pictures, modelled like the rooms and shot from an angle on a dark plate.
+import sys,os,math; ONLY=sys.argv[1:]; sys.argv=['x','-','-']; A=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,A)
+import render as R, bpy
+from mathutils import Vector
+def tri(a,r,z0,z1,m,bev=.05): a.prism([(r*math.cos(t),r*math.sin(t)) for t in(math.pi/2,math.pi*7/6,math.pi*11/6)],z0,z1,m,bev)
+def piece(a,k):
+    a.ring(0,0,0,2.1,0,.3,'dark',8,.08); a.ring(0,0,1.7,2.0,.3,.42,'steel',8)
+    if k=='triangle': tri(a,1.55,.3,.62,'gun'); tri(a,1.25,.62,.7,'steel',.03); tri(a,1.0,.7,.76,'Lpurple',0); tri(a,.45,.76,.95,'steel',.05)
+    else: a.ring(0,0,0,1.45,.3,.62,'gun',64,.05); a.ring(0,0,.85,1.2,.62,.7,'steel',64,.02); a.ring(0,0,.5,.85,.62,.68,'Lpurple',64,0); a.ring(0,0,0,.42,.62,.95,'steel',40,.05)
+    for i in range(8): t=i*math.pi/4+math.pi/8; a.ring(1.85*math.cos(t),1.85*math.sin(t),0,.09,.42,.48,'amber',12,.01)
+def care(a):
+    a.cut(-2,-1.4,2,1.4,0,1.15,'white',.35,.12); a.cut(-2.05,-1.45,2.05,1.45,.5,.62,'dark',.36,.02); a.prism([(-.3,-1),(.3,-1),(.3,-.3),(1,-.3),(1,.3),(.3,.3),(.3,1),(-.3,1),(-.3,.3),(-1,.3),(-1,-.3),(-.3,-.3)],1.13,1.26,'Lcyan',.02)
+    for s in(-1,1): a.cut(s*1.35-.18,-1.52,s*1.35+.18,-1.36,.35,.8,'steel',.03); 
+    a.cut(-.6,-1.62,.6,-1.42,.62,.82,'dark',.05)
+def grenade(a):
+    a.ring(0,0,0,1.05,0,.25,'dark',8,.06); a.ring(0,0,0,.92,.25,2.3,'olive',32,.1)
+    for i in range(4): a.ring(0,0,.9,.99,.5+i*.42,.68+i*.42,'dark',32,.02)
+    a.ring(0,0,.93,.96,1.12,1.26,'Lcyan',32,0); a.ring(0,0,0,.6,2.3,2.7,'steel',24,.05); a.ring(0,0,0,.36,2.7,2.95,'gun',20,.04); a.cut(.1,-.16,1.2,.16,2.85,3.0,'amber',.05); a.cut(1.08,-.16,1.22,.16,1.4,3.0,'amber',.03)
+def credits(a):
+    for i,(x,y,n) in enumerate(((-1.2,-.4,5),(1.1,-.7,3),(.2,1.0,7))):
+        for k in range(n): a.ring(x+.04*(k%2),y-.03*(k%3),0,.85,k*.2,k*.2+.17,'amber' if k%2 else 'steel',40,.03)
+        z=(n-1)*.2+.17; a.ring(x,y,.5,.6,z,z+.03,'Lamber',40,0); a.ring(x,y,0,.28,z,z+.05,'gold' if 0 else 'amber',6,.01)
+def alarm(a):
+    a.cut(-1.6,-1.6,1.6,1.6,0,.35,'gun',.5,.08); a.ring(0,0,0,1.15,.35,.6,'dark',40,.05); a.ring(0,0,0,.9,.6,1.7,'Lred',40,.25)
+    for i in range(6): t=i*math.pi/3; a.ring(1.02*math.cos(t),1.02*math.sin(t),0,.07,.6,1.85,'steel',10)
+    a.ring(0,0,0,1.12,1.82,1.98,'steel',40,.05)
+def empty(a):
+    a.cut(-2,-1.3,2,1.3,0,.12,'dark',.15); [a.cut(*q,0,1.2,'gun',.04,.04) for q in((-2,-1.3,-1.8,1.3),(1.8,-1.3,2,1.3),(-2,1.1,2,1.3),(-2,-1.3,2,-1.1))]; a.cut(-2.05,1.3,2.05,1.5,1.0,3.2,'gun',.12,.05); a.cut(-1.6,1.24,1.6,1.3,1.4,2.8,'dark',.12,.02)
+def rifle(a): R.glb('rifle',0,0,72,3,5.4)
+def charge(a):
+    a.cut(-1.7,-1.1,1.7,1.1,0,.5,'gun',.25,.07)
+    for i in range(3): a.tube(-1.4,-.6+i*.6,1.4,-.6+i*.6,.72,.27,'red',24,.05); 
+    for x in(-.95,.95): a.cut(x-.12,-1.12,x+.12,1.12,.4,1.06,'dark',.04)
+    a.cut(-.6,-.5,.6,.5,.95,1.3,'dark',.12,.05); a.cut(-.42,-.05,.42,.34,1.3,1.33,'Lred',.05,0); [a.ring(x,-.27,0,.1,1.3,1.38,'steel',14,.02) for x in(-.3,0,.3)]
+def belt(a):
+    a.ring(0,0,1.75,2.0,0,.85,'dark',72,.05); a.ring(0,0,1.7,2.05,.33,.5,'steel',72,.02)
+    for i in range(8):
+        t=i*math.pi/4; b=R.At(1.98*math.cos(t),1.98*math.sin(t),math.degrees(t)-90,1,1); b.M=a.M@b.M; b.cut(-.42,-.2,.42,.22,.05,.95,'gun',.1,.05); b.cut(-.26,.2,.26,.26,.3,.7,'Lcyan',.05,0)
+I={'triangle':lambda a:piece(a,'triangle'),'circle':lambda a:piece(a,'circle'),'care':care,'grenade':grenade,'credits':credits,'alarm':alarm,'empty':empty,'rifle':rifle,'charge':charge,'belt':belt}
+G={'triangle':(150,60,255),'circle':(150,60,255),'care':(70,230,130),'grenade':(60,190,255),'credits':(255,190,60),'alarm':(255,40,30),'empty':(120,140,165),'rifle':(255,150,40),'charge':(255,80,40),'belt':(60,200,255)}
+os.makedirs(A+'/items',exist_ok=True)
+for k,fn in I.items():
+    if ONLY and k not in ONLY: continue
+    bpy.ops.wm.read_factory_settings(use_empty=True); R.S=S=bpy.context.scene; R.mats.clear(); R.cache.clear(); R.std(); fn(R.At(0,0,18,1,1))
+    from shapely.geometry import box
+    lit=lambda x,y,z,c,e,s: R.lamp(x,y,z,c,e,s)
+    P=[o.matrix_world@Vector(c) for o in S.objects if o.type=='MESH' for c in o.bound_box]; bpy.context.view_layer.update(); P=[o.matrix_world@Vector(c) for o in S.objects if o.type=='MESH' for c in o.bound_box]; lo=Vector([min(p[i] for p in P) for i in range(3)]); hi=Vector([max(p[i] for p in P) for i in range(3)]); c=(lo+hi)/2; rad=(hi-lo).length/2
+    lit(-3,-4,6,(255,240,220),420,2.5); lit(5,2,4,G[k],380,2); lit(-5,4,3,G[k],300,2)
+    for o in S.objects:
+        if o.type=='LIGHT': o.rotation_euler=(c-o.location).to_track_quat('-Z','Y').to_euler()
+    W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; W.node_tree.nodes['Background'].inputs[0].default_value=(.12,.16,.22,1)
+    cam=bpy.data.cameras.new('c'); cam.lens=70; o=R.link(bpy.data.objects.new('c',cam)); d=Vector((.25,-1,.95)).normalized(); o.location=c+d*rad*4.6; o.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); S.camera=o
+    r=S.render; r.engine='CYCLES'; S.cycles.samples=40; S.cycles.use_denoising=True; r.film_transparent=True; r.resolution_x=r.resolution_y=1000; r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=1.6 if k in('rifle','empty') else .5; r.filepath=f'{A}/items/{k}.png'; bpy.ops.render.render(write_still=True)

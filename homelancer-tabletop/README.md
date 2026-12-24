@@ -20,6 +20,7 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.11: his mission board and weapons catalog in every ship game. Bounty cards redrawn with his markers. `tools/upscale.py` sharpens the marker art four times.
 - v0.12: catalog dice in the mech fight. Pick Mark One, Two or Three.
+- v0.13: 40 room cards, the search pile and a playable boarding page.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
@@ -33,8 +34,12 @@ The tabletop version of Homelancer, separate from the digital game.
 - Super Missiles and nukes are in. The three upgraded mines are not used yet.
 
 ## Still to build (owner, Dec 24, 2026)
-- 40 room cards laid like dominoes: 20 for capital ships, 20 for facilities. T rooms, cross rooms, and dead ends that lead to a boss or the objective (hostage or capture target). Not too many doors. Key doors go yellow, orange, red, then purple.
-- Puzzles in place of some keys: one or two matching pieces, such as a safe, with a special weapon or tool as the reward. Nothing from "Lost Contact Odyssey".
+- Boarding missions from the mission board inside Play Solara. New Terra and Haven on the grid. Isometric ship, mech and weapon cards with status. Other star systems.
+
+## Room cards (`rooms/`, `tools/rooms/`)
+- Forty 4 x 6 cards, 24 x 16 quarter-inch squares, a two-square door in the middle of an edge, so any two doors join. `layouts.py`, `cards_ship.py`, `cards_base.py` hold every room; `render.py` builds them in Blender (`pip install bpy`) from the game’s own props and floor plates (`tex/`: its `assets/kit/walls` pictures, sharpened with `tools/upscale.py`, plus a rock floor); `compose.py` adds squares, door colours and names; `export.py` writes `rooms/cards.js`; `itemcards.py` draws the search pile, rewards and rules card.
+- Owner's rules: T, cross and dead-end rooms, few doors, key doors yellow, orange, red, purple, objective rooms for the hostage or target, puzzle pieces with a special weapon or tool as the reward.
+- **First pass, not yet approved**: twelve cards a mission; one action a turn; 4 lives; one hit clears guards, two the boss; guards drop keys in order and the boss drops purple; what's in the search pile; the three rewards; the lift when every door is used up. Simulated wins: about nine in ten at your rank, half at one rank above, about 22 turns.
 
 ## Capital ship decks
 `tools/capital_ship/decks.py` snaps the game's traced decks (`tools/trace/fleet_imperium_capital/decks_v2/plan_*.json`) to 48 x 24 quarter-inch squares (14 m each, 12 x 6 in, three 4 x 6 cards a deck). Every lift sits on the same squares on every deck, and the script checks that every room can be reached with the right key card. Room names come from the owner's dungeon route map, then the game's own labels. `draw.py` draws the decks, `card.py` the ship card and token.
