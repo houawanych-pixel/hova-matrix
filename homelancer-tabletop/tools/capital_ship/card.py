@@ -38,8 +38,8 @@ def front():
     for col,t,s in((KC['R'],'Capture the target','The captain or a special target'),(KC['Y'],'Rescue the hostage','Detention Block, yellow key card'),(KC['O'],'Destroy the ship','Generator Room, orange key card')):
         d.rounded_rectangle([X,(y+4)*S2,X+14*S2,(y+70)*S2],5*S2,fill=col)
         d.text((X+32*S2,y*S2),t,font=g('InterDisplay-Bold',34),fill=INK); d.text((X+32*S2,(y+41)*S2),s,font=g('Inter-SemiBold',26),fill=(196,206,220)); y+=86
-        if 'Capture' in t: d.text((X+32*S2,(y-14)*S2),'Throne Hall, red key card. A drone tows the pod out',font=g('Inter-SemiBold',26),fill=(196,206,220)); d.rounded_rectangle([X,(y-60)*S2,X+14*S2,(y+16)*S2],5*S2,fill=col); y+=34
-    y+=6; h('Then get out'); p('Reach the Launch Bay on Lower Deck 2.')
+        if 'Capture' in t: d.text((X+32*S2,(y-14)*S2),'Throne Hall, red key card',font=g('Inter-SemiBold',26),fill=(196,206,220)); d.rounded_rectangle([X,(y-60)*S2,X+14*S2,(y+16)*S2],5*S2,fill=col); y+=34
+    y+=6; h('Then get out'); p('Reach the Launch Bay on Lower Deck 2. A drone tows a captured target out in a glowing pod.')
     y+=6; h('Pay, in credits')
     for n,v in(('Job done, ship blown up','9,000'),('Job done, ship left behind','4,500'),('You die','0')):
         d.text((X,y*S2),n,font=g('Inter-SemiBold',29),fill=INK); d.text((X+ww,y*S2),v,font=g('InterDisplay-Bold',32),fill=(255,212,64),anchor='ra'); y+=41
