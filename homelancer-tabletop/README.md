@@ -12,6 +12,13 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.3: room pictures on the station and planet cards, the mech and ship frame sheets, and the drone and pod on the ship card.
 - v0.4: the mech fight screen (`fight/`). No dice, 4 actions a turn, part damage, and a string for the line of fire. `engine.js` holds the rules and all the numbers. Ship card pay is now 9,000 plus 2,250 for blowing up the ship. First-pass numbers, not yet approved by the owner: core 120, arms and legs 60, shield 120, 20 shield back a turn, two boosts a fight.
 - v0.5: the bounty hunt (`bounty/`), ship fights with one six-sided die, one to four players on one phone, and six printable cards. `rules.js` holds the rules.
+- v0.6: status cards for pilot, mech and ship, a token sheet, and the print page (`print/`) with every card so far. One pilot token stands for the player everywhere. Pilot life 4 and two care kits are placeholders, not yet approved by the owner.
+- v0.7: the ship duel (`duel/`), player against player or the computer on the Solara board. `rules.js` holds the rules.
+
+## Ship duel rules (owner, Dec 24, 2026)
+- Boosts by mark: one, two, three. A boost dodges. Ten mines, more on higher marks; one mine stops one missile. Fire as many missiles at once as the ship has fitted. Ammo runs down first, then the damage starts.
+- From the rulebooks: move up to 2, range 5.
+- First pass, not yet approved: mines 10, 12, 14 and missiles fitted 2, 3, 4 by mark; a missile hits on 3 or higher, 4 or higher in clouds and rocks; one of each kit; guns fire one shot when the missiles are gone. No nukes in duels yet.
 
 ## Ship fight rules (owner, Dec 24, 2026)
 - Ranks C, B, A, S. Same rank: 4 or higher hits. One rank above you: 5. Two above: 6. Three above: no roll can hit.
