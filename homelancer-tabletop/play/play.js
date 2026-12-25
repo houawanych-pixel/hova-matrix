@@ -2,7 +2,7 @@
 'use strict';
 const X = window.GAME, { H, D } = X, S = window.SOLARA, W = X.world(S), $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion: reduce)'), wait = ms => new Promise(k => setTimeout(k, still.matches ? 12 : ms));
 const COL = ['#60b8ff', '#ff7a6c', '#5ce68c', '#ffc94a'], RC = { C: '#60beff', B: '#5ce68c', A: '#ffaa46', S: '#ff5454' }, SEAT = ['Blue', 'Red', 'Green', 'Gold'], M = window.MARKERS, FLY = M.filter(m => m.f !== 'Imperium'), START = ['hova', 'judi', 'mira-dane', 'rowan-hale'], cr = n => n.toLocaleString('en-US'), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), d = n => crypto.getRandomValues(new Uint32Array(1))[0] % n + 1;
-let G = null, sel = null, busy = false, run = 0, dice = '', answer = null, first = '';
+let glide = null, G = null, sel = null, busy = false, run = 0, dice = '', answer = null, first = '';
 const B = window.SPACE($('board'), W, S, '../', k => { if (!G || busy || !X.me(G).human || !k) return; sel = k; show(); });
 const el = { board: $('rooms'), room: document.createElement('i'), say: $('say'), acts: $('r-acts'), life: $('life'), keys: $('keys'), items: $('items'), left: $('left'), foe: $('foe') };
 const A = window.BOARDING(el, { base: '../rooms/', turns: true, change: () => { if (G) setTimeout(moved); } }); let inside = null;            // the rooms of whoever's turn it is
@@ -17,7 +17,7 @@ const me = () => X.me(G), col = p => COL[p.seat], nm = p => p.name, name = id =>
 function where(p) { if (p.run) return 'inside ' + craft(p); const d = X.dock(G, p); return d ? 'docked at ' + name(d) : 'ABCDEFGHIJ'[Math.floor(p.c / 4.8)] + (Math.floor(p.r / 4.8) + 1); }
 function board() {
   const p = me(), h = p.human && !busy && G.over === null, reach = h ? X.reach(G) : null, g = X.goal(G, p); if (sel && !(reach && reach.has(sel))) sel = null; const s = sel && { c: +sel.split(',')[0], r: +sel.split(',')[1] }, hunt = p.job && p.job.kind === 'bounty';
-  B.set({ reach, sel, line: s ? [p, s] : null, marks: g ? [{ c: g.c, r: g.r, t: hunt ? '' : g.t || 'Hand in' }] : [], tokens: [...(hunt ? [{ c: g.c, r: g.r, col: '#ffb62e', img: p.job.id }] : []), ...G.P.map((q, i) => ({ c: q.c, r: q.r, col: col(q), img: q.img, on: i === G.turn }))], cover: h && X.targets(G).length > 0 });
+  B.set({ reach, sel, path: glide ? glide.path : sel ? X.path(G, sel) : null, marks: g ? [{ c: g.c, r: g.r, t: hunt ? '' : g.t || 'Hand in' }] : [], tokens: [...(hunt ? [{ c: g.c, r: g.r, col: '#ffb62e', img: p.job.id }] : []), ...G.P.map((q, i) => ({ c: glide && i === G.turn ? glide.c : q.c, r: glide && i === G.turn ? glide.r : q.r, col: col(q), img: q.img, on: i === G.turn }))], cover: h && X.targets(G).length > 0 });
 }
 const list = j => j.map(q => q.name).join(' and ');
 function task(p) { const l = X.leg(p); if (p.run) return p.job.name + ', in the ' + spot(p); if (p.job) return p.job.name + (l.t === 'Deliver' ? ', delivering to ' : l.t === 'Pick up' ? ', picking up at ' : X.waiting(G, p) ? l.kind === 'board' ? ', boarding at ' : ', fighting at ' : ', flying to ') + l.n; return p.hold.length ? 'Bringing in ' + list(p.hold) : 'No mission'; }
@@ -39,7 +39,7 @@ function options(p) {
     if (p.nukes && p.rolls === H.ROLLS) l.push(['nuke', 'Use a nuke, ' + p.nukes, 'w']); kits(p, l); if (!p.acted) l.push(['drop', 'Pull out, drop the mission', 'w']); return l;
   }
   if (X.canRoll(G)) { if (p.rank === 3) l.push(['hunt', 'Hunt Lord Kraeg, 50,000', 'p w']); l.push(['m:bounty', 'Roll a bounty', (p.rank === 3 ? '' : 'p ') + 'w'], ['m:board', 'Roll a boarding mission', 'w'], ['m:lane', 'Roll an escort or interception', 'w']); }
-  if (r.size) { if (sel) l.push(['go', 'Fly here, ' + pl(r.get(sel), 'square'), 'p w']); else if (g && X.best(G, g)) l.push(['auto', 'Fly to ' + (g.n === 'the trade lane' ? 'the ambush' : g.n), 'p w']); }
+  if (r.size) { if (sel) l.push(['go', 'Fly here, ' + r.get(sel) + ' of ' + pl(D.MARKS[p.mark].move, 'square'), 'p w']); else if (g && X.best(G, g)) l.push(['auto', 'Fly to ' + (g.n === 'the trade lane' ? 'the ambush' : g.n), 'p w']); }
   if (p.job && p.rolled === 1 && !p.flown && !p.acted) l.push(['again', 'Drop it and roll once more', 'w']);
   for (const i of X.targets(G)) { const n = Math.min(p.tubes, p.missiles); l.push(['hit:' + i, 'Fire ' + (n ? pl(n, 'missile') + ' and cannon' : 'cannon') + ' at ' + G.P[i].name, 'w']); }
   if (!p.acted && !X.dock(G, p)) kits(p, l); l.push(['end', 'End turn', 'w' + (l.length ? '' : ' p')]); return l;
@@ -53,8 +53,14 @@ function shop(d) {
 $('shop').onclick = e => { const b = e.target.closest('button'); if (b && !busy && me().human && X.buy(G, b.dataset.buy)) show('Bought. ' + cr(me().credits) + ' credits left.'); };
 const ask = l => new Promise(k => { answer = k; acts(l); shop(null); });
 $('acts').onclick = e => { const b = e.target.closest('button'); if (!b || !G) return; if (answer) { const f = answer; answer = null; f(b.dataset.a); return; } if (!busy && me().human) act(b.dataset.a); };
+async function slide(k) {                                                         // fly the squares one by one, quicker on a lane
+  const id = run, p = me(), o = X.path(G, k), text = fly(k), q = o.map(x => x.split(',').map(Number)); if (still.matches || o.length < 2) { show(text); return; } busy = true; show('');
+  const cost = o.map((x, i) => i && !(W.lane.has(x) && W.lane.has(o[i - 1])) ? 105 : 38), all = cost.slice(1).reduce((a, b) => a + b, 0); cost[0] = 0; const span = Math.max(22, Math.max(...q.map(a => Math.max(Math.abs(a[0] - q[0][0]), Math.abs(a[1] - q[0][1])))) + 12), end = q[q.length - 1]; B.look((q[0][0] + end[0]) / 2, (q[0][1] + end[1]) / 2, span);
+  await new Promise(done => { let t0 = 0; const f = t => { if (id !== run) { glide = null; done(); return; } t0 = t0 || t; let d = t - t0, i = 1; if (d >= all) { done(); return; } while (d > cost[i]) d -= cost[i++]; const m = d / cost[i]; glide = { path: o, c: q[i - 1][0] + (q[i][0] - q[i - 1][0]) * m, r: q[i - 1][1] + (q[i][1] - q[i - 1][1]) * m }; board(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  glide = null; if (id !== run) return; busy = false; show(text);
+}
 function fly(k) {
-  const p = me(), e = X.fly(G, k); sel = null; if (!e) return ''; let m = p.name + ' flies to ' + (e.dock ? name(e.dock) : where(p)) + '.'; if (e.paid) m = p.name + ' finishes ' + list(e.jobs) + ' and earns ' + cr(e.paid) + ' credits.' + (e.rank !== undefined ? ' Now ' + H.RANKS[e.rank] + ' rank.' : ''); else if (p.job && X.leg(p).t === 'Ambush' && p.at && !e.found && e.dock) m += ' Cargo aboard.'; if (e.found) m += X.leg(p).kind === 'board' ? ' Boarding starts next turn.' : ' The fight starts next turn.'; return m;
+  const p = me(), on = X.path(G, k).filter((x, i, a) => i && W.lane.has(x) && W.lane.has(a[i - 1])).length > 2, e = X.fly(G, k); sel = null; if (!e) return ''; let m = p.name + (on ? ' rides the trade lane to ' : ' flies to ') + (e.dock ? name(e.dock) : where(p)) + '.'; if (e.paid) m = p.name + ' finishes ' + list(e.jobs) + ' and earns ' + cr(e.paid) + ' credits.' + (e.rank !== undefined ? ' Now ' + H.RANKS[e.rank] + ' rank.' : ''); else if (p.job && X.leg(p).t === 'Ambush' && p.at && !e.found && e.dock) m += ' Cargo aboard.'; if (e.found) m += X.leg(p).kind === 'board' ? ' Boarding starts next turn.' : ' The fight starts next turn.'; return m;
 }
 function told(e, p, job) {
   const back = e.back ? ' ' + job.name + ' hits back for ' + H.sum(e.back) + '.' : ''; if (e.lostShip) return (back ? back.trim() + ' ' : '') + p.name + ' blew up. Back to Liberty Hub, mission lost.';
@@ -75,19 +81,19 @@ async function computer() {
   const id = run; busy = false; show(me().run ? undefined : ''); await wait(500);
   while (id === run && G.over === null && !me().human) {
     const t = X.think(G), p = me(); if (t.do === 'aboard') { if (!await A.auto() || id !== run) return; if (p.run && !p.run.over && X.R.plan(p.run).do === 'stuck') { X.drop(G); show(p.name + ' is out of ammo and pulls out.'); await wait(900); if (id !== run) return; } if (p.run && p.run.over) { out(); await wait(1400); if (id !== run) return; if (G.over !== null) break; } next(); return; } if (t.do === 'end') { next(); return; }
-    if (t.do === 'fly') show(fly(t.k)); else if (t.do === 'mission') await mission(t.b); else if (t.do === 'drop') { X.drop(G); show(p.name + ' turns it down.'); } else if (t.do === 'buy') { X.buy(G, t.w); show(p.name + ' buys supplies.'); } else if (t.do === 'attack') await volley(t.i, t.n); else await rolls(() => t.do === 'kit' ? X.kit(G, t.k, d) : t.do === 'nuke' ? X.nuke(G, d) : t.do === 'shot' ? X.blast(G, d, t.big) : X.shoot(G, d), t.do === 'roll'); await wait(650);
+    if (t.do === 'fly') { await slide(t.k); if (id !== run) return; } else if (t.do === 'mission') await mission(t.b); else if (t.do === 'drop') { X.drop(G); show(p.name + ' turns it down.'); } else if (t.do === 'buy') { X.buy(G, t.w); show(p.name + ' buys supplies.'); } else if (t.do === 'attack') await volley(t.i, t.n); else await rolls(() => t.do === 'kit' ? X.kit(G, t.k, d) : t.do === 'nuke' ? X.nuke(G, d) : t.do === 'shot' ? X.blast(G, d, t.big) : X.shoot(G, d), t.do === 'roll'); await wait(650);
   }
   if (id === run && G.over !== null) show();
 }
 async function act(a) {
-  const p = me(); if (p.run && (A.busy || A.offer)) return; if (a === 'end') { next(); return; } if (a === 'go') { show(fly(sel)); return; } if (a === 'auto') { const m = fly(X.best(G, X.way(G))); show(m); B.look(p.c, p.r, 26); return; }
+  const p = me(); if (p.run && (A.busy || A.offer)) return; if (a === 'end') { next(); return; } if (a === 'go') { await slide(sel); return; } if (a === 'auto') { await slide(X.best(G, X.way(G))); B.look(p.c, p.r, 26); return; }
   if (a === 'hunt') { await mission('hunt'); return; } if (a.startsWith('m:')) { await mission(a.slice(2)); return; } if (a === 'drop') { const r = p.run; X.drop(G); if (r) p.acted = p.flown = true; show(r ? 'You pull out. No pay.' : 'Mission dropped.'); return; } if (a === 'again') { X.drop(G); dice = ''; show('Pick a board and roll once more.'); return; }
   if (a === 'roll') { await rolls(() => X.shoot(G, d), true); return; } if (a === 'shot' || a === 'super') { await rolls(() => X.blast(G, d, a === 'super')); return; } if (a === 'nuke') { await rolls(() => X.nuke(G, d)); return; }
   if (a === 'repair' || a === 'shieldfix') { if (p.fight) await rolls(() => X.kit(G, a, d)); else { X.kit(G, a, d); show(a === 'repair' ? 'Hull repaired.' : 'Shield repaired.'); } return; } if (a.startsWith('hit:')) volley(+a.slice(4), Math.min(p.tubes, p.missiles));
 }
 let had = START.slice(); $('seats').onchange = e => { const s = e.target; if (s.dataset.pilot === undefined) return; const i = +s.dataset.pilot, all = [...document.querySelectorAll('[data-pilot]')], j = all.findIndex((q, k) => k !== i && q.value === s.value); if (j >= 0) all[j].value = had[i]; had = all.map(q => q.value); all.forEach((q, k) => { q.parentNode.querySelector('img').src = '../markers/' + q.value + '.webp'; }); };
 $('start').onclick = () => { const l = [...document.querySelectorAll('[data-seat]')].filter(s => s.value).map(s => ({ i: +s.dataset.seat, h: s.value === 'h', id: document.querySelector('[data-pilot="' + s.dataset.seat + '"]').value })); run++; answer = null; busy = false; dice = ''; sel = null; G = X.game(W, l.map(q => [M.find(m => m.id === q.id).n, q.h])); G.P.forEach((p, i) => { p.seat = l[i].i; p.img = l[i].id; }); $('setup').hidden = true; $('game').hidden = false; B.look(24, 24, 26); $('side').scrollTop = 0; if (me().human) show('Roll a mission.'); else computer(); };
-$('new').onclick = () => { run++; answer = null; G = null; inside = null; A.set(null); $('rooms').hidden = $('aboard').hidden = $('kit').hidden = true; $('board').hidden = false; B.set({ tokens: [] }); B.whole(); $('game').hidden = true; $('setup').hidden = false; };
+$('new').onclick = () => { run++; glide = null; answer = null; G = null; inside = null; A.set(null); $('rooms').hidden = $('aboard').hidden = $('kit').hidden = true; $('board').hidden = false; B.set({ tokens: [] }); B.whole(); $('game').hidden = true; $('setup').hidden = false; };
 $('mine').onclick = () => { if (inside) A.near(); else if (G) B.look(me().c, me().r, 22); else B.look(24, 24, 22); }; $('whole').onclick = () => inside ? A.whole() : B.whole(); $('in').onclick = () => (inside ? A : B).zoom(1.4); $('out').onclick = () => (inside ? A : B).zoom(1 / 1.4);
 B.set({ tokens: [] }); window.PLAY = { get G() { return G; }, get busy() { return busy; }, get ask() { return !!answer; }, B, X, A };
 })();

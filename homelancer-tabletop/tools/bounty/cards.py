@@ -73,7 +73,7 @@ def howto():
     x=1240; T(d,x,225,'Roll to hit a wave',B(35),CY); ladder(d,x+4,283,500); y=505; T(d,x,y,'Your ship',B(35),CY); T(d,x+400,y+6,'Shield',M(27),MUT,'ra'); T(d,x+508,y+6,'Hull',M(27),MUT,'ra'); y+=52
     for n,k,v in(('Mark One, levels 1 to 4','20','40'),('Mark Two, 5 to 8','30','60'),('Mark Three, 9 to 12','40','80')): T(d,x,y,n,M(27)); T(d,x+400,y-2,k,B(31),(96,190,255),'ra'); T(d,x+508,y-2,v,B(31),(255,150,90),'ra'); y+=44
     y+=20; T(d,x,y,'Fitted by mark',B(35),CY); y+=52
-    for n,v in(('Missiles at once','2, 3, 4'),('Mines','10, 12, 14'),('Squares a turn','8, 12, 16'),('On a trade route','4 more')): T(d,x,y,n,M(28)); T(d,x+508,y-1,v,B(30),INK,'ra'); y+=42
+    for n,v in(('Missiles at once','2, 3, 4'),('Mines','10, 12, 14'),('Squares a turn','8, 12, 16'),('On a trade lane','count 3 as 1')): T(d,x,y,n,M(28)); T(d,x+508,y-1,v,B(30),INK,'ra'); y+=42
     y+=18; T(d,x,y,'You blow up',B(35),CY); y=P(d,x,y+46,'Lose the mission and the pay.',508,28,INK,36)
     assert max(a,b,y)<1092,(a,b,y); T(d,1750,1118,'HOMELANCER',B(38),INK,'rs'); T(d,1750,1156,'homelancergame.com',M(25),CY,'rs'); T(d,53,1156,'HL-REF-01',M(25),MUT,'ls'); return save(im,'ship-fight')
 C=[bounty(1,'Vexa Drak','Strike Pilot','C',[('You rolled 1','2,000'),('You rolled 2','4,000')],30,'2D6','Cold, ambitious and quick to strike first.','vexa'),

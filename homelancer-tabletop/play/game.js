@@ -2,7 +2,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined', H = node ? require('../bounty/rules.js') : root.HUNT, D = node ? require('../duel/rules.js') : root.DUEL, R = node ? require('../rooms/rules.js') : root.ROOMS, CARDS = node ? require('../rooms/cards.js') : root.ROOM_CARDS;
-const LANE = 4, SHOP = { missile: 500, mine: 750, super: 1500, nuke: 5000, kit: 100 }, UPGRADE = [0, 7000, 12000], LEVEL = [4, 8, 12];   // missiles and mines come ten at a time
+const LANE = 3, SHOP = { missile: 500, mine: 750, super: 1500, nuke: 5000, kit: 100 }, UPGRADE = [0, 7000, 12000], LEVEL = [4, 8, 12];   // missiles and mines come ten at a time
 const UNITY = ['liberty-hub', 'haven-station'], DOCKS = [...UNITY, 'liberator-freeport', 'new-terra'];
 // the owner's mission board (six-sided die), and the Solara destinations card
 const BOARD = {
@@ -40,10 +40,18 @@ function boarded(G) {                                                           
   p.credits += r.credits; p.run = null; step(p, e); return hand(G, p, e);
 }
 function end(G) { if (G.over !== null) return; G.turn = (G.turn + 1) % G.P.length; if (!G.turn) G.round++; begin(G); }
-function reach(G) {
-  const p = me(G), out = new Map(); if (G.over !== null || p.flown || p.fight || p.acted || p.run) return out; const m = D.MARKS[p.mark].move, on = G.W.lane.has(D.key(p.c, p.r)) || DOCKS.some(d => near(p, G.W.pos[d]));
-  for (const [k, d] of D.flood(G.W.map, p.c, p.r, m + LANE)) if (d <= m || (on && G.W.lane.has(k))) out.set(k, d); return out;
+// Trade lanes slide you along. In the digital game you fly free at about 3,000 m/s and ride a lane at 10,000, so three lane squares count as one.
+function ways(W, c0, r0, max) {                                                              // cheapest way to every square, counted in thirds of a square
+  const N = D.N, at = new Map([[D.key(c0, r0), { d: 0, from: null }]]), rows = [[[c0, r0]]];
+  for (let d = 0; d < rows.length; d++) for (const [c, r] of rows[d] || []) {
+    const k = D.key(c, r); if (at.get(k).d !== d) continue; const on = W.lane.has(k);
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const x = c + i, y = r + j, q = D.key(x, y), n = d + (on && W.lane.has(q) ? 1 : LANE); if ((!i && !j) || x < 0 || y < 0 || x >= N || y >= N || W.map.solid.has(q) || n > max || (at.has(q) && at.get(q).d <= n)) continue; at.set(q, { d: n, from: k }); (rows[n] = rows[n] || []).push([x, y]); }
+  }
+  return at;
 }
+const free = (G, p) => G.over === null && !p.flown && !p.fight && !p.acted && !p.run;
+function reach(G) { const p = me(G), out = new Map(); if (!free(G, p)) return out; for (const [k, v] of ways(G.W, p.c, p.r, D.MARKS[p.mark].move * LANE)) if (v.d) out.set(k, Math.ceil(v.d / LANE)); return out; }
+function path(G, k) { const p = me(G), at = ways(G.W, p.c, p.r, D.MARKS[p.mark].move * LANE), o = []; for (let q = at.has(k) ? k : null; q; q = at.get(q).from) o.unshift(q); return o; }   // the squares it passes, first to last
 function fly(G, k) {
   const p = me(G); if (!reach(G).has(k)) return null; [p.c, p.r] = k.split(',').map(Number); p.flown = true; const e = { at: k, dock: dock(G, p) };
   if (e.dock) mend(p); while (leg(p) && !leg(p).waves && near(p, leg(p))) step(p, e); hand(G, p, e); if (waiting(G, p)) e.found = true; return e;
@@ -105,7 +113,10 @@ function think(G) {
   const t = targets(G).filter(i => G.P[i].hold.length || G.P[i].hull < 30); if (t.length && !p.hold.length && p.missiles > 12 && p.hull > 25) return { do: 'attack', i: t[0], n: Math.min(p.tubes, p.missiles) };
   if (!p.flown) { const g = way(G), k = g && best(G, g); if (k) return { do: 'fly', k }; } return { do: 'end' };
 }
-function best(G, t) { const p = me(G); let b = null; if (D.cheb(p, t) <= 1) return null; const id = 'd' + t.c + ',' + t.r, back = G.W[id] || (G.W[id] = D.flood(G.W.map, t.c, t.r, 99)); for (const [k, d] of reach(G)) { const v = k === D.key(t.c, t.r) ? 0 : back.has(k) ? back.get(k) : 99, w = Math.max(v, 1) * 100 + d + v * .1 - (G.W.lane.has(k) && v > 1 ? 60 : 0); if (!b || w < b.w) b = { w, k }; } return b && b.k; }
-const api = { H, D, R, boarded, LANE, SHOP, UPGRADE, UNITY, DOCKS, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, fly, canRoll, mission, hunt, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, best };
+function best(G, t) {                                                                         // the square this turn that leaves the least still to fly
+  const p = me(G); if (D.cheb(p, t) <= 1) return null; const id = 'd' + t.c + ',' + t.r, back = G.W[id] || (G.W[id] = ways(G.W, t.c, t.r, 999)); let b = null;
+  for (const [k, d] of reach(G)) { const w = (back.has(k) ? back.get(k).d : 999) * 100 + d; if (!b || w < b.w) b = { w, k }; } return b && b.k;
+}
+const api = { H, D, R, boarded, LANE, SHOP, UPGRADE, UNITY, DOCKS, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, ways, fly, canRoll, mission, hunt, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, best };
 if (node) module.exports = api; else root.GAME = api;
 })(this);

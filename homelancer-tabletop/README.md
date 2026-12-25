@@ -23,6 +23,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.13: 40 room cards, the search pile and a playable boarding page. v0.13.1: a button back to the green door.
 - v0.14: boarding missions inside Play Solara. Each pilot plays one boarding turn on their own turn, so one can be in a ship, one on the ground and one flying.
 - v0.15: boarding is a card game. Weapon, ammo and enemy cards, a pack with 8 slots, your ship as the armory, mech rooms.
+- v0.16: trade lanes slide you across, three lane squares for one.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
@@ -32,14 +33,13 @@ The tabletop version of Homelancer, separate from the digital game.
 - **Mech fight** (`fight/engine.js`): four actions a turn. Pulse cannon on the left arm, laser cannon on the right, missile in the core (Super Missile from Mark Two), all with catalog dice. The shield soaks first, the rest hits the picked part, cover halves the total. If one mech can reach the other with the string, both can.
 - **Boarding in Play Solara**: rescue and capture are on a capital ship at the rolled destination, destroy is the facility on New Terra. `rooms/view.js` draws the rooms for both pages. First pass: pay on getting out; die and you restart at Liberty Hub.
 - **Duels**: one mine stops one missile; a boost dodges, one, two or three by mark; fire as many missiles at once as the ship has fitted.
-- **Ships**: Mark One is levels 1 to 4, Two 5 to 8, Three 9 to 12. They fly 8, 12 and 16 quarter-inch squares a turn, 4 more on a trade route. Nukes need level 8. One pilot token for everything.
+- **Ships**: Mark One is levels 1 to 4, Two 5 to 8, Three 9 to 12. They fly 8, 12 and 16 quarter-inch squares a turn. **Trade lanes slide you across: three lane squares count as one** (the digital game flies at about 3,000 m/s and 10,000 in a lane), so almost any single lane is one turn. Nukes need level 8. One pilot token for everything.
 - **First pass, not yet approved**: shield and hull 20/40, 30/60, 40/80 by mark; a miss costs 15; kits give 20; mech shield 20/30/40, core 40/60/80, arms and legs 20/30/40 by mark, 5 shield back a turn; boss life 30, 50, 80, 120 and guns 2d6, 3d6, 3d8, 4d8; missiles and mines come ten for the catalog price; missiles in a duel do 3d6 and cover halves it; a finished mission at your rank or higher ranks you up; Mark Two 7,000 and Mark Three 12,000 (the digital game's prices); one re-roll of a mission; range 12; first to bring in Lord Kraeg wins; blow up a pilot carrying a bounty and you take it.
 - Super Missiles and nukes are in. The three upgraded mines are not used yet.
 
 ## Still to build (owner, Dec 24, 2026)
 - **How you travel and fight (owner, by voice)**: the ship is for the galaxy map, it travels faster. Mechs are the heart of the fighting: they fight better and are more maneuverable. On foot is for tight rooms. Your ship is your home base on a mission, like Samus's: restock there, but not everywhere.
 - **Sides in Solara**: Unity and its ally Orion against the Imperium. Each side has its own capital ship, so card sets for the Imperium, Orion and Unity ships and for each facility. They are set cards; the randomizer shuffles more of them together. Names and rooms come from the game's lore, never made up.
-- **Trade lanes slide you across**: turns in a lane and turns on the open grid come from the game's own speeds, tuned so it's fair, doesn't drag and everybody gets their turn.
 - **Ships against ships are a chase**: a ship only fires in a 45 degree cone ahead. It moves two spaces, then drifts two more forward when its turn ends, so four in all. **Mechs** fire left, right and in front (a half circle), move one space, can dash sideways or back, and can stand still and fire. Everyone can turn; ships turn 45 degrees. Mechs drift too in space, but only one space. Drift only happens where there is no atmosphere. It is positional: the string only counts inside your arc. (Today's duel still fires all round with no drift.)
 - Boarding on the fixed maps (owner: fixed ship and fixed facility are the normal way, the room cards are the randomizer). A digital card game demo that is also the printed card game (owner, inspired by the Resident Evil card game). New Terra and Haven on the grid. Isometric ship, mech and weapon cards with status. Other star systems.
 
