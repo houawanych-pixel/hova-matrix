@@ -69,7 +69,7 @@ body.picking .tools{top:max(10px,var(--st));z-index:3}body.picking .tools button
 <script type="module">
 // fetch the game with a real progress bar, then start it
 const bar=document.querySelector('#load i'),msg=document.querySelector('#load p');
-try{const r=await fetch('game-0.7.js');if(!r.ok)throw 0;const d=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await d.read();if(done)break;parts.push(value);n+=value.length;const m=Math.min(n,18076281);bar.style.width=m/18076281*6+'%';msg.textContent='Downloading '+(m/1e6).toFixed(0)+' of 18 MB'}const u=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}));await import(u)}catch(e){console.error(e);msg.textContent='The game did not load. Check your connection and reload the page.'}
+try{const r=await fetch('game-0.8.js');if(!r.ok)throw 0;const d=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await d.read();if(done)break;parts.push(value);n+=value.length;const m=Math.min(n,22136077);bar.style.width=m/22136077*6+'%';msg.textContent='Downloading '+(m/1e6).toFixed(0)+' of 22 MB'}const u=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}));await import(u)}catch(e){console.error(e);msg.textContent='The game did not load. Check your connection and reload the page.'}
 </script>
 
 </body></html>
