@@ -38,6 +38,8 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.23: music and sound. `sound.js` plays Hova's own Homelancer songs by place: Space Station when docked, Spaceways in space, Dungeon aboard, Bio Lab in the Bio Lab, Rift Gate Collapse for the bosses. New songs made in Mureka on Dec 25, 2026 (takes 1 and 2 of each). Sound effects are from the Homelancer library; `dice.mp3` was made in ElevenLabs. Music and Sound buttons at the top remember your choice.
 
+- v0.24 (owner, by voice, after playing it): hop from place to place, no squares to count; flights are straight lines, no zigzags; asteroid fields are half speed; docking no longer heals for free. First pass, not yet approved: a repair is 50 credits a point, a kit is 1,000 (20 points). A pilot who is blown up still restarts with a new ship for free. Computer games run about 36 rounds.
+
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
 - **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.

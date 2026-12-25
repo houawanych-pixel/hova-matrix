@@ -38,17 +38,19 @@ def bounty(n,name,role,rank,pays,hp,gun,line,who):
     im=base((255,170,50)); GO=(255,190,60); a=Image.open(f'{A}/../markers4x/{who}.png').convert('RGB').resize((880*S,880*S),Image.LANCZOS); m=Image.new('L',a.size,0); k=72*S; q=880*S
     ImageDraw.Draw(m).polygon([(k,0),(q-k,0),(q,k),(q,q-k),(q-k,q),(k,q),(0,q-k),(0,k)],fill=255); im.paste(a,(100*S,40*S),m); d=panel(im,GO)
     badge(d,100,975,rank,150); T(d,280,1000,role,B(50)); T(d,280,1068,rank+' rank bounty',M(34),GO)
-    x=X0+38; w=640; y=38
-    T(d,x,y,'Fly to',M(29),GO); y+=40; y=P(d,x,y,'Roll 1D6 on the Nebula Sector table.',w)+18
-    T(d,x,y,'Get past the crew',M(29),GO); y+=40; y=P(d,x,y,f'Two ambushes of ten {rank} rank fighters. Use the ambush card.',w)+18
-    T(d,x,y,'Then the boss',M(29),GO); y+=40; y=P(d,x,y,line,w)+6
-    for a_,b_ in(('Life',str(hp)),('Fires after your shots',gun)): T(d,x,y,a_,M(30)); T(d,x+w,y-2,b_,B(35),GOLD,'ra'); y+=46
-    y+=12; T(d,x,y,'Capture',M(29),GO); y+=40; y=P(d,x,y,'Win, then bring them to a Unity station.',w)+18
-    T(d,x,y,'Pay, in credits',M(29),GO); y+=42
-    for a_,b_ in pays+[('You blow up','0')]: T(d,x,y,a_,M(30)); T(d,x+w,y-2,b_,B(35),GOLD,'ra'); y+=46
-    y+=12; T(d,x,y,'Your rank, and the roll you need for the crew',M(27),GO); y+=42
-    for i,r in enumerate('CBAS'):
-        gap=max(0,'CBAS'.index(rank)-i); X=x+i*164; badge(d,X,y,r,58); T(d,X+70,y+29,('4+','5+','6','None')[gap],B(32 if gap<3 else 26),INK if gap<3 else (255,130,120),'lm')
+    x=X0+38; w=640; y=52; boss=rank=='S'
+    def row(h,t):
+        nonlocal y; T(d,x,y,h,M(31),GO); y+=44; y=P(d,x,y,t,w,31,INK,41)+24
+    row('Fly to','Roll 1D6 on the Nebula Sector table.')
+    if boss: row('Board his ship','He’s on an Imperium capital ship. Go in, and fight all the way down to purple.'); row('Beat him',line+' 100 life. See his card.'); row('Win','Get back out and bring him to a Unity station.')
+    else: row('Roll for it',line+' Roll 1D6 when you get there.'); row('Miss?','Lose 20 life. Roll again next turn, or pull out.'); row('Capture','Bring them to a Unity station.')
+    T(d,x,y,'Pay, in credits',M(31),GO); y+=46
+    for a_,b_ in pays+[('You blow up' if not boss else 'You go down','0')]: T(d,x,y,a_,M(31)); T(d,x+w,y-2,b_,B(37),GOLD,'ra'); y+=48
+    if boss: y+=20
+    else:
+        y+=18; T(d,x,y,'Your rank, and the roll you need',M(29),GO); y+=48
+        for i,r in enumerate('CBAS'):
+            n_=max(2,4+'CBAS'.index(rank)-i); X=x+i*164; badge(d,X,y,r,58); T(d,X+70,y+29,f'{n_}+' if n_<6 else '6',B(34),INK,'lm')
     y+=58; assert y<1078,(name,y); foot(d,f'HL-BTY-{n:02d}',GO); return save(im,f'bounty-{n}')
 def ambush():
     im=base(RED)
@@ -64,22 +66,25 @@ def ambush():
     y+=200; y=P(d,x,y,'Put a marker on the ships left. Hits carry over to your next turn.',w,27,MUT,35)
     assert y<1078,y; foot(d,'HL-AMB-01',RED); return save(im,'ambush')
 def howto():
-    im=base(CY,False); d=ImageDraw.Draw(im); T(d,50,40,'SHIP FIGHT',B(84)); T(d,53,142,'Everyone runs their own mission. Take your turn, then pass.',M(31),CY)
+    im=base(CY,False); d=ImageDraw.Draw(im); T(d,50,40,'SPACE',B(84)); T(d,53,142,'Take a mission, fly there, roll once, come back, get paid. Repeat.',M(31),CY)
     def col(x,w,rows,y=225):
         for h,t in rows: T(d,x,y,h,B(35),CY); y=P(d,x,y+46,t,w,28,INK,36)+20
         return y
-    a=col(53,510,(('Waves','Roll 1D6 twice. Each hit takes out five ships and costs five missiles. Each miss costs you 15 life. Two hits clear a wave and end your turn. Hits carry over.'),('Bosses','Two shots a turn. Roll your cannon’s dice from the weapons catalog and take that off the boss’s life. Then the boss fires at you.'),('Kits','Use one in place of a roll or shot. It gives back 20 hull or 20 shield.')))
-    b=col(645,510,(('Other pilots','Within 12 squares, fire your missiles and your cannon. Each missile does 3D6. Clouds and rocks halve the damage.'),('Mines','One mine stops one missile. It can’t stop the cannon.'),('Boosts','A boost dodges the whole volley. One, two or three a fight, by mark.'),('Nukes','Level 8 ships and up. Takes your whole turn. Clears a wave, or does 6D10 to a boss.')))
-    x=1240; T(d,x,225,'Roll to hit a wave',B(35),CY); ladder(d,x+4,283,500); y=505; T(d,x,y,'Your ship',B(35),CY); T(d,x+400,y+6,'Shield',M(27),MUT,'ra'); T(d,x+508,y+6,'Hull',M(27),MUT,'ra'); y+=52
+    a=col(53,510,(('Your turn','Fly one hop, then roll or fight, then pass.'),('Flying','Hop from place to place. No square counting: use a string or a finger. Trade lanes are three times as fast. Asteroid fields are half speed.'),('Everyday missions','Roll 1D6 when you get there. A miss costs 20 life. Super Missile: add 1. Nuke, level 8 ships and up: add 2.'),('Dungeons','Battleships and facilities are played room by room. See the boarding rules.')))
+    b=col(645,510,(('Other pilots','In range, fire your missiles and your cannon. Each missile does 3D6. Clouds and rocks halve the damage.'),('Mines','One mine stops one missile. It can’t stop the cannon.'),('Boosts','A boost dodges the whole volley. Docking refills them.'),('Repairs','Only at a station, and they cost 50 credits a point. A kit gives 20 anywhere.'),('You blow up','Lose the mission and what you carry. Start again at Liberty Hub.')))
+    x=1240; T(d,x,225,'The roll you need',B(35),CY); y=283
+    for i,(m,v) in enumerate((('Two ranks below you','2 or more'),('One rank below','3 or more'),('Your rank','4 or more'),('One rank above','5 or 6'),('Two ranks above','6 only'),('Three ranks above','Can’t roll'))):
+        if i%2==0: d.rounded_rectangle([(x-10)*S,(y-6)*S,(x+522)*S,(y+41)*S],8*S,fill=(17,36,62))
+        T(d,x+4,y,m,M(28)); T(d,x+508,y-1,v,B(30),(255,130,120) if i==5 else GOLD,'ra'); y+=47
+    y+=16; T(d,x,y,'Your ship',B(35),CY); T(d,x+400,y+6,'Shield',M(27),MUT,'ra'); T(d,x+508,y+6,'Hull',M(27),MUT,'ra'); y+=52
     for n,k,v in(('Mark One, levels 1 to 4','20','40'),('Mark Two, 5 to 8','30','60'),('Mark Three, 9 to 12','40','80')): T(d,x,y,n,M(27)); T(d,x+400,y-2,k,B(31),(96,190,255),'ra'); T(d,x+508,y-2,v,B(31),(255,150,90),'ra'); y+=44
-    y+=20; T(d,x,y,'Fitted by mark',B(35),CY); y+=52
-    for n,v in(('Missiles at once','2, 3, 4'),('Mines','10, 12, 14'),('Squares a turn','8, 12, 16'),('On a trade lane','count 3 as 1')): T(d,x,y,n,M(28)); T(d,x+508,y-1,v,B(30),INK,'ra'); y+=42
-    y+=18; T(d,x,y,'You blow up',B(35),CY); y=P(d,x,y+46,'Lose the mission and the pay.',508,28,INK,36)
+    y+=16; T(d,x,y,'By mark: One, Two, Three',B(35),CY); y+=52
+    for n,v in(('A hop, in inches','2, 3, 4'),('Firing range, in inches','3, 3, 3'),('Missiles at once','2, 3, 4'),('Mines','10, 12, 14'),('Boosts','1, 2, 3')): T(d,x,y,n,M(28)); T(d,x+508,y-1,v,B(30),INK,'ra'); y+=42
     assert max(a,b,y)<1092,(a,b,y); T(d,1750,1118,'HOMELANCER',B(38),INK,'rs'); T(d,1750,1156,'homelancergame.com',M(25),CY,'rs'); T(d,53,1156,'HL-REF-01',M(25),MUT,'ls'); return save(im,'ship-fight')
 C=[bounty(1,'Vexa Drak','Strike Pilot','C',[('You rolled 1','2,000'),('You rolled 2','4,000')],30,'2D6','Cold, ambitious and quick to strike first.','vexa'),
  bounty(2,'Garrik Rend','Veteran Pilot','B',[('You rolled 3','8,000'),('You rolled 4','15,000')],50,'3D6','Experienced, severe and hard to rattle.','garrik'),
  bounty(3,'Nyx Dar’Kesh','Assassin, Elite Pilot','A',[('You rolled 5','25,000')],80,'3D8','Patient, predatory and very clever.','nyx'),
- bounty(4,'Lord Kraeg','Faction Commander','S',[('You rolled 6','50,000')],120,'4D8','Calm, calculating and relentless.','kraeg'),ambush(),howto()]
+ bounty(4,'Lord Kraeg','Faction Commander','S',[('You rolled 6','50,000')],120,'4D8','Calm, calculating and relentless.','kraeg'),howto()]
 C[0].save(OUT+'/bounty-hunt-cards-print.pdf',save_all=True,append_images=C[1:],resolution=300,quality=93)
 s=Image.new('RGB',(1840,1860),(20,22,28))
 for i,c in enumerate(C): s.paste(c.resize((900,600),Image.LANCZOS),(10+i%2*920,10+i//2*620))
