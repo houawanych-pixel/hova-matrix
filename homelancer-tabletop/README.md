@@ -40,6 +40,8 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.24 (owner, by voice, after playing it): hop from place to place, no squares to count; flights are straight lines, no zigzags; asteroid fields are half speed; docking no longer heals for free. First pass, not yet approved: a repair is 50 credits a point, a kit is 1,000 (20 points). A pilot who is blown up still restarts with a new ship for free. Computer games run about 36 rounds.
 
+- v0.25: Play Solara saves itself on the device after every step, dungeon included. Come back and tap Continue. One saved game at a time.
+
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
 - **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.
