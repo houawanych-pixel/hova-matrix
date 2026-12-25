@@ -4,9 +4,9 @@
 <title>Boarding | Homelancer Tabletop</title>
 <meta name="description" content="Board a capital ship or a planet facility. Play the fixed map, or roll the halls and map your own. Find the keys, beat the boss, finish the job and get out.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../tabletop.css?v=0.20"><link rel="stylesheet" href="rooms.css?v=0.20">
+<link rel="stylesheet" href="../tabletop.css?v=0.21"><link rel="stylesheet" href="rooms.css?v=0.21">
 </head><body>
-<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Boarding</h1><span class="ver">v0.20</span></header>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Boarding</h1><span class="ver">v0.21</span></header>
 <main class="table">
 <section class="boardwrap" aria-label="Rooms on the table"><canvas id="board" role="img" aria-label="Room cards laid door to door"></canvas>
   <div class="tools"><button id="me">Find me</button><button id="whole">Whole map</button><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></section>
@@ -21,24 +21,22 @@
   <div id="game" hidden><h2 id="room"></h2><p id="say" role="status"></p><div id="acts"></div><div id="foe"></div>
     <h3>Life</h3><div id="life"></div><h3>Key cards</h3><div id="keys"></div><div id="items"></div><p id="left"></p><button id="new" class="wide">New mission</button></div>
   <details><summary>How to play</summary><ul>
-    <li><b>Fixed map.</b> All 20 rooms are laid out and stay the same every time, so you learn where to go. Walking into a new room is your action.</li>
-    <li><b>Roll the halls.</b> Every hall is a die roll, so you map your own dungeon: 1 straight, 2 straight with a guard, 3 T, 4 T with a guard, 5 cross, 6 dead end. Search a dead end for supplies.</li>
-    <li>After three halls, draw that color’s room cards: a guard with the key card, something useful, and the next colored door. Halls are free. A room is your action.</li>
-    <li>Each color has its own deck, and it gets tougher as you go. Low missions stop at orange, Medium at red, and High goes all the way to purple.</li>
-    <li>Roll for each hall guard: 1 to 3 is the lower rank, 4 to 6 the higher. Yellow is C or B, orange is B or A, red and purple are A. Rank S is a boss.</li>
-    <li>Sneak past a hall guard with a 4 or more. Miss, and they’ve seen you.</li>
-    <li><b>Walk.</b> Go anywhere you’ve already been. You stop when you step into a new room.</li>
-    <li><b>Pack.</b> You carry 8 slots. The rest waits in your ship, by the green door. Go back and swap any time, except on High missions, when your ship pulls away.</li>
-    <li><b>One action a turn.</b> Enter a new room, open a door, search, or do the job. Fighting is free.</li>
-    <li><b>Enemies.</b> Draw an enemy card. Play enough ammo to take it out, or a little to get away. If you can’t do either, fall back and lose a life.</li>
-    <li><b>Mech rooms.</b> You’re in your mech. Each ammo card does 30, and getting away is free. Everywhere else you’re on foot.</li>
-    <li><b>Weapons, on foot.</b> Sidearm does 10 for each ammo card. Shell SMG adds 10 to the total. Gunnar Rifle does 20 each and takes two slots. A grenade does 30.</li>
+    <li><b>Roll the halls.</b> Tap Next door. Two dice roll the hall: its shape, and its guards. Three halls in yellow, four in orange, five in red, six in purple.</li>
+    <li><b>Then the rooms.</b> When a color’s halls are done, its room cards come out: a guard with the next key card, something useful, and the next colored door. You start in yellow, with its key.</li>
+    <li><b>How deep.</b> Low missions stop at orange, Medium at red, and High goes all the way to purple. On a ship, the mission also sets the troops: Low is C or B rank, Medium B or A, High A. In a facility they get tougher with each color. Rank S is a boss.</li>
+    <li><b>One new room a turn.</b> Halls are free, and so is everything inside a room. Tap a room to go back to it.</li>
+    <li><b>Your laser never runs out.</b> Roll the die, times ten. Match the enemy’s life and it’s down. Still standing? It hits you back. The Gunnar Rifle adds 10, the Rail Rifle 20.</li>
+    <li><b>Heavy weapons.</b> A rocket does 50 and a grenade 30. They always hit, and nothing hits you back. The rocket launcher is in the Armory. On foot only.</li>
+    <li><b>Mech rooms.</b> You’re in your mech: roll the die, times 30.</li>
+    <li><b>Sneak</b> past hall guards with a 4 or more, or a 3 with Stealth Gear. Miss, and they’ve seen you.</li>
+    <li><b>Back out</b> any time. It’s free, but they heal. A boss gets its hit in as you go.</li>
+    <li><b>The Bio Lab.</b> Something got out of the tank. Bring rockets.</li>
+    <li><b>The safe</b> needs the triangle and the circle. The yellow and orange guards carry them. Inside is a special weapon or tool.</li>
+    <li><b>Pack.</b> You carry 8 slots. The rest waits in your ship, by the green door. On High missions your ship pulls away.</li>
     <li><b>Above your rank.</b> Enemies have 10 more life for each rank, mechs 30 more.</li>
-    <li><b>Key cards.</b> Guards drop yellow, then orange, then red. After that they drop two ammo. The boss is behind the red door and holds purple. Your target is behind the purple door.</li>
-    <li><b>Search</b> each room once for ammo, kits and key pieces.</li>
-    <li><b>The safe</b> needs the triangle and the circle. Inside is a special weapon or tool.</li>
-    <li><b>Get out.</b> Do the job, then walk back to the green door to get paid. Die and you get nothing.</li></ul></details>
+    <li><b>Fixed map.</b> All 20 rooms are laid out and stay the same every time. Guards drop yellow, orange, then red.</li>
+    <li><b>Get out.</b> Do the job, then get back to the green door to get paid. Die and you get nothing.</li></ul></details>
 </div></aside>
 </main>
-<script src="../markers/markers.js?v=0.20"></script><script src="cards.js?v=0.20"></script><script src="maps.js?v=0.20"></script><script src="rules.js?v=0.20"></script><script src="view.js?v=0.20"></script><script src="rooms.js?v=0.20"></script>
+<script src="../markers/markers.js?v=0.21"></script><script src="cards.js?v=0.21"></script><script src="maps.js?v=0.21"></script><script src="rules.js?v=0.21"></script><script src="view.js?v=0.21"></script><script src="rooms.js?v=0.21"></script>
 </body></html>

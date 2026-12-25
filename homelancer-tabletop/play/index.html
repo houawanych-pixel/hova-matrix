@@ -4,9 +4,9 @@
 <title>Play Solara | Homelancer Tabletop</title>
 <meta name="description" content="Fly the Solara board, take missions, fight and get paid. First to bring in Lord Kraeg wins.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../tabletop.css?v=0.20"><link rel="stylesheet" href="play.css?v=0.20">
+<link rel="stylesheet" href="../tabletop.css?v=0.21"><link rel="stylesheet" href="play.css?v=0.21">
 </head><body>
-<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Play Solara</h1><span class="ver">v0.20</span></header>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Play Solara</h1><span class="ver">v0.21</span></header>
 <main class="table">
 <section class="boardwrap" aria-label="Solara board"><canvas id="board" role="img" aria-label="The Solara board on quarter-inch squares"></canvas><canvas id="rooms" hidden role="img" aria-label="Room cards laid door to door"></canvas>
   <div class="tools"><button id="mine">Find me</button><button id="whole">Whole map</button><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></section>
@@ -17,15 +17,15 @@
   <div id="game" hidden><h2 id="turn"></h2><p id="say" role="status"></p><div id="fight"></div><div id="aboard" hidden><div id="r-acts"></div><div id="foe"></div></div><div id="acts"></div><div id="kit" hidden><h3>Life</h3><div id="life"></div><h3>Key cards</h3><div id="keys"></div><div id="items"></div><p id="left"></p></div><div id="shop"></div><h3>Pilots</h3><div id="pilots"></div><button id="new" class="wide">New game</button></div>
   <details><summary>How to play</summary><ul>
     <li><b>Missions.</b> At a Unity station, pick a board and roll twice: once for the mission, once for where it is. You can drop it and roll once more.</li>
-    <li><b>Flying.</b> Mark One goes 8 squares, Mark Two 12, Mark Three 16. <b>Trade lanes</b> shoot you across: count three lane squares as one, and get on or off anywhere. You arrive, and the fight starts next turn.</li>
-    <li><b>Waves.</b> Ten ships. Roll twice. Each hit takes out five and costs five missiles. Each miss costs you 15 life.</li>
-    <li><b>Bosses.</b> Two shots a turn with your cannon’s dice, straight off the weapons catalog. Then the boss fires back.</li>
-    <li><b>Boarding.</b> Fly to the capital ship, or to the facility on New Terra. Roll the halls and map your own way in, or walk the fixed map. Find the keys, do the job and get back out. Fights take ammo cards. You play one boarding turn on each of your turns, so everyone else keeps flying or stays aboard wherever they are. <a href="../rooms/">Boarding rules</a></li>
+    <li><b>Flying.</b> Mark One goes 8 squares, Mark Two 12, Mark Three 16. <b>Trade lanes</b> shoot you across: count three lane squares as one, and get on or off anywhere. You can roll the turn you arrive.</li>
+    <li><b>Everyday missions are one roll.</b> Take it, fly to the waypoint, roll once, come back, get paid. At your own rank you need a 4 or more. Each rank above you is one harder, each rank below one easier. A miss costs 20 life, and you can roll again next turn. A Super Missile adds 1, a nuke adds 2.</li>
+    <li><b>Battleships and facilities are the dungeons.</b> Roll a boarding mission, fly there, and go in. You play one turn aboard on each of your turns, so everyone else keeps going. <a href="../rooms/">Boarding rules</a></li>
+    <li><b>Lord Kraeg</b> is a full fight: two waves of ten ships, then him. Two rolls or shots a turn.</li>
     <li><b>Other pilots.</b> Within 12 squares, fire your missiles and cannon. Each missile does 3d6. They can drop a mine for each missile, or boost away. Clouds and rocks halve the damage. Blow up a pilot who’s carrying a bounty and it’s yours.</li>
     <li><b>Stations.</b> Docking fixes your ship, and nobody can shoot you there. Missiles and mines come ten at a time.</li>
     <li><b>Ranks.</b> Finish a mission at your rank or higher to rank up. At S rank you can go straight for Lord Kraeg.</li>
     <li><b>Blown up?</b> You lose the mission and restart at Liberty Hub.</li></ul></details>
 </div></aside>
 </main>
-<script src="../markers/markers.js?v=0.20"></script><script src="../solara.js?v=0.20"></script><script src="../bounty/rules.js?v=0.20"></script><script src="../duel/rules.js?v=0.20"></script><script src="../rooms/cards.js?v=0.20"></script><script src="../rooms/maps.js?v=0.20"></script><script src="../rooms/rules.js?v=0.20"></script><script src="../rooms/view.js?v=0.20"></script><script src="game.js?v=0.20"></script><script src="space.js?v=0.20"></script><script src="play.js?v=0.20"></script>
+<script src="../markers/markers.js?v=0.21"></script><script src="../solara.js?v=0.21"></script><script src="../bounty/rules.js?v=0.21"></script><script src="../duel/rules.js?v=0.21"></script><script src="../rooms/cards.js?v=0.21"></script><script src="../rooms/maps.js?v=0.21"></script><script src="../rooms/rules.js?v=0.21"></script><script src="../rooms/view.js?v=0.21"></script><script src="game.js?v=0.21"></script><script src="space.js?v=0.21"></script><script src="play.js?v=0.21"></script>
 </body></html>

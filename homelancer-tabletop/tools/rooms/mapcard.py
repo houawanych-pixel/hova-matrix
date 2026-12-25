@@ -21,6 +21,6 @@ def make(deck,title,code,col,out):
         if c.get('guard') or c['kind']=='boss': d.text((X,Y+e/2+14),'BOSS' if c['kind']=='boss' else 'GUARDS',font=f('Inter-Bold',20),fill=(255,120,110),anchor='mm',stroke_width=4,stroke_fill=(6,11,22))
     y=1490; x=45
     for q,s in(('start','Start, exit'),('Y','Yellow'),('O','Orange'),('R','Red, boss'),('P','Purple, target')): d.ellipse([x,y-15,x+30,y+15],fill=KC[q]); d.text((x+42,y),s,font=f('Inter-SemiBold',29),fill=(235,240,248),anchor='lm'); x+=42+d.textlength(s,font=f('Inter-SemiBold',29))+38
-    for j,s in enumerate(('Lay all 20 cards first. Walking into a new room is your action.','Add three ammo to your ship. Guards drop yellow, orange, then red.','After that they drop two ammo.')): d.text((45,1552+j*46),s,font=f('Inter-SemiBold',33),fill=(235,240,248))
+    for j,s in enumerate(('Lay all 20 cards first. Walking into a new room is your action.','Guards drop yellow, orange, then red. The boss drops purple.','Then find your target behind the purple door.')): d.text((45,1552+j*46),s,font=f('Inter-SemiBold',33),fill=(235,240,248))
     d.text((45,1752),code,font=f('Inter-SemiBold',26),fill=(170,184,206),anchor='ls'); d.text((W-45,1752),'HOMELANCER',font=f('InterDisplay-Bold',40),fill=(255,255,255),anchor='rs'); im.save(out,dpi=(300,300)); return im
 if __name__=='__main__': make(*sys.argv[1:4],tuple(int(v) for v in sys.argv[4].split(',')),sys.argv[5])
