@@ -158,7 +158,7 @@ body.duel #app{max-width:min(980px,100vw)}
 .prow .psub{font-size:11.5px;color:var(--quiet);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .md-field .dtable.ptable{width:min(100%,calc((100dvh - 352px) * 0.664))}
 .ptable .tz.pp b{bottom:auto!important;line-height:1.3}
-.mcard .art,.hcard .art{position:absolute;inset:16px 3px 16px 3px;width:calc(100% - 6px);height:calc(100% - 32px);object-fit:cover;border-radius:3px;opacity:.95}
+.mcard .art,.hcard .art{position:absolute;inset:16px 3px 16px 3px;width:calc(100% - 6px);height:calc(100% - 32px);object-fit:cover;border-radius:3px;opacity:1}
 :is(.slot,.ghost) .mcard:has(.art){padding:0}
 :is(.slot,.ghost) .mcard .art{inset:0;width:100%;height:100%;border-radius:5px;opacity:1}
 :is(.slot,.ghost) .mcard:has(.art) .n{display:none}
@@ -453,6 +453,23 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 
 .dbstat{padding:6px 10px;border-radius:8px;margin:4px 0;font-weight:700}.dbstat.ok{background:#1b4d2e;color:#9fffc0}.dbstat.bad{background:#4d1b22;color:#ffb3bc}
 .dblist{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.hcard[data-can="1"]{box-shadow:0 0 0 2px #7fd4ff,0 0 14px #4ab8ffcc,0 6px 14px #000a}
+/* Master Duel-style deck builder */
+.dbsec{font-size:12px;color:var(--quiet);margin:8px 0 3px;display:flex;justify-content:space-between}
+.dbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px}
+.dblist.dbgrid{max-height:40vh;overflow:auto;flex-direction:unset}
+.dbdeck{max-height:30vh;overflow:auto;background:#0005;border-radius:10px;padding:5px}
+.dbcard{position:relative;aspect-ratio:59/86;border-radius:6px;overflow:hidden;border:2px solid #c9853a;background:#1a1f2e;cursor:pointer}
+.dbcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dbcard .nm{position:absolute;left:0;right:0;bottom:0;font-size:9px;line-height:1.1;padding:2px 3px;background:linear-gradient(transparent,#000d 35%);color:#fff;text-shadow:0 1px 2px #000}
+.dbcard .ct{position:absolute;top:2px;right:2px;background:#000c;color:#ffd66b;font-weight:700;font-size:11px;border-radius:9px;padding:0 5px;border:1px solid #ffd66b88}
+.dbcard.t-spell,.dbcard.t-equip{border-color:#1fa58f}.dbcard.t-trap{border-color:#b0337a}.dbcard.t-vanguard,.dbcard.t-fusion{border-color:#ffd66b}.dbcard.t-normal{border-color:#d8b25a}
+.dbcard.max{filter:saturate(.6) brightness(.75)}
+.dbview{display:flex;gap:10px;align-items:flex-start;background:#000a;border:1px solid var(--goldd);border-radius:12px;padding:8px;margin:6px 0}
+.dbview .bigcard{width:150px;flex:none}
+.dbview .side{flex:1;min-width:0}
+.dbview .tx{font-size:12.5px;line-height:1.35;margin:4px 0}
+
 .dbrow{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:8px;background:#0007;border-left:5px solid #c9853a}
 .dbrow.t-spell{border-left-color:#1fa58f}.dbrow.t-trap{border-left-color:#b0337a}.dbrow.t-vanguard,.dbrow.t-fusion{border-left-color:#ffd66b}.dbrow.t-normal{border-left-color:#d8b25a}.dbrow.t-equip{border-left-color:#1fa58f}
 .dbrow .dbn{flex:1;display:flex;flex-direction:column;min-width:0}.dbrow .dbn b{font-size:13px}.dbrow .dbc{width:18px;text-align:center}
@@ -2296,7 +2313,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v2.7</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v2.8</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
@@ -2650,7 +2667,7 @@ function handCard(h, c) {
   const d = CARDS[c.id];
   const playable = G.mode === 'battle' ? battleCardOptions(h, c).length > 0 : worldCardOptions(h, c).length > 0;
   const fresh = h._justDrew === c.uid; if (fresh) setTimeout(() => { if (h._justDrew === c.uid) h._justDrew = null; }, 1200);
-  return `<div class="hcard t-${frameOf(d)} ${fresh ? 'drawn' : ''}" style="opacity:${playable ? 1 : .55}" onclick="openCard('${c.uid}', this)">${artImg(c.id)}<span class="spd s${d.speed}">${d.speed}</span>
+  return `<div class="hcard t-${frameOf(d)} ${fresh ? 'drawn' : ''}" data-can="${playable ? 1 : 0}" onclick="openCard('${c.uid}', this)">${artImg(c.id)}<span class="spd s${d.speed}">${d.speed}</span>
     <div class="k">${TYPE_LABEL[d.type]}</div><div class="n">${d.name}</div><div class="k">${d.atk != null ? d.atk + ' / ' + d.def : ''}</div></div>`;
 }
 function chainHTML() {
@@ -2715,6 +2732,25 @@ function prepRandom(ti) {
   shuffle(pool); while (L.length < 2) L.push([]); while (D.length < 2) D.push([]);
   L[ti] = pool.slice(0, 4); D[ti] = [0, 1, 2, 3].map(() => dks[Math.floor(Math.random() * dks.length)]);
   CONFIG.lineup = L.map(t => t.join(',')).join('|'); CONFIG.decks = D.map(t => t.join(',')).join('|'); saveCfg(); render();
+}
+function dbCard(id, n, full) { const c = CARDS[id]; return `<div class="dbcard t-${frameOf(c)} ${full ? 'max' : ''}" onclick="G.sheet.view='${id}';render();document.querySelector('.dbview')&&document.querySelector('.dbview').scrollIntoView({block:'nearest'})"><img src="art/cards/${id}.webp" alt="" onerror="this.remove()">${n ? `<span class="ct">${n}</span>` : ''}<div class="nm">${c.name}</div></div>`; }
+function dbDeckGrid(d, sm) {
+  const sec = (label, ids) => { const cnt = {}; ids.forEach(x => cnt[x] = (cnt[x] || 0) + 1); const keys = Object.keys(cnt).filter(k => CARDS[k]).sort((a, b) => (CARDS[a].type > CARDS[b].type ? 1 : CARDS[a].type < CARDS[b].type ? -1 : CARDS[a].name.localeCompare(CARDS[b].name)));
+    return `<div class="dbsec"><span>${label}</span><span>${ids.length}</span></div><div class="dbgrid">${keys.map(k => dbCard(k, cnt[k], false)).join('') || '<span class="hint">Empty</span>'}</div>`; };
+  const main = []; Object.entries(d.cards).forEach(([k, v]) => { for (let i = 0; i < v; i++) main.push(k); });
+  return sm ? sec('Side Deck', d.side || []) : sec('Main Deck', main) + sec('Extra Deck', d.extra);
+}
+function relatedCards(id) {
+  const c = CARDS[id], nm = c.name.toLowerCase(), word = nm.split(/[\s,:-]+/).filter(w => w.length > 3 && !['the', 'with', 'from', 'of'].includes(w))[0], tx = (c.text || '').toLowerCase();
+  return Object.entries(CARDS).filter(([k, o]) => k !== id && o.type !== 'token' && ((o.text || '').toLowerCase().includes(nm) || tx.includes(o.name.toLowerCase()) || (word && o.name.toLowerCase().split(/[\s,:-]+/).includes(word)))).slice(0, 12).map(([k]) => k);
+}
+function dbView(S, d, sm, side) {
+  const id = S.view; if (!id || !CARDS[id]) return '';
+  const c = CARDS[id], isX = c.type === 'vanguard', inSide = side.filter(x => x === id).length, tot = (isX ? d.extra.filter(x => x === id).length : (d.cards[id] || 0)) + inSide, have = sm ? inSide : tot - inSide, rel = relatedCards(id);
+  return `<div class="dbview"><div class="dbcard t-${frameOf(c)}" style="width:118px;flex:none;cursor:default"><img src="art/cards/${id}.webp" alt="" onerror="this.remove()"></div><div class="side"><b>${c.name}</b><div class="sub">${TYPE_LABEL[c.type] || c.type}${c.level ? ' · Lv' + c.level : ''}${c.atk != null ? ' · ATK ' + c.atk + ' / DEF ' + c.def : ''}</div>
+    <div class="tx">${c.text || '<i>No effect.</i>'}</div>
+    <div class="btnrow"><button onclick="deckAdd('${S.id}','${id}',-1,${sm})" ${have ? '' : 'disabled'}>− Remove</button><b style="align-self:center">${have} in ${sm ? 'side' : isX ? 'extra' : 'deck'}</b><button class="primary" onclick="deckAdd('${S.id}','${id}',1,${sm})" ${tot >= 3 || (sm && side.length >= 15) ? 'disabled' : ''}>+ Add</button><button class="small" onclick="G.sheet.view=null;render()">Close</button></div>
+    ${rel.length ? `<div class="dbsec"><span>Related cards</span></div><div class="dbgrid">${rel.map(k => dbCard(k, 0, false)).join('')}</div>` : ''}</div></div>`;
 }
 function renameMyDeck(k, v) { const D = myDecks(); if (D[k]) { D[k].name = v.slice(0, 40) || 'My Deck'; saveMyDecks(D); } }
 function deckAdd(k, id, dir, sideMode) {
@@ -2792,6 +2828,7 @@ function openCard(uid, el) {
   const isB = G.mode === 'battle'; let h = isB ? hero(G.battle.priority || G.battle.turnOwner) : cur();
   let c = h && h.hand.find(c => c.uid === uid);
   if (!c) { const o = Object.values(G.heroes).find(x => x.hand.some(c => c.uid === uid)); if (o) { c = o.hand.find(c => c.uid === uid); if (el) return popIcons(el, [{ key: 'info', fn: () => { G.sheet = { kind: 'cardinfo', id: c.id, atk: CARDS[c.id].atk, stance: 'atk' }; render(); } }]); } }
+  if (c && h && (G.autoAll || isCpu(h) || G.demo)) { G.sheet = { kind: 'cardinfo', id: c.id, atk: CARDS[c.id].atk, stance: 'atk' }; return render(); }
   if (!c || !el) { G.sheet = { kind: 'card', uid }; return render(); }
   const opts = isB ? battleCardOptions(h, c) : worldCardOptions(h, c);
   const acts = opts.map(([k, l]) => ({ key: ICON_SVG[k] ? k : 'activate', label: k === 'set' ? 'Set' : ICON_LABEL[k] || l, fn: () => isB ? (['summonA', 'summonG', 'set'].includes(k) ? startZonePick(uid, k) : battlePlay(uid, k)) : worldPlay(uid, k) }));
@@ -2903,9 +2940,12 @@ function renderSheet() {
       <div class="btnrow"><button class="small ${sm ? '' : 'primary'}" onclick="G.sheet.sideMode=false;render()">Main + Extra</button><button class="small ${sm ? 'primary' : ''}" onclick="G.sheet.sideMode=true;render()">Side deck (${side.length}/15)</button></div>
       <div class="btnrow">${[['all', 'All'], ['monster', 'Summons'], ['spell', 'Magic'], ['trap', 'Traps'], ['equip', 'Equip'], ['extra', 'Vanguards']].map(([k, l]) => `<button class="small ${f === k ? 'primary' : ''}" onclick="G.sheet.f='${k}';render()">${l}</button>`).join('')}</div>
       <input placeholder="Search cards" value="${S.q || ''}" oninput="G.sheet.q=this.value;clearTimeout(window._dbq);window._dbq=setTimeout(render,250)" style="width:100%;margin:6px 0;padding:7px 10px;border-radius:8px;border:1px solid var(--goldd);background:#0006;color:#fff">
-      <div class="dblist">${pool.map(([id, c]) => { const isX = c.type === 'vanguard', inSide = side.filter(x => x === id).length, tot = (isX ? d.extra.filter(x => x === id).length : (d.cards[id] || 0)) + inSide, have = sm ? inSide : tot - inSide;
-        return `<div class="dbrow t-${frameOf(c)}"><div class="dbn"><b>${c.name}</b><span class="sub">${TYPE_LABEL[c.type] || c.type}${c.atk != null ? ' · ' + c.atk + '/' + c.def : ''}${c.level ? ' · Lv' + c.level : ''}</span></div>
-          <button class="small" onclick="deckAdd('${S.id}','${id}',-1,${sm})" ${have ? '' : 'disabled'}>−</button><b class="dbc">${have}</b><button class="small" onclick="deckAdd('${S.id}','${id}',1,${sm})" ${tot >= 3 || (sm && side.length >= 15) ? 'disabled' : ''}>+</button></div>`; }).join('')}</div>
+      ${dbView(S, d, sm, side)}
+      <div class="dbsec"><span>Your deck — tap a card to see it</span></div>
+      <div class="dbdeck">${dbDeckGrid(d, sm)}</div>
+      <div class="dbsec"><span>All cards (${pool.length}) — tap to see, + to add</span></div>
+      <div class="dblist dbgrid">${pool.map(([id, c]) => { const isX = c.type === 'vanguard', inSide = side.filter(x => x === id).length, tot = (isX ? d.extra.filter(x => x === id).length : (d.cards[id] || 0)) + inSide, have = sm ? inSide : tot - inSide;
+        return dbCard(id, have, tot >= 3); }).join('')}</div>
       <div class="btnrow" style="margin-top:8px"><button onclick="G.sheet={kind:'${S.back === 'prep' ? 'prep' : 'decks'}'};render()">${S.back === 'prep' ? 'Back to Duel Prep' : 'Back'}</button><button class="danger" onclick="if(confirm('Delete this deck?')){const D=myDecks();delete D['${S.id}'];saveMyDecks(D);G.sheet={kind:'decks'};render()}">Delete</button></div>`;
   } else if (S.kind === 'log') {
     body = `<h3>Match log</h3><div class="log">${G.log.slice(0, 80).map(l => `<div>${l}</div>`).join('')}</div>`;
