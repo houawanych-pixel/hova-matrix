@@ -33,7 +33,7 @@ function mend(p) { Object.assign(p, H.LIFE[p.mark]); p.boosts = D.MARKS[p.mark].
 // Boarding: each pilot has their own rooms on the table (p.run) and plays one boarding turn on each of their turns. Everyone else carries on where they are.
 function begin(G) {
   const p = me(G); p.flown = p.acted = p.rolled = 0; if (p.run) { R.end(p.run); return; }
-  if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank)); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? H.ROLLS : 0; if (dock(G, p)) mend(p);
+  if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, j.rank); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? H.ROLLS : 0; if (dock(G, p)) mend(p);
 }
 function boarded(G) {                                                                        // out of the ship, or down
   const p = me(G), r = p.run; if (!r || !r.over) return null; const e = {}; p.flown = p.acted = true; if (r.over === 'lost') { lost(G, p); p.flown = p.acted = true; e.lostShip = true; return e; }

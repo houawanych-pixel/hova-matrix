@@ -36,8 +36,14 @@ def belt(a):
     a.ring(0,0,1.75,2.0,0,.85,'dark',72,.05); a.ring(0,0,1.7,2.05,.33,.5,'steel',72,.02)
     for i in range(8):
         t=i*math.pi/4; b=R.At(1.98*math.cos(t),1.98*math.sin(t),math.degrees(t)-90,1,1); b.M=a.M@b.M; b.cut(-.42,-.2,.42,.22,.05,.95,'gun',.1,.05); b.cut(-.26,.2,.26,.26,.3,.7,'Lcyan',.05,0)
-I={'triangle':lambda a:piece(a,'triangle'),'circle':lambda a:piece(a,'circle'),'care':care,'grenade':grenade,'credits':credits,'alarm':alarm,'empty':empty,'rifle':rifle,'charge':charge,'belt':belt}
-G={'triangle':(150,60,255),'circle':(150,60,255),'care':(70,230,130),'grenade':(60,190,255),'credits':(255,190,60),'alarm':(255,40,30),'empty':(120,140,165),'rifle':(255,150,40),'charge':(255,80,40),'belt':(60,200,255)}
+def ammo(a):
+    a.cut(-1.5,-.95,1.5,.95,0,.5,'gun',.2,.07); a.cut(-1.38,-.83,1.38,.83,.5,.56,'dark',.14,.02); a.cut(-1.62,-.3,-1.42,.3,.1,.42,'amber',.05,.02); a.cut(1.42,-.3,1.62,.3,.1,.42,'amber',.05,.02)
+    for j in range(3):
+        for i in range(6): x=-1.12+i*.45; y=-.52+j*.52; a.ring(x,y,0,.19,.5,1.15,'amber',20,.02); a.ring(x,y,0,.17,1.15,1.35,'steel',20,.05); a.ring(x,y,0,.1,1.35,1.55,'Lcyan',16,.05)
+def smg(a): R.glb('smg',0,0,68,3,4.6)
+def gun(a): R.glb('rifle2',0,0,72,3,5.4)
+I={'ammo':ammo,'smg':smg,'gun':gun,'triangle':lambda a:piece(a,'triangle'),'circle':lambda a:piece(a,'circle'),'care':care,'grenade':grenade,'credits':credits,'alarm':alarm,'empty':empty,'rifle':rifle,'charge':charge,'belt':belt}
+G={'ammo':(80,200,255),'smg':(255,170,60),'gun':(255,170,60),'triangle':(150,60,255),'circle':(150,60,255),'care':(70,230,130),'grenade':(60,190,255),'credits':(255,190,60),'alarm':(255,40,30),'empty':(120,140,165),'rifle':(255,150,40),'charge':(255,80,40),'belt':(60,200,255)}
 os.makedirs(A+'/items',exist_ok=True)
 for k,fn in I.items():
     if ONLY and k not in ONLY: continue
@@ -50,4 +56,4 @@ for k,fn in I.items():
         if o.type=='LIGHT': o.rotation_euler=(c-o.location).to_track_quat('-Z','Y').to_euler()
     W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; W.node_tree.nodes['Background'].inputs[0].default_value=(.12,.16,.22,1)
     cam=bpy.data.cameras.new('c'); cam.lens=70; o=R.link(bpy.data.objects.new('c',cam)); d=Vector((.25,-1,.95)).normalized(); o.location=c+d*rad*4.6; o.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); S.camera=o
-    r=S.render; r.engine='CYCLES'; S.cycles.samples=40; S.cycles.use_denoising=True; r.film_transparent=True; r.resolution_x=r.resolution_y=1000; r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=1.6 if k in('rifle','empty') else .5; r.filepath=f'{A}/items/{k}.png'; bpy.ops.render.render(write_still=True)
+    r=S.render; r.engine='CYCLES'; S.cycles.samples=40; S.cycles.use_denoising=True; r.film_transparent=True; r.resolution_x=r.resolution_y=1000; r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=1.6 if k in('rifle','empty','smg','gun') else .5; r.filepath=f'{A}/items/{k}.png'; bpy.ops.render.render(write_still=True)

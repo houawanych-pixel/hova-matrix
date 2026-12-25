@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.14', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.15', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms));
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0; const pics = {};
 const pic = id => { if (!pics[id]) { const i = pics[id] = new Image(); i.onload = draw; i.src = base + id + '.webp' + V; } return pics[id]; };
@@ -27,14 +27,19 @@ const span = L => { const b = [1e9, 1e9, -1e9, -1e9]; for (const p of L) { const
 function whole() { if (!G) return; const b = span(offer ? [...G.placed, offer.f[offer.i]] : G.placed); frame(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1); }
 function near() { if (!G) return; const b = span([R.cardAt(G, ...at), ...(offer ? [offer.f[offer.i]] : [])]); frame(b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3); }
 // ---- panel
-const ACT = { search: 'Search this room', medbay: 'Take the care kit', armory: 'Take two grenades', safe: 'Open the safe', goal: { capture: 'Capture the target', rescue: 'Free the hostage', destroy: 'Set the charge' } };
+const ACT = { search: 'Search this room', medbay: 'Take the care kit', armory: 'Take three ammo and a grenade', safe: 'Open the safe', goal: { capture: 'Capture the target', rescue: 'Free the hostage', destroy: 'Set the charge' } };
 function panel(msg, die) {
-  if (msg !== undefined) $('say').innerHTML = (die ? '<span class="dice">' + die + '</span>' : '') + msg;
+  if (msg !== undefined) $('say').innerHTML = msg;
   const c = R.spot(G); $('room').textContent = G.over === 'win' ? 'Mission done' : G.over ? 'You’re down' : name(c.id); const A = [], b = (k, t, m, off) => A.push('<button data-a="' + k + '"' + (m ? ' class="main"' : '') + (off ? ' disabled' : '') + '>' + t + '</button>');
   if (!busy && !watch && !G.over) {
     if (offer) { b('lay', 'Lay it here', 1); if (offer.f.length > 1) b('turn', 'Turn the card'); }
-    else if (G.fight) { const left = 2 - (G.fight.rolled || 0), need = Math.max(2, G.need - (G.items.includes('rifle') ? 1 : 0)); if (left) b('roll', 'Roll, ' + (need < 6 ? need + ' or higher' : '6') + ' hits (' + left + ' left this turn)', 1); else if (!opt.turns) b('end', 'Next turn', 1); if (G.items.includes('grenade')) b('grenade', 'Throw a stun grenade, sure hit'); }
+    else if (G.fight) {
+      const o = R.odds(G), f = G.fight, am = n => n + ' ammo', w = o.kill.w === 'mech' ? 'your mech' : 'the ' + R.GUNS[o.kill.w].n; b('kill', o.canKill ? 'Take it out with ' + w + ', ' + am(o.kill.n) : 'Take it out: you need ' + am(o.kill.n) + ', you have ' + o.have, o.canKill, !o.canKill);
+      if (o.bomb) b('bomb', 'Grenade' + (o.bomb.n ? ' and ' + am(o.bomb.n) : '') + (o.canBomb ? '' : ', you have ' + o.have), o.canBomb && !o.canKill, !o.canBomb);
+      if (o.run !== null) b('flee', o.run ? o.canRun ? 'Get away, ' + am(o.run) : 'Get away: you need ' + am(o.run) + ', you have ' + o.have : 'Get away, free in your mech', !o.canKill && !o.canBomb && o.canRun, !o.canRun); b('hurt', 'Fall back, lose ' + (f.e.hit > 1 ? f.e.hit + ' lives' : 'a life'), !o.canKill && !o.canBomb && !o.canRun);
+    }
     else {
+      const fl = [...new Set(G.state[R.here(G).id].floor)]; for (const i of fl) b('take:' + i, R.room(G, i) ? 'Pick up: ' + R.ITEM[i] : R.ITEM[i] + ' is here. Your pack is full, tap a card to leave it', R.room(G, i), !R.room(G, i));
       if (G.goal && R.reach(G).has(R.key(G.home))) b('home', 'Go back to the green door', 1);
       R.openable(G).forEach((d, i) => b('open' + i, 'Open the door', !G.goal));
       const l = R.lootable(G); if (l) { if (l.t === 'safe' && !l.ok) b('x', 'Safe: you still need the ' + l.need.join(' and the ') + ' piece', 0, 1); else b('loot', l.t === 'goal' ? ACT.goal[G.job] : ACT[l.t], 1); }
@@ -42,16 +47,20 @@ function panel(msg, die) {
       if (R.noDoors(G) && !G.acted && !G.goal) b('lift', 'Take the lift to a new room', 1); if (G.acted && !opt.turns) b('end', 'Next turn', !A.some(s => s.includes('main')));
     }
   }
+  const e = G.fight ? G.fight.e.k : null; $('foe').innerHTML = e ? '<img src="' + base + 'c-' + e + '.webp' + V + '" width="750" height="500" alt="' + R.FOES[e].n + '">' : '';
   $('acts').innerHTML = A.join(''); $('life').innerHTML = Array.from({ length: G.max }, (_, i) => '<i class="' + (i < G.life ? 'on' : '') + '"></i>').join(''); $('life').setAttribute('aria-label', G.life + ' of ' + G.max);
   $('keys').innerHTML = R.KEYS.map(k => '<i style="--k:' + KC[k] + '" class="' + (G.keys.includes(k) ? 'on' : '') + '">' + cap(R.NAME[k]) + '</i>').join('');
-  const n = {}; G.items.forEach(i => { n[i] = (n[i] || 0) + 1; }); $('items').innerHTML = Object.keys(n).map(i => '<button data-i="' + i + '"' + (i === 'care' && G.life < G.max && !G.over && !busy && !watch ? '' : ' disabled') + '>' + (i === 'care' ? 'Use a care kit' : R.ITEM[i]) + (n[i] > 1 ? ', ' + n[i] : '') + '</button>').join('') + (G.credits ? '<button disabled>' + G.credits.toLocaleString() + ' credits</button>' : '') || '<span>Nothing</span>';
+  const live = !G.over && !busy && !watch, dock = live && R.docked(G), full = live && !G.fight && G.state[R.here(G).id].floor.length > 0;
+  const cards = (L, w, on) => [...new Set(L)].map(i => { const n = L.filter(k => k === i).length; return '<button class="cd" data-w="' + w + '" data-i="' + i + '"' + (on(i) ? '' : ' disabled') + ' aria-label="' + R.ITEM[i] + ', ' + n + '"><img src="' + base + 'c-' + i + '.webp' + V + '" width="750" height="500" alt="">' + (n > 1 ? '<b>x' + n + '</b>' : '') + '</button>'; }).join('');
+  $('items').innerHTML = '<p class="cap">Your pack, ' + R.used(G) + ' of ' + R.SLOTS + ' slots' + (dock ? '. Tap to put back' : full ? '. Tap to leave a card here' : '') + '</p>' + cards(G.items, 'pack', i => dock || full || i === 'care' && live && G.life < G.max) + (dock ? '<p class="cap">In your ship. Tap to take' + (G.noship ? '. It pulls away when you go in' : '') + '</p>' + cards(G.ship, 'ship', i => R.room(G, i)) : '') + (G.credits ? '<p class="cap">' + G.credits.toLocaleString() + ' credits found</p>' : '');
   $('left').textContent = R.JOBS[G.job] + ' for ' + G.pay.toLocaleString() + ' credits. ' + (opt.turns ? '' : 'Turn ' + G.turns + ', ') + G.stack.length + ' room cards left.'; if (opt.change) opt.change(G); draw();
 }
+const foeTalk = e => (e.e.mech ? 'You’re in your mech. ' : '') + (e.boss ? 'The boss! ' : '') + e.e.n + ', ' + e.e.life + ' life.';
 const keyTalk = r => r.key === 'P' ? ' The boss drops the purple key card. Your target is behind the purple door.' : r.key ? ' They drop the ' + R.NAME[r.key] + ' key card.' : '';
 async function walk(k) {
   const id = run, p = R.go(G, k); if (!p) return; busy = true; panel(); for (const q of p.length > 40 ? p.filter((_, i) => i % Math.ceil(p.length / 40) === 0 || i === p.length - 1) : p) { at = q; draw(); await wait(28); if (id !== run) return; }
   busy = false; at = [...G.at]; const fresh = !G.state[R.here(G).id].seen, e = R.enter(G), c = R.spot(G); if (fresh) near();
-  panel(e && e.t === 'win' ? 'You got out. You earn ' + (G.pay + G.credits).toLocaleString() + ' credits.' : e && e.t === 'fight' ? (e.boss ? 'The boss is here. It takes two hits.' : 'Guards! One hit clears them.') : fresh && c.kind === G.job ? 'This is it.' : fresh && c.kind === 'safe' ? 'There’s a safe in here. It takes the triangle and the circle pieces.' : G.goal ? 'Get back to the green door.' : '');
+  panel(e && e.t === 'win' ? 'You got out. You earn ' + (G.pay + G.credits).toLocaleString() + ' credits.' : e && e.t === 'fight' ? foeTalk(e) : fresh && c.kind === G.job ? 'This is it.' : fresh && c.kind === 'safe' ? 'There’s a safe in here. It takes the triangle and the circle pieces.' : G.goal ? 'Get back to the green door.' : '');
 }
 function act(a) {
   if (busy || !G) return; let r;
@@ -59,15 +68,21 @@ function act(a) {
   else if (a === 'home') walk(R.key(G.home));
   else if (a === 'turn') { offer.i = (offer.i + 1) % offer.f.length; near(); panel(); }
   else if (a === 'lay') { R.settle(G, offer, offer.i); const c = G.cards[offer.id], k = Object.values(c.doors).find(q => R.KEYS.includes(q)); offer = null; panel(k ? 'It has ' + (k === 'O' ? 'an ' : 'a ') + R.NAME[k] + ' door.' + (G.keys.includes(k) ? ' You have the key.' : ' You need the ' + R.NAME[k] + ' key card.') : 'Tap a blue square to walk in, or end your turn.'); }
-  else if (a === 'roll') { r = R.roll(G); panel(r.hit ? (r.left ? 'Hit! One more.' : r.boss ? 'The boss is down.' : 'Guards cleared.') + keyTalk(r) : G.over ? 'Missed. That was your last life. No pay.' : 'Missed. You lose a life.', r.die); }
-  else if (a === 'grenade') { r = R.use(G, 'grenade'); panel(r.left ? 'Hit! One more.' : (r.boss ? 'The boss is down.' : 'Guards cleared.') + keyTalk(r)); }
-  else if (a === 'end') { R.end(G); panel(G.fight ? 'Roll again.' : 'Your turn. Green circles are doors you can open.'); }
-  else if (a === 'loot') { r = R.loot(G); panel(r.t === 'goal' ? { capture: 'Target captured. ', rescue: 'Hostage freed. ', destroy: 'Charge set. ' }[G.job] + 'Get back to the green door.' : r.t === 'safe' ? 'The safe opens: ' + { rifle: 'a Rail Rifle. Your rolls hit on one lower.', charge: 'a Breaching Charge. It opens one locked door without a key.', belt: 'a Shield Belt. Two more lives.' }[r.got] : r.t === 'search' ? { care: 'You found a care kit.', grenade: 'You found a stun grenade.', credits: 'You found 500 credits.', empty: 'Nothing here.', alarm: 'You set off the alarm. Guards!', triangle: 'You found the triangle key piece. It’s for the safe.', circle: 'You found the circle key piece. It’s for the safe.' }[r.got] : 'You take it.'); }
+  else if (a === 'kill' || a === 'bomb') { r = R.kill(G, a === 'bomb'); panel(r.e.n + ' is down.' + keyTalk(r)); }
+  else if (a === 'flee') { r = R.flee(G); at = [...G.at]; near(); panel('You got away. ' + r.e.n + ' is still in there' + (G.keys.length < 3 ? ', and still has the key card.' : '.')); }
+  else if (a === 'hurt') { r = R.hurt(G); at = [...G.at]; if (!G.over) near(); panel(G.over ? r.e.n + ' got you. No pay.' : 'You fall back and lose ' + (r.n > 1 ? r.n + ' lives.' : 'a life.')); }
+  else if (a.startsWith('take:')) { R.take(G, a.slice(5)); panel('Packed.'); }
+  else if (a === 'end') { R.end(G); panel('Your turn. Green circles are doors you can open.'); }
+  else if (a === 'loot') { r = R.loot(G); panel(r.t === 'goal' ? { capture: 'Target captured. ', rescue: 'Hostage freed. ', destroy: 'Charge set. ' }[G.job] + 'Get back to the green door.' : r.t === 'safe' ? 'The safe opens: ' + { rifle: 'a Rail Rifle. Your rolls hit on one lower.', charge: 'a Breaching Charge. It opens one locked door without a key.', belt: 'a Shield Belt. Two more lives.' }[r.got] : r.t === 'search' ? (r.full ? 'Your pack is full, so it’s on the floor. ' : '') + { care: 'You found a care kit.', grenade: 'You found a stun grenade.', credits: 'You found 500 credits.', empty: 'Nothing here.', alarm: 'You set off the alarm! ' + (G.fight ? foeTalk(G.fight) : ''), ammo: 'You found ammo.', triangle: 'You found the triangle key piece. It’s for the safe.', circle: 'You found the circle key piece. It’s for the safe.' }[r.got] : 'You take it.'); }
   else if (a === 'charge') { R.blast(G, R.locked(G)[0]); panel('The door is open.'); }
   else if (a === 'lift') { r = R.lift(G); whole(); panel('The lift goes to ' + name(r.id) + '. Walk through the lift by the green door.'); }
 }
 el.acts.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled && !watch) act(b.dataset.a); };
-el.items.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.i === 'care' && !busy && !watch && R.use(G, 'care')) panel('One life back.'); };
+el.items.onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled || busy || watch || !G) return; const i = b.dataset.i;
+  if (b.dataset.w === 'ship') { if (R.load(G, i)) panel('Packed: ' + R.ITEM[i] + '.'); } else if (R.docked(G)) { if (i === 'care' && G.life < G.max) { R.use(G, 'care'); panel('One life back.'); } else if (R.store(G, i)) panel('Back in your ship: ' + R.ITEM[i] + '.'); }
+  else if (i === 'care' && G.life < G.max && R.use(G, 'care')) panel('One life back.'); else if (R.leave(G, i)) panel('You leave it here: ' + R.ITEM[i] + '.');
+};
 const zoom = (f, x = W / 2, y = H / 2) => { const a = (x - ox) / z, b = (y - oy) / z; z = Math.min(60, Math.max(2, z * f)); ox = x - a * z; oy = y - b * z; draw(); }; 
 // ---- touch: a tap walks; tapping a green door walks to it
 const pts = new Map(); let moved = 0, pinch = 1; const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
@@ -87,7 +102,7 @@ async function auto() {                                                         
   const id = run; for (let i = 0; i < 60 && G && !G.over; i++) {
     const x = R.plan(G); if (!x || x.do === 'end' || x.do === 'stuck') return true;
     if (x.do === 'go') await walk(x.k); else if (x.do === 'open') { act('open' + R.openable(G).findIndex(d => d.x === x.d.x && d.y === x.d.y)); await wait(550); if (id !== run) return false; if (offer) { offer.i = Math.floor(Math.random() * offer.f.length); act('lay'); } }
-    else if (x.do === 'use') { if (x.i === 'care') { R.use(G, 'care'); panel('One life back.'); } else act('grenade'); } else act(x.do);
+    else if (x.do === 'use') { if (x.i === 'care') { R.use(G, 'care'); panel('One life back.'); } } else if (x.do === 'stock') { R.stock(G); panel(''); } else if (x.do === 'take') act('take:' + x.i); else if (x.do === 'leave') { R.leave(G, x.i); panel(''); } else act(x.do);
     if (id !== run) return false; await wait(600); if (id !== run) return false;
   } return true;
 }

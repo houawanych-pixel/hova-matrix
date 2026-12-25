@@ -4,12 +4,12 @@ const X = window.GAME, { H, D } = X, S = window.SOLARA, W = X.world(S), $ = i =>
 const COL = ['#60b8ff', '#ff7a6c', '#5ce68c', '#ffc94a'], RC = { C: '#60beff', B: '#5ce68c', A: '#ffaa46', S: '#ff5454' }, SEAT = ['Blue', 'Red', 'Green', 'Gold'], M = window.MARKERS, FLY = M.filter(m => m.f !== 'Imperium'), START = ['hova', 'judi', 'mira-dane', 'rowan-hale'], cr = n => n.toLocaleString('en-US'), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), d = n => crypto.getRandomValues(new Uint32Array(1))[0] % n + 1;
 let G = null, sel = null, busy = false, run = 0, dice = '', answer = null, first = '';
 const B = window.SPACE($('board'), W, S, '../', k => { if (!G || busy || !X.me(G).human || !k) return; sel = k; show(); });
-const el = { board: $('rooms'), room: document.createElement('i'), say: $('say'), acts: $('r-acts'), life: $('life'), keys: $('keys'), items: $('items'), left: $('left') };
+const el = { board: $('rooms'), room: document.createElement('i'), say: $('say'), acts: $('r-acts'), life: $('life'), keys: $('keys'), items: $('items'), left: $('left'), foe: $('foe') };
 const A = window.BOARDING(el, { base: '../rooms/', turns: true, change: () => { if (G) setTimeout(moved); } }); let inside = null;            // the rooms of whoever's turn it is
 function moved() { const p = G && me(); if (!p || !p.run || !p.human) return; if (p.run.over && !A.busy) { out(); return; } acts(options(p)); }
 function out() { const p = me(), pay = p.run.credits, e = X.boarded(G); show(e.lostShip ? p.name + ' is down. Back to Liberty Hub, no pay.' : p.name + ' got out and earns ' + cr(e.paid + pay) + ' credits.' + (e.rank !== undefined ? ' Now ' + H.RANKS[e.rank] + ' rank.' : '')); }
 function deck() {                                                                // swap the space map for the rooms while this pilot is aboard
-  const p = me(), r = p.run; $('rooms').hidden = $('aboard').hidden = $('kit').hidden = !r; $('board').hidden = !!r; if (r && inside !== r) { inside = r; A.set(r, '../markers/' + p.img + '.webp', { watch: !p.human, say: p.human ? r.turns > 1 ? 'You’re in the ' + spot(p) + '.' : 'You’re aboard. Tap a blue square to walk. Stand at a door to open it.' : p.name + ' is in the ' + spot(p) + '.' }); } if (!r) inside = null;
+  const p = me(), r = p.run; $('rooms').hidden = $('aboard').hidden = $('kit').hidden = !r; $('board').hidden = !!r; if (r && inside !== r) { inside = r; A.set(r, '../markers/' + p.img + '.webp', { watch: !p.human, say: p.human ? r.turns > 1 ? 'You’re in the ' + spot(p) + '.' : 'You’re aboard. Pack your gear, then tap a blue square to walk. Stand at a door to open it.' : p.name + ' is in the ' + spot(p) + '.' }); } if (!r) inside = null;
 }
 const spot = p => X.R.spot(p.run).name, craft = p => p.job.deck === 'base' ? 'the New Terra facility' : 'the capital ship';
 $('seats').innerHTML = SEAT.map((n, i) => '<label style="--k:' + COL[i] + '"><img alt="" src="../markers/' + START[i] + '.webp"><select data-pilot="' + i + '" aria-label="' + n + ' pilot">' + ['Heroes', 'Unity', 'Liberator', 'Orion'].map(f => '<optgroup label="' + f + '">' + FLY.filter(m => m.f === f).map(m => '<option value="' + m.id + '"' + (m.id === START[i] ? ' selected' : '') + '>' + m.n + '</option>').join('') + '</optgroup>').join('') + '</select><select aria-label="' + n + ' seat" data-seat="' + i + '"><option value="h">Player</option><option value="c">Computer</option>' + (i > 1 ? '<option value="">Not playing</option>' : '') + '</select></label>').join(''); [['1', 'c'], ['2', ''], ['3', '']].forEach(([i, v]) => { document.querySelector('[data-seat="' + i + '"]').value = v; });
@@ -33,7 +33,7 @@ function show(msg) {
 function kits(p, l) { const m = H.LIFE[p.mark]; if (p.repair && p.hull < m.hull) l.push(['repair', 'Repair kit, ' + p.repair]); if (p.shieldfix && p.shield < m.shield) l.push(['shieldfix', 'Shield repair, ' + p.shieldfix]); }
 function options(p) {
   const l = [], g = X.way(G), r = X.reach(G);
-  if (p.run) { if (A.busy || A.offer) return []; const r = p.run, go = r.acted || r.fight && r.fight.rolled > 1; return [['end', 'End turn', (go ? 'p ' : '') + 'w'], ['drop', 'Pull out, no pay', 'w']]; }
+  if (p.run) { if (A.busy || A.offer) return []; const r = p.run, go = r.acted && !r.fight; if (r.fight) return [['drop', 'Pull out, no pay', 'w']]; return [['end', 'End turn', (go ? 'p ' : '') + 'w'], ['drop', 'Pull out, no pay', 'w']]; }
   if (p.fight) {
     const t = H.target(p); if (H.boss(p)) { l.push(['shot', 'Fire ' + H.GUNS[p.gun.type].n + ', ' + H.words(H.gunDice(p.gun)) + '. ' + pl(p.rolls, 'shot') + ' left', 'p w']); if (p.supers) l.push(['super', 'Fire a Super Missile, 4d8. ' + p.supers + ' left', 'w']); } else if (t) l.push(['roll', 'Roll, ' + p.rolls + ' left', 'p w']);
     if (p.nukes && p.rolls === H.ROLLS) l.push(['nuke', 'Use a nuke, ' + p.nukes, 'w']); kits(p, l); if (!p.acted) l.push(['drop', 'Pull out, drop the mission', 'w']); return l;
@@ -74,7 +74,7 @@ function next() { if (G.over !== null) { show(); return; } const was = me(); X.e
 async function computer() {
   const id = run; busy = false; show(me().run ? undefined : ''); await wait(500);
   while (id === run && G.over === null && !me().human) {
-    const t = X.think(G), p = me(); if (t.do === 'aboard') { if (!await A.auto() || id !== run) return; if (p.run.over) { out(); await wait(1400); if (id !== run) return; if (G.over !== null) break; } next(); return; } if (t.do === 'end') { next(); return; }
+    const t = X.think(G), p = me(); if (t.do === 'aboard') { if (!await A.auto() || id !== run) return; if (p.run && !p.run.over && X.R.plan(p.run).do === 'stuck') { X.drop(G); show(p.name + ' is out of ammo and pulls out.'); await wait(900); if (id !== run) return; } if (p.run && p.run.over) { out(); await wait(1400); if (id !== run) return; if (G.over !== null) break; } next(); return; } if (t.do === 'end') { next(); return; }
     if (t.do === 'fly') show(fly(t.k)); else if (t.do === 'mission') await mission(t.b); else if (t.do === 'drop') { X.drop(G); show(p.name + ' turns it down.'); } else if (t.do === 'buy') { X.buy(G, t.w); show(p.name + ' buys supplies.'); } else if (t.do === 'attack') await volley(t.i, t.n); else await rolls(() => t.do === 'kit' ? X.kit(G, t.k, d) : t.do === 'nuke' ? X.nuke(G, d) : t.do === 'shot' ? X.blast(G, d, t.big) : X.shoot(G, d), t.do === 'roll'); await wait(650);
   }
   if (id === run && G.over !== null) show();

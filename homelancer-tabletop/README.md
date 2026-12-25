@@ -22,6 +22,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.12: catalog dice in the mech fight. Pick Mark One, Two or Three.
 - v0.13: 40 room cards, the search pile and a playable boarding page. v0.13.1: a button back to the green door.
 - v0.14: boarding missions inside Play Solara. Each pilot plays one boarding turn on their own turn, so one can be in a ship, one on the ground and one flying.
+- v0.15: boarding is a card game. Weapon, ammo and enemy cards, a pack with 8 slots, your ship as the armory, mech rooms.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
@@ -36,12 +37,17 @@ The tabletop version of Homelancer, separate from the digital game.
 - Super Missiles and nukes are in. The three upgraded mines are not used yet.
 
 ## Still to build (owner, Dec 24, 2026)
+- **How you travel and fight (owner, by voice)**: the ship is for the galaxy map, it travels faster. Mechs are the heart of the fighting: they fight better and are more maneuverable. On foot is for tight rooms. Your ship is your home base on a mission, like Samus's: restock there, but not everywhere.
+- **Sides in Solara**: Unity and its ally Orion against the Imperium. Each side has its own capital ship, so card sets for the Imperium, Orion and Unity ships and for each facility. They are set cards; the randomizer shuffles more of them together. Names and rooms come from the game's lore, never made up.
+- **Trade lanes slide you across**: turns in a lane and turns on the open grid come from the game's own speeds, tuned so it's fair, doesn't drag and everybody gets their turn.
+- **Ships against ships are a chase**: a ship only fires in a 45 degree cone ahead. It moves two spaces, then drifts two more forward when its turn ends, so four in all. **Mechs** fire left, right and in front (a half circle), move one space, can dash sideways or back, and can stand still and fire. Everyone can turn; ships turn 45 degrees. Mechs drift too in space, but only one space. Drift only happens where there is no atmosphere. It is positional: the string only counts inside your arc. (Today's duel still fires all round with no drift.)
 - Boarding on the fixed maps (owner: fixed ship and fixed facility are the normal way, the room cards are the randomizer). A digital card game demo that is also the printed card game (owner, inspired by the Resident Evil card game). New Terra and Haven on the grid. Isometric ship, mech and weapon cards with status. Other star systems.
 
 ## Room cards (`rooms/`, `tools/rooms/`)
 - Forty 4 x 6 cards, 24 x 16 quarter-inch squares, a two-square door in the middle of an edge, so any two doors join. `layouts.py`, `cards_ship.py`, `cards_base.py` hold every room; `render.py` builds them in Blender (`pip install bpy`) from the game’s own props and floor plates (`tex/`: its `assets/kit/walls` pictures, sharpened with `tools/upscale.py`, plus a rock floor); `compose.py` adds squares, door colours and names; `export.py` writes `rooms/cards.js`; `itemcards.py` draws the search pile, rewards and rules card.
 - Owner's rules: T, cross and dead-end rooms, few doors, key doors yellow, orange, red, purple, objective rooms for the hostage or target, puzzle pieces with a special weapon or tool as the reward.
-- **First pass, not yet approved**: twelve cards a mission; one action a turn; 4 lives; one hit clears guards, two the boss; guards drop keys in order and the boss drops purple; what's in the search pile; the three rewards; the lift when every door is used up. Simulated wins: about nine in ten at your rank, half at one rank above, about 22 turns.
+- **Fights are cards (owner, by voice, inspired by the Resident Evil card game: the idea only, none of its cards, art or words)**: enough ammo takes the enemy out, a little gets you away. Come prepared, find more, carry only so much, stock up at the armory or at your own ship, and in some areas you can't. In mech rooms you're in your mech, which hits harder and is quicker.
+- **First pass, not yet approved**: twelve cards a mission; one action a turn; 4 lives; 8 slots; the starting pack and what waits in your ship; every weapon, enemy and boss number in `rules.js`; 10 more life for each rank above yours, 30 for mechs; on High missions your ship pulls away; what's in the search pile; the three rewards; the lift when every door is used up. The computer wins about nine in ten at its rank, half at one rank above, half on High missions, about 22 turns.
 
 ## Capital ship decks
 `tools/capital_ship/decks.py` snaps the game's traced decks (`tools/trace/fleet_imperium_capital/decks_v2/plan_*.json`) to 48 x 24 quarter-inch squares (14 m each, 12 x 6 in, three 4 x 6 cards a deck). Every lift sits on the same squares on every deck, and the script checks that every room can be reached with the right key card. Room names come from the owner's dungeon route map, then the game's own labels. `draw.py` draws the decks, `card.py` the ship card and token.

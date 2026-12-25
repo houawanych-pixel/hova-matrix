@@ -5,13 +5,14 @@ from shapely.geometry import box
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 F='/usr/share/fonts/opentype/inter/'; S=2; Q=75*S; OUT=A+'/out'; os.makedirs(OUT,exist_ok=True)
 KC={'Y':(255,212,0),'O':(255,122,0),'R':(255,34,34),'P':(160,60,255),'plain':(226,236,246),'start':(60,235,110)}
-TAG={'room':[],'start':[('START',KC['start'])],'boss':[('BOSS',KC['R'])],'loot':[('TAKE TWO GRENADES',KC['Y'])],'safe':[('SAFE',KC['O'])],'rescue':[('HOSTAGE',KC['P'])],'capture':[('CAPTURE TARGET',KC['P'])],'destroy':[('DESTROY',KC['P'])]}
+TAG={'room':[],'start':[('START',KC['start'])],'boss':[('BOSS',KC['R'])],'loot':[('TAKE THREE AMMO',KC['Y'])],'safe':[('SAFE',KC['O'])],'rescue':[('HOSTAGE',KC['P'])],'capture':[('CAPTURE TARGET',KC['P'])],'destroy':[('DESTROY',KC['P'])]}
 f=lambda n,s: ImageFont.truetype(F+n+'.otf',int(s*S))
 def shape(d,k,x,y,r,col):
     if k=='triangle': d.polygon([(x,y-r),(x+r*.95,y+r*.75),(x-r*.95,y+r*.75)],fill=col)
     else: d.ellipse([x-r*.9,y-r*.9,x+r*.9,y+r*.9],fill=col)
 def tags(c):
     t=list(TAG[c['kind']])
+    if c.get('mech'): t.append(('MECH',(120,200,255)))
     if c.get('guard'): t.append(('GUARDS',(255,92,84)))
     if c.get('kitroom'): t.append(('CARE KIT',(92,240,140)))
     return t

@@ -25,3 +25,7 @@ C('F19','Generator Room','destroy',dict(W='P'),[(5,1,21,15,3)],[('reactor',8.6,3
 C('F20','Cavern','capture',dict(N='P'),[(3,4,21,15,4),(6,3,18,14,3)],[('rocks',4,8.4,2.6,3.4),('rocks',7.4,3.2,2.6,1.6),('rocks',17.8,6.6,2.6,2.6),('rocks',14.4,12.9,3.6,1.7),('rocks',14.4,3.2,2.6,1.4),('crystal',5.2,6,2,2),('crystal',17.4,10.4,2,2),('crates',7.6,12.4,3,2),('table',10.6,8,2.8,1.8,0,dict(seats=0,m='wood')),('bed2',8.2,8.4,1.4,2.6,20),('term',14.6,8.4,1.1,1.3,-60)],[(12,8,AM,130),(6,7,PU,90),(18,11,PU,90),(9,12)],reach=dict(N=6),floor='rock.png',tint=(150,132,116),fscale=9,glow=(150,60,255)),
 ]
 for c in BASE: c['props']=[q for q in c['props'] if q[3]>0]
+
+MECHS=('F01', 'F03', 'F04', 'F05', 'F06', 'F07')
+for c in BASE:
+    if c['id'] in MECHS: c['mech']=1

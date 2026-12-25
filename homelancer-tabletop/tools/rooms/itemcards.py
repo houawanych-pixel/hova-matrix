@@ -13,24 +13,41 @@ def one(code,title,kind,pic,col,rule,sub=None):
     if sub: y=P(d,X,y+22,sub,W,32,MUT,43)
     assert y<1060,(code,y); foot(d,code,col); return fin(im,code)
 def fin(im,code): im=im.resize((1800,1200),Image.LANCZOS); im.save(f'{OUTR}/{code}.png',dpi=(300,300)); return im
+GM='/home/claude/houawanych-pixel/homelancer-digital/assets/crew_standees/'
+def foe(code,name,art,life,run,hit,mech=False,boss=False):
+    im=base((255,70,60),True); put(im,GM+art+'.png',540,600,1000,1150 if not mech else 1080); d=panel(im,RE); T(d,X,56,'Boss' if boss else 'Enemy, MECH rooms' if mech else 'Enemy, on foot',M(34),RE); s=92 if len(name)<12 else 76; T(d,X,104,name,B(s)); y=104+s+40
+    T(d,X,y,'Life',M(34),MUT); T(d,X+W,y-14,str(life),B(110),YE,'ra'); y+=128
+    T(d,X,y,'Take it out',M(34),YE); y=P(d,X,y+46,'Your mech does 30 with each ammo card. Play enough to match its life.' if mech else 'Play ammo cards until your weapon matches its life.',W,33,INK,44)+22
+    T(d,X,y,'Get away',M(34),CYN); y=P(d,X,y+46,'You can’t. Fall back instead.' if boss else 'Free. Your mech is quicker.' if mech else f'Play {run} ammo card{"s" if run>1 else ""} and go back the way you came.',W,33,INK,44)+22
+    T(d,X,y,'Fall back',M(34),RE); y=P(d,X,y+46,f'Lose {hit} {"lives" if hit>1 else "life"} and go back the way you came.',W,33,INK,44)+22
+    y=P(d,X,y,'Mission above your rank? '+('30' if mech else '10')+' more life for each rank.',W,29,MUT,38); assert y<1070,(name,y); foot(d,code,RE); return fin(im,code)
 def howto():
-    im=base(CYN,False); d=ImageDraw.Draw(im); T(d,60,44,'BOARDING',B(92)); T(d,64,150,'Join the room cards door to door, like dominoes.',M(34),CYN)
+    im=base(CYN,False); d=ImageDraw.Draw(im); T(d,60,40,'BOARDING',B(88)); T(d,64,142,'Lay the rooms like dominoes. Count your ammo.',M(33),CYN)
     def col(x,y,L):
-        for h,t in L: T(d,x,y,h,B(34),YE); y=P(d,x,y+42,t,790,30,INK,39)+14
+        for h,t in L: T(d,x,y,h,B(32),YE); y=P(d,x,y+39,t,800,27,INK,34)+11
         return y
-    a=col(64,220,(('The deck','Put the start card down. Shuffle two rooms with three or more doors and one GUARDS room on top. Under them, shuffle two more GUARDS rooms, two rooms with two doors, the Armory, the SAFE, the BOSS and your job’s purple room. Leave the rest in the box.'),
-        ('Your turn','Walk anywhere you’ve been. You stop when you step into a new room. Then take one action: open a door, search a room, or do the job.'),('Open a door','Draw a card and turn it any way that fits. If it can’t fit, or it would shut your last open door, put it under the deck and draw again. No open doors left? Lay the next card on its own. The start room’s lift goes there.'),
-        ('Life','You have 4 lives and two care kits.')))
-    b=col(930,220,(('Guards and the boss','Roll 1D6 twice a turn. The same rank hits on 4+, one above on 5+, two above on 6. One hit clears guards. The boss takes two. Each miss costs a life.'),('Key cards','The first guards you beat drop yellow, the next orange, then red. The boss drops purple.'),
-        ('Search','Each room once. Draw one search card. The Medbay and Clinic give you a care kit instead.'),('The safe','Bring the triangle and the circle. Draw one reward card.'),('Finish','Do the job behind the purple door, then get back to the green door. Die and you get no pay.')))
+    a=col(64,204,(('Pack','You carry 8 slots. Start with the Shell SMG, five ammo, a care kit and a grenade. The rest waits in your ship: the Gunnar Rifle (two slots), four ammo, two care kits and a grenade. Swap any time you’re back in the start room. On High missions your ship pulls away once you leave it.'),
+        ('The deck','Start card down. Shuffle two rooms with three or more doors and one GUARDS room on top. Under them, two more GUARDS rooms, two rooms with two doors, the Armory, the SAFE, the BOSS and your job’s purple room.'),
+        ('Your turn','Walk anywhere that’s clear. Then one action: open a door, search a room, or do the job. A room card goes any way that fits. If it can’t fit, or would shut your last open door, draw again. No doors left? The lift in the start room goes to the next card.')))
+    b=col(935,204,(('Fights','A GUARDS room or an alarm: draw an enemy. MECH rooms use the mech enemies, and you fight in your mech. Elsewhere you’re on foot. Take it out, get away, or fall back. You have 4 lives.'),('Weapons','Sidearm: 10 for each ammo card. Shell SMG: 10 each, plus 10. Gunnar Rifle: 20 each. Rail Rifle: 30 each. Use one at a time. A grenade does 30, on foot.'),
+        ('Key cards','The first guards you take out drop yellow, then orange, then red. The boss drops purple. A guard you ran from keeps the key.'),('Search','Each room once. No room in your pack? Leave a card in the room. The Medbay and Clinic have a care kit. The Armory has three ammo and a grenade.'),('Finish','Do the job behind the purple door, then get back to the green door. Die and you get no pay.')))
     k=[(YE,'Yellow','Armory'),(OR,'Orange','Safe'),((255,60,60),'Red','Boss'),(PU,'Purple','Your job')]
-    for i,(c,n,t) in enumerate(k): x=64+i*205; d.rounded_rectangle([x*S,1050*S,(x+190)*S,1140*S],12*S,fill=c); T(d,x+95,1078,n,B(32),(10,12,18),'mm'); T(d,x+95,1114,t,M(26),(10,12,18),'mm')
-    assert a<1040 and b<1040,(a,b); T(d,1760,1118,'HOMELANCER',B(38),INK,'rs'); T(d,1760,1156,'homelancergame.com',M(25),CYN,'rs'); T(d,930,1156,'HL-RUL-02',M(25),MUT,'ls'); return fin(im,'HL-RUL-02')
-C=[howto(),one('HL-SRC-01','Triangle Piece','Search','triangle',PU,'Opens the safe with the circle piece.','Keep it with your status cards.'),one('HL-SRC-02','Circle Piece','Search','circle',PU,'Opens the safe with the triangle piece.','Keep it with your status cards.'),
- one('HL-SRC-03','Care Kit','Search','care',GR,'Gives back one life. Use it any time.'),one('HL-SRC-04','Care Kit','Search','care',GR,'Gives back one life. Use it any time.'),one('HL-SRC-05','Stun Grenade','Search','grenade',CYN,'One sure hit on guards or the boss. Then it’s gone.'),
- one('HL-SRC-06','500 Credits','Search','credits',YE,'Yours to keep if you get out.'),one('HL-SRC-07','Alarm','Search','alarm',RE,'Guards rush in. Beat them before you go on.','These guards have no key card.'),one('HL-SRC-08','Nothing Here','Search','empty',GY,'The locker is empty.'),
- one('HL-REW-01','Rail Rifle','Reward','rifle',OR,'Your rolls hit on one lower. A 4+ becomes a 3+.'),one('HL-REW-02','Breaching Charge','Reward','charge',RE,'Opens one locked door without its key. Then it’s gone.'),one('HL-REW-03','Shield Belt','Reward','belt',CYN,'Two more lives.')]
+    for i,(c,n,t) in enumerate(k): x=64+i*205; d.rounded_rectangle([x*S,1066*S,(x+190)*S,1150*S],12*S,fill=c); T(d,x+95,1092,n,B(31),(10,12,18),'mm'); T(d,x+95,1127,t,M(25),(10,12,18),'mm')
+    assert a<1060 and b<1085,(a,b); T(d,1760,1128,'HOMELANCER',B(34),INK,'rs'); T(d,1760,1160,'homelancergame.com',M(23),CYN,'rs'); T(d,935,1160,'HL-RUL-02',M(23),MUT,'ls'); return fin(im,'HL-RUL-02')
+def amm(c,k): return one(c,'Ammo',k,'ammo',CYN,'Play it to fire. Your weapon says how much each card does.','Takes one slot.')
+def car(c,k): return one(c,'Care Kit',k,'care',GR,'Gives back one life. Use it any time.','Takes one slot.')
+def gre(c,k): return one(c,'Stun Grenade',k,'grenade',CYN,'Does 30, on foot. Add ammo if you need more. Then it’s gone.','Takes one slot.')
+C=[howto(),one('HL-WPN-01','Shell SMG','Weapon','smg',OR,'10 for each ammo card, plus 10 on the total.','Takes one slot.'),one('HL-WPN-02','Gunnar Rifle','Weapon','gun',OR,'20 for each ammo card.','Takes two slots.')]
+G=[amm('HL-AMM-01','Your gear')]*9+[car('HL-CAR-01','Your gear')]*3+[gre('HL-GRE-01','Your gear')]*2
+SR=[amm('HL-SRC-03','Search')]*7+[car('HL-SRC-04','Search')]*2+[gre('HL-SRC-05','Search'),one('HL-SRC-01','Triangle Piece','Search','triangle',PU,'Opens the safe with the circle piece.','Takes one slot.'),one('HL-SRC-02','Circle Piece','Search','circle',PU,'Opens the safe with the triangle piece.','Takes one slot.'),one('HL-SRC-06','500 Credits','Search','credits',YE,'Yours to keep if you get out.'),one('HL-SRC-07','Alarm','Search','alarm',RE,'Draw an enemy. It’s here now.','It has no key card.'),one('HL-SRC-07','Alarm','Search','alarm',RE,'Draw an enemy. It’s here now.','It has no key card.'),one('HL-SRC-08','Nothing Here','Search','empty',GY,'The locker is empty.')]
+RW=[one('HL-REW-01','Rail Rifle','Reward','rifle',OR,'30 for each ammo card.','Takes no slots.'),one('HL-REW-02','Breaching Charge','Reward','charge',RE,'Opens one locked door without its key. Then it’s gone.','Takes one slot.'),one('HL-REW-03','Shield Belt','Reward','belt',CYN,'Two more lives.','Takes no slots.')]
+E={'sergeant':foe('HL-ENM-01','Sergeant','imperium_sergeant',20,1,1),'officer':foe('HL-ENM-02','Officer','imperium_officer_m',30,1,1),'zealot':foe('HL-ENM-03','Zealot','imperium_zealot',40,1,1),'warlord':foe('HL-ENM-04','Warlord','imperium_warlord',50,2,2),
+ 'mech1':foe('HL-ENM-05','Imperium Mech 1','mech_imperium_l1',30,0,1,True),'mech2':foe('HL-ENM-06','Imperium Mech 2','mech_imperium_l2',60,0,1,True),'mech3':foe('HL-ENM-07','Imperium Mech 3','mech_imperium_l3',90,0,2,True),'captain':foe('HL-BOS-01','Captain','imperium_captain',60,0,2,False,True),'highlord':foe('HL-BOS-02','High Lord','imperium_highlord',70,0,2,False,True)}
+EN=[E[k] for k,n in(('sergeant',3),('officer',3),('zealot',2),('warlord',1),('mech1',3),('mech2',3),('mech3',2),('captain',1),('highlord',1)) for _ in range(n)]
 if __name__=='__main__':
-    C[0].save(A+'/boarding-extras.pdf',save_all=True,append_images=C[1:],resolution=300,quality=93); s=Image.new('RGB',(1840,1640),(20,22,28))
-    for i,c in enumerate(C): s.paste(c.resize((600,400),Image.LANCZOS),(10+i%3*610,10+i//3*408))
+    al=C+G+SR+RW+EN; print(len(al),'cards'); al[0].save(A+'/boarding-extras.pdf',save_all=True,append_images=al[1:],resolution=300,quality=88)
+    if len(sys.argv)>1:                                                         # small faces for the site
+        for k,im in {'ammo':G[0],'care':G[9],'grenade':G[12],'smg':C[1],'gun':C[2],'triangle':SR[10],'circle':SR[11],'credits':SR[12],'alarm':SR[13],'empty':SR[15],'rifle':RW[0],'charge':RW[1],'belt':RW[2],**E}.items(): im.resize((750,500),Image.LANCZOS).save(f'{sys.argv[1]}/rooms/c-{k}.webp',quality=80,method=6)
+    u=[C[0],C[1],C[2],G[0],*E.values(),SR[13],G[12],RW[0]]; s=Image.new('RGB',(4*560,4*378),(20,22,28))
+    for i,c in enumerate(u): s.paste(c.resize((552,368),Image.LANCZOS),(4+i%4*560,5+i//4*378))
     s.save('/tmp/ic.jpg',quality=90)
