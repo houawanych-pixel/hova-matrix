@@ -36,6 +36,8 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.22 (owner, by voice, Dec 25, 2026): Lord Kraeg is a boarding mission. Board his capital ship, fight down to purple, beat him, and bring him to a Unity station to win. The named villains are rank S: Vexa, Garrik or Nyx holds the red deck on an Imperium ship. First pass: Kraeg 100 life. Computer player at S rank wins about 75% on rolled halls.
 
+- v0.23: music and sound. `sound.js` plays Hova's own Homelancer songs by place: Space Station when docked, Spaceways in space, Dungeon aboard, Bio Lab in the Bio Lab, Rift Gate Collapse for the bosses. New songs made in Mureka on Dec 25, 2026 (takes 1 and 2 of each). Sound effects are from the Homelancer library; `dice.mp3` was made in ElevenLabs. Music and Sound buttons at the top remember your choice.
+
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
 - **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.
