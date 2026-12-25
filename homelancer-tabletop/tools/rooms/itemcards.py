@@ -14,10 +14,16 @@ def one(code,title,kind,pic,col,rule,sub=None):
     assert y<1060,(code,y); foot(d,code,col); return fin(im,code)
 def fin(im,code): im=im.resize((1800,1200),Image.LANCZOS); im.save(f'{OUTR}/{code}.png',dpi=(300,300)); return im
 GM='/home/claude/houawanych-pixel/homelancer-digital/assets/crew_standees/'
-def foe(code,name,art,life,run,hit,mech=False,boss=False):
-    im=base((255,70,60),True); put(im,GM+art+'.png',540,600,1000,1150 if not mech else 1080); d=panel(im,RE); T(d,X,56,'Boss' if boss else 'Enemy, MECH rooms' if mech else 'Enemy, on foot',M(34),RE); s=92 if len(name)<12 else 76; T(d,X,104,name,B(s)); y=104+s+40
+CH='/home/claude/houawanych-pixel/homelancer-digital/assets/characters/'
+def pic(art):                                                                   # a standee, or a full-body character from the game's roster
+    if '/' not in art: return GM+art+'.png'
+    a=Image.open(CH+art+'_full.webp').convert('RGBA'); al=a.split()[3].point(lambda v:0 if v<24 else v); a.putalpha(al); a=a.crop(al.getbbox()).resize((lambda b:((b[2]-b[0])*2,(b[3]-b[1])*2))(al.getbbox()),Image.LANCZOS); t='/tmp/_foe.png'; a.save(t); return t
+def foe(code,name,art,life,run,hit,mech=False,boss=False,RE=RE):
+    im=base(RE if RE!=(255,96,88) else (255,70,60),True); put(im,pic(art),540,600,1000,1150 if not mech else 1080); d=panel(im,RE); T(d,X,56,'Boss' if boss else 'Enemy, MECH rooms' if mech else 'Enemy, on foot',M(34),RE); s=92 if len(name)<12 else 76
+    while d.textlength(name,font=B(s))>W*S: s-=2
+    T(d,X,104,name,B(s)); y=104+s+40
     T(d,X,y,'Life',M(34),MUT); T(d,X+W,y-14,str(life),B(110),YE,'ra'); y+=128
-    T(d,X,y,'Take it out',M(34),YE); y=P(d,X,y+46,'Your mech does 30 with each ammo card. Play enough to match its life.' if mech else 'Play ammo cards until your weapon matches its life.',W,33,INK,44)+22
+    T(d,X,y,'Take it out' if mech else 'Take them out',M(34),YE); y=P(d,X,y+46,'Your mech does 30 with each ammo card. Play enough to match its life.' if mech else 'Play ammo cards until your weapon matches their life.',W,33,INK,44)+22
     T(d,X,y,'Get away',M(34),CYN); y=P(d,X,y+46,'You can’t. Fall back instead.' if boss else 'Free. Your mech is quicker.' if mech else f'Play {run} ammo card{"s" if run>1 else ""} and go back the way you came.',W,33,INK,44)+22
     T(d,X,y,'Fall back',M(34),RE); y=P(d,X,y+46,f'Lose {hit} {"lives" if hit>1 else "life"} and go back the way you came.',W,33,INK,44)+22
     y=P(d,X,y,'Mission above your rank? '+('30' if mech else '10')+' more life for each rank.',W,29,MUT,38); assert y<1070,(name,y); foot(d,code,RE); return fin(im,code)
@@ -43,11 +49,23 @@ SR=[amm('HL-SRC-03','Search')]*7+[car('HL-SRC-04','Search')]*2+[gre('HL-SRC-05',
 RW=[one('HL-REW-01','Rail Rifle','Reward','rifle',OR,'30 for each ammo card.','Takes no slots.'),one('HL-REW-02','Breaching Charge','Reward','charge',RE,'Opens one locked door without its key. Then it’s gone.','Takes one slot.'),one('HL-REW-03','Shield Belt','Reward','belt',CYN,'Two more lives.','Takes no slots.')]
 E={'sergeant':foe('HL-ENM-01','Sergeant','imperium_sergeant',20,1,1),'officer':foe('HL-ENM-02','Officer','imperium_officer_m',30,1,1),'zealot':foe('HL-ENM-03','Zealot','imperium_zealot',40,1,1),'warlord':foe('HL-ENM-04','Warlord','imperium_warlord',50,2,2),
  'mech1':foe('HL-ENM-05','Imperium Mech 1','mech_imperium_l1',30,0,1,True),'mech2':foe('HL-ENM-06','Imperium Mech 2','mech_imperium_l2',60,0,1,True),'mech3':foe('HL-ENM-07','Imperium Mech 3','mech_imperium_l3',90,0,2,True),'captain':foe('HL-BOS-01','Captain','imperium_captain',60,0,2,False,True),'highlord':foe('HL-BOS-02','High Lord','imperium_highlord',70,0,2,False,True)}
+UB,OG=(110,170,255),(80,225,150)
+def side(p,f,n,col,R,boss):                                                     # one ship's crew: names and ranks from the game's roster, same total strength as the Imperium's
+    o={}
+    for i,(k,nm,art,life,run,hit,c) in enumerate(R): o[f'{f}-{k}']=(foe(f'HL-{p}EN-0{i+1}',nm,f'{f}/{f}_{art}',life,run,hit,RE=col),c)
+    for l,(life,hit,c) in enumerate(((30,1,3),(60,1,3),(90,2,2))): o[f'{f}-mech{l+1}']=(foe(f'HL-{p}EN-0{l+6}',f'{n} Mech {l+1}',f'mech_{f}_l{l+1}',life,0,hit,True,RE=col),c)
+    o[f'{f}-boss']=(foe(f'HL-{p}BO-01',boss[0],f'{f}/{f}_{boss[1]}',60,0,2,False,True,RE=col),1); return o
+UE=side('U','unity','Unity',UB,(('trooper','Alliance Trooper','01_trooper',20,1,1,4),('mira','Mira Dane','02_mira',30,1,1,1),('rowan','Rowan Hale','03_rowan',40,1,1,1),('guard','Unity Elite Guard','05_elite_guard',40,1,1,2),('selene','Selene Ward','04_selene',50,2,2,1)),('Commander Elara Voss','06_elara'))
+OE=side('O','orion','Orion',OG,(('trooper','Orion Survey Trooper','01_survey_trooper',20,1,1,4),('ryan','Ryan Solace','02_ryan',30,1,1,1),('syra','Syra N’Tel','03_syra',40,1,1,1),('guard','Orion Vanguard','05_vanguard',40,1,1,2),('korvax','Korvax','04_korvax',50,2,2,1)),('Admiral Caleb Rynn','06_caleb'))
 EN=[E[k] for k,n in(('sergeant',3),('officer',3),('zealot',2),('warlord',1),('mech1',3),('mech2',3),('mech3',2),('captain',1),('highlord',1)) for _ in range(n)]
 if __name__=='__main__':
     al=C+G+SR+RW+EN; print(len(al),'cards'); al[0].save(A+'/boarding-extras.pdf',save_all=True,append_images=al[1:],resolution=300,quality=88)
+    for n,X_ in(('unity',UE),('orion',OE)): L=[c for c,k in X_.values() for _ in range(k)]; print(n,len(L)); L[0].save(f'{A}/crew-{n}.pdf',save_all=True,append_images=L[1:],resolution=300,quality=88)
     if len(sys.argv)>1:                                                         # small faces for the site
-        for k,im in {'ammo':G[0],'care':G[9],'grenade':G[12],'smg':C[1],'gun':C[2],'triangle':SR[10],'circle':SR[11],'credits':SR[12],'alarm':SR[13],'empty':SR[15],'rifle':RW[0],'charge':RW[1],'belt':RW[2],**E}.items(): im.resize((750,500),Image.LANCZOS).save(f'{sys.argv[1]}/rooms/c-{k}.webp',quality=80,method=6)
+        for k,im in {'ammo':G[0],'care':G[9],'grenade':G[12],'smg':C[1],'gun':C[2],'triangle':SR[10],'circle':SR[11],'credits':SR[12],'alarm':SR[13],'empty':SR[15],'rifle':RW[0],'charge':RW[1],'belt':RW[2],**E,**{k:v[0] for k,v in{**UE,**OE}.items()}}.items(): im.resize((750,500),Image.LANCZOS).save(f'{sys.argv[1]}/rooms/c-{k}.webp',quality=80,method=6)
     u=[C[0],C[1],C[2],G[0],*E.values(),SR[13],G[12],RW[0]]; s=Image.new('RGB',(4*560,4*378),(20,22,28))
     for i,c in enumerate(u): s.paste(c.resize((552,368),Image.LANCZOS),(4+i%4*560,5+i//4*378))
     s.save('/tmp/ic.jpg',quality=90)
+    u=[v[0] for v in[*UE.values(),*OE.values()]]; s=Image.new('RGB',(4*560,5*378),(20,22,28))
+    for i,c in enumerate(u): s.paste(c.resize((552,368),Image.LANCZOS),(4+i%4*560,5+i//4*378))
+    s.save('/tmp/crew.jpg',quality=88)

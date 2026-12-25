@@ -7,11 +7,11 @@ $('who').innerHTML = M.map(m => '<button data-v="' + m.id + '" aria-label="' + m
 const TIER = ['Low', 'Medium', 'High']; $('row').innerHTML = R.BOARD.map(([j, t, p], i) => '<button data-v="' + i + '"><b>' + (i + 1) + '</b><span>' + R.JOBS[j] + ' <small>' + TIER[t] + '</small></span><span>' + p.toLocaleString() + '</span></button>').join('');
 $('d6').onclick = () => { const n = 1 + Math.floor(Math.random() * 6); pick.row = n - 1; $('d6').textContent = 'You rolled ' + n + '. Roll again'; marks(); B.draw(); };
 function marks() { for (const id of ['deck', 'row', 'rank', 'who', 'map']) [...$(id).children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(pick[id]))); }
-for (const id of ['deck', 'row', 'rank', 'who', 'map']) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { pick[id] = id === 'row' || id === 'rank' ? +b.dataset.v : b.dataset.v; marks(); B.draw(); } };
+for (const id of ['deck', 'row', 'rank', 'who', 'map']) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { pick[id] = id === 'row' || id === 'rank' ? +b.dataset.v : b.dataset.v; if (id === 'deck') { const them = ['unity', 'orion'].includes(pick.deck), imp = M.find(m => m.id === pick.who).f === 'Imperium'; if (them !== imp) pick.who = them ? 'vexa' : 'hova'; } marks(); B.draw(); } };
 function begin() { const G = R.game(window.ROOM_CARDS, pick.deck, R.BOARD[pick.row][0], Math.max(0, R.BOARD[pick.row][1] - pick.rank), Math.random, R.BOARD[pick.row][1], pick.map === 'fixed' ? R.setmap(window.ROOM_MAPS, pick.deck) : null); G.pay = R.BOARD[pick.row][2]; $('setup').hidden = true; $('game').hidden = false; $('side').scrollTop = 0; B.set(G, '../markers/' + pick.who + '.webp'); }
 $('start').onclick = begin; $('new').onclick = () => { if (B.G.over) { begin(); return; } B.set(null); $('setup').hidden = false; $('game').hidden = true; $('side').scrollTop = 0; };
 $('me').onclick = B.near; $('whole').onclick = B.whole; $('in').onclick = () => B.zoom(1.35); $('out').onclick = () => B.zoom(1 / 1.35);
 marks();
-const q = new URLSearchParams(location.search); if (q.get('deck') === 'base' || q.get('deck') === 'ship') { pick.deck = q.get('deck'); marks(); }
+const q = new URLSearchParams(location.search); if (['ship', 'unity', 'orion', 'base'].includes(q.get('deck'))) { pick.deck = q.get('deck'); marks(); }
 B.draw(); window.BOARD = B;
 })();

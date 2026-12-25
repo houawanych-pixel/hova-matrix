@@ -26,6 +26,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.16: trade lanes slide you across, three lane squares for one.
 - v0.17: boarding on fixed maps (the normal way) or random rooms. `rooms/maps.js` holds the set layouts, found by `tools/rooms/maps.js`; `tools/rooms/mapcard.py` draws the map cards. First pass, not yet approved: three more ammo in your ship on the fixed map, and guards with no key left drop two ammo.
 - v0.18: ships and mechs in space (`duel/chase.js`): firing slices, drift, dash, 45 degree turns, in one-inch spaces. Chase cards HL-RUL-03 and 04. First pass, not yet approved: all marks move the same; ships get one 45 degree turn with each move; mechs turn up to 90; ships reach 4 spaces, mechs 3; fire before or after moving. In 150-game runs a Mark One mech and a Mark Three ship come out about even, and at equal marks the mech nearly always wins.
+- v0.19: Unity's and Orion's capital ships: 20 room cards and an 18-card crew each. Same class layout as the Imperium's ship, reskinned (Bible, Dec 14, 2026). Names and ranks from `scripts/roster_data.gd`. Not yet approved: life by rank 20, 30, 40, 40, 50, leader 60.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").

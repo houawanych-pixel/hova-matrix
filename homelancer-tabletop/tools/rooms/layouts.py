@@ -3,7 +3,9 @@
 from shapely.geometry import box, Polygon
 from shapely.ops import unary_union
 DOORS={'N':(11,0,13,2),'S':(11,14,13,16),'W':(0,7,2,9),'E':(22,7,24,9)}
-THEME={'ship':dict(floor='imperial_floor.png',fscale=8,tint=(150,146,150),hull=(120,112,116),hulltex='imperial_mech_ceiling.png',wall=(150,150,158),glow=(255,60,48),lamp=(255,206,150)),
+THEME={'unity':dict(floor='clean_floor.png',fscale=8,tint=(70,80,96),hull=(64,86,132),hulltex='ceiling.png',wall=(206,214,226),glow=(60,190,255),lamp=(226,238,255),sheet=(36,70,150),fighter=('ships/fighters/HL_Unity_Fighter_L2','ships/fighters/HL_Unity_Fighter_L3')),
+       'orion':dict(floor='imperial_floor.png',fscale=8,tint=(136,158,144),hull=(58,96,72),hulltex='imperial_mech_ceiling.png',wall=(204,214,206),glow=(60,240,130),lamp=(255,226,184),sheet=(34,96,62),fighter=('ships/fighters/HL_Orion_Fighter_L2','ships/fighters/HL_Orion_Fighter_L3')),
+       'ship':dict(floor='imperial_floor.png',fscale=8,tint=(150,146,150),hull=(120,112,116),hulltex='imperial_mech_ceiling.png',wall=(150,150,158),glow=(255,60,48),lamp=(255,206,150)),
        'base':dict(floor='clean_floor.png',fscale=8,tint=(66,72,80),hull=(84,96,108),hulltex='ceiling.png',wall=(176,184,192),glow=(80,205,255),lamp=(214,232,255))}
 def cc(x0,y0,x1,y1,c=1):
     return Polygon([(x0+c,y0),(x1-c,y0),(x1,y0+c),(x1,y1-c),(x1-c,y1),(x0+c,y1),(x0,y1-c),(x0,y0+c)]) if c else box(x0,y0,x1,y1)
@@ -16,7 +18,8 @@ def floor(card):
 from cards_ship import SHIP
 try: from cards_base import BASE
 except ImportError: BASE=[]
-CARDS=SHIP+BASE
+from cards_fleet import UNITY, ORION
+CARDS=SHIP+BASE+UNITY+ORION
 
 FLAT={'way','hazard','pad','liftpad','hazard'}
 def cells(card):

@@ -4,9 +4,9 @@
 <title>Boarding | Homelancer Tabletop</title>
 <meta name="description" content="Board a capital ship or a planet facility. Play the fixed map, or draw room cards and join them like dominoes. Find the keys, beat the boss, finish the job and get out.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../tabletop.css?v=0.18"><link rel="stylesheet" href="rooms.css?v=0.18">
+<link rel="stylesheet" href="../tabletop.css?v=0.19"><link rel="stylesheet" href="rooms.css?v=0.19">
 </head><body>
-<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Boarding</h1><span class="ver">v0.18</span></header>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Boarding</h1><span class="ver">v0.19</span></header>
 <main class="table">
 <section class="boardwrap" aria-label="Rooms on the table"><canvas id="board" role="img" aria-label="Room cards laid door to door"></canvas>
   <div class="tools"><button id="me">Find me</button><button id="whole">Whole map</button><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></section>
@@ -14,7 +14,7 @@
   <div id="setup"><h2>Pick your mission</h2>
     <h3>Your rank</h3><div class="pick" id="rank"><button data-v="0">C</button><button data-v="1">B</button><button data-v="2">A</button><button data-v="3">S</button></div>
     <h3>Mission board</h3><button id="d6" class="wide">Roll 1D6</button><div id="row" class="rows"></div>
-    <h3>Where</h3><div class="pick" id="deck"><button data-v="ship">Capital ship</button><button data-v="base">Facility</button></div>
+    <h3>Where</h3><div class="pick" id="deck"><button data-v="ship">Imperium ship</button><button data-v="unity">Unity ship</button><button data-v="orion">Orion ship</button><button data-v="base">Facility</button></div>
     <h3>Map</h3><div class="pick" id="map"><button data-v="fixed">Fixed map</button><button data-v="random">Random rooms</button></div>
     <h3>Your pilot</h3><div id="who"></div>
     <button id="start" class="go">Board</button></div>
@@ -36,5 +36,5 @@
     <li><b>Get out.</b> Do the job, then walk back to the green door to get paid. Die and you get nothing.</li></ul></details>
 </div></aside>
 </main>
-<script src="../markers/markers.js?v=0.18"></script><script src="cards.js?v=0.18"></script><script src="maps.js?v=0.18"></script><script src="rules.js?v=0.18"></script><script src="view.js?v=0.18"></script><script src="rooms.js?v=0.18"></script>
+<script src="../markers/markers.js?v=0.19"></script><script src="cards.js?v=0.19"></script><script src="maps.js?v=0.19"></script><script src="rules.js?v=0.19"></script><script src="view.js?v=0.19"></script><script src="rooms.js?v=0.19"></script>
 </body></html>

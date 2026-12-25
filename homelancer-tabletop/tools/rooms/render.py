@@ -77,7 +77,7 @@ from props import PROPS
 def lamp(x,y,z,col,e,size=.8):
     l=bpy.data.lights.new('l','AREA'); l.energy=e; l.color=srgb(col); l.size=size; o=link(bpy.data.objects.new('l',l)); o.location=(x,y,z)
 def render(card,path,scale=100,samples=48):
-    global S,mats,cache; bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; mats={}; cache={}; std(); th=L.THEME[card['deck']]; rnd=random.Random(card['id']); acc=card.get('glow',th['glow'])
+    global S,mats,cache; bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; mats={}; cache={}; th=L.THEME[card['deck']]; mat('sheetred',th.get('sheet',(138,46,44)),0,.9); std(); GLB['fighter'],GLB['fighter3']=th.get('fighter',('ships/fighters/HL_Imperium_Fighter_L2','ships/fighters/HL_Imperium_Fighter_L3')); rnd=random.Random(card['id']); acc=card.get('glow',th['glow'])
     mat('floor',card.get('tint',th['tint']),.35,.5,tex=card.get('floor',th['floor']),scale=card.get('fscale',th['fscale']),bump=.35,tint=1.5); mat('hull',th['hull'],.5,.55,tex=th['hulltex'],scale=10,bump=.6,tint=.62); mat('wall',th['wall'],.8,.38); mat('rim',acc,0,.4,acc,1.6); mat('walk',(150,156,166),.4,.5,tex='imperial_mech_floor.png',scale=8,bump=.35,tint=1.2)
     F=L.floor(card); card_=sbox(0,0,24,16); flip=lambda P: __import__('shapely').affinity.affine_transform(P,[1,0,0,-1,0,16]); F=flip(F)
     extrude(card_.buffer(2),-.3,0,'floor'); band=F.buffer(.42,join_style=2).intersection(card_).difference(F); extrude(card_.difference(F.buffer(.40,join_style=2)),0,1.25,'hull'); extrude(band,0,1.5,'wall',.05); extrude(F.buffer(.10,join_style=2).difference(F.buffer(.03,join_style=2)).intersection(card_),1.5,1.53,'rim')
@@ -107,7 +107,7 @@ def render(card,path,scale=100,samples=48):
     sun=bpy.data.lights.new('s','SUN'); sun.energy=1.25; sun.angle=.12; sun.color=(.86,.93,1); o=link(bpy.data.objects.new('s',sun)); o.rotation_euler=(.62,-.5,0)
     W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; W.node_tree.nodes['Background'].inputs[0].default_value=(.16,.2,.27,1); W.node_tree.nodes['Background'].inputs[1].default_value=.8
     c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.ortho_scale=24; o=link(bpy.data.objects.new('c',c)); o.location=(12,8,30); S.camera=o
-    R=S.render; R.engine='CYCLES'; S.cycles.samples=samples; S.cycles.use_denoising=True; S.cycles.max_bounces=4; R.resolution_x=1800; R.resolution_y=1200; R.resolution_percentage=scale; S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=.7 if card['deck']=='ship' else .4; R.image_settings.file_format='PNG'; R.image_settings.color_mode='RGB'; R.filepath=path; R.threads_mode='AUTO'
+    R=S.render; R.engine='CYCLES'; S.cycles.samples=samples; S.cycles.use_denoising=True; S.cycles.max_bounces=4; R.resolution_x=1800; R.resolution_y=1200; R.resolution_percentage=scale; S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=.7 if card['deck']=='ship' else .55 if card['deck']=='orion' else .4; R.image_settings.file_format='PNG'; R.image_settings.color_mode='RGB'; R.filepath=path; R.threads_mode='AUTO'
     t=time.time(); bpy.ops.render.render(write_still=True); print('DONE',card['id'],round(time.time()-t),'s',flush=True)
 if __name__=='__main__':
     ids=sys.argv[1].split(','); sc=int(sys.argv[2]) if len(sys.argv)>2 else 100; sm=int(sys.argv[3]) if len(sys.argv)>3 else 48; os.makedirs(A+'/art',exist_ok=True)

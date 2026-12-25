@@ -22,8 +22,8 @@ def card(c):
     for y in range(16):
         for x in range(24):
             if g[y][x]==' ': continue
-            if x+1<24 and g[y][x+1]!=' ': d.line([(x+1)*Q,y*Q+2,(x+1)*Q,(y+1)*Q-2],fill=(255,255,255,62),width=2*S)
-            if y+1<16 and g[y+1][x]!=' ': d.line([x*Q+2,(y+1)*Q,(x+1)*Q-2,(y+1)*Q],fill=(255,255,255,62),width=2*S)
+            if x+1<24 and g[y][x+1]!=' ': d.line([(x+1)*Q,y*Q+2,(x+1)*Q,(y+1)*Q-2],fill=(16,30,62,120) if c['deck']=='unity' else (255,255,255,62),width=2*S)
+            if y+1<16 and g[y+1][x]!=' ': d.line([x*Q+2,(y+1)*Q,(x+1)*Q-2,(y+1)*Q],fill=(16,30,62,120) if c['deck']=='unity' else (255,255,255,62),width=2*S)
     gl=Image.new('RGBA',im.size,(0,0,0,0)); e=ImageDraw.Draw(gl)
     for n,k in c['doors'].items():                                              # the door bar, half on this card
         x0,y0,x1,y1=L.DOORS[n]; w=.30; b={'N':(x0+.08,0,x1-.08,w),'S':(x0+.08,16-w,x1-.08,16),'W':(0,y0+.08,w,y1-.08),'E':(24-w,y0+.08,24,y1-.08)}[n]; R=[v*Q for v in b]; e.rectangle([R[0]-26,R[1]-26,R[2]+26,R[3]+26],fill=KC[k]+(150,)); d.rectangle(R,fill=KC[k]+(255,),outline=(10,12,18,255),width=3*S)
