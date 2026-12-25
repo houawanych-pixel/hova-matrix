@@ -1,8 +1,9 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.22', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.23', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms));
+const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m);
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0; const pics = {};
 const pic = id => { if (!pics[id]) { const i = pics[id] = new Image(); i.onload = draw; i.src = base + id + '.webp' + V; } return pics[id]; };
 const cap = s => s[0].toUpperCase() + s.slice(1), name = id => G.cards[id].name;
@@ -29,7 +30,7 @@ function near() { if (!G) return; const b = span([R.cardAt(G, ...at), ...(offer 
 // ---- panel
 const ACT = { search: 'Search this room', medbay: 'Take the care kit', armory: 'Take the rocket launcher', safe: 'Open the safe', goal: { capture: 'Capture the target', rescue: 'Free the hostage', destroy: 'Set the charge' } };
 function panel(msg, die) {
-  if (msg !== undefined) $('say').innerHTML = msg;
+  if (msg !== undefined) $('say').innerHTML = msg; song(G.over ? null : G.fight && G.fight.boss ? 'boss' : R.here(G).id.endsWith('30') ? 'bio' : 'dungeon');
   const c = R.spot(G); $('room').textContent = G.over === 'win' ? 'Mission done' : G.over ? 'You’re down' : name(c.id); const A = [], b = (k, t, m, off) => A.push('<button data-a="' + k + '"' + (m ? ' class="main"' : '') + (off ? ' disabled' : '') + '>' + t + '</button>');
   if (!busy && !watch && !G.over) {
     if (G.fight) {
@@ -61,7 +62,7 @@ function nextDoor() { if (G.fixed || G.acted) return null; const seen = R.reach(
 async function through(d) {                                                      // walk to a door, roll the hall or draw the room behind it, and step in
   const id = run, k = d.k || near1(R.reach(G), R.sides(d).map(R.key)); if (!k) return; if (k !== R.key(G.at)) { await walk(k); if (id !== run || G.fight || G.over || R.key(G.at) !== k) return; }
   const q = R.openable(G).find(e => e.x === d.x && e.y === d.y); if (!q) { panel(G.acted ? 'A new room is your one action. End your turn first.' : ''); return; } const r = R.draw(G, q); if (!r) { panel('Nothing fits here. This door is jammed.'); return; }
-  const say = r.roll ? 'You rolled a ' + r.roll + ' and a ' + r.eye + ': ' + name(r.id) + (r.n ? ', ' + (r.n > 1 ? r.n + ' guards.' : 'one guard.') : ', all clear.') : 'You drew the ' + name(r.id) + '.'; offer = { ...r, i: Math.floor(Math.random() * r.f.length) }; busy = true; near(); panel(say); await wait(r.roll ? 750 : 1100); if (id !== run) return;
+  const say = r.roll ? 'You rolled a ' + r.roll + ' and a ' + r.eye + ': ' + name(r.id) + (r.n ? ', ' + (r.n > 1 ? r.n + ' guards.' : 'one guard.') : ', all clear.') : 'You drew the ' + name(r.id) + '.'; SFX(r.roll ? 'dice' : G.cards[r.id].kind === 'gate' ? 'gate' : 'door'); if (r.roll) SFX('door', .7); offer = { ...r, i: Math.floor(Math.random() * r.f.length) }; busy = true; near(); panel(say); await wait(r.roll ? 750 : 1100); if (id !== run) return;
   R.settle(G, offer, offer.i); offer = null; busy = false; const e = R.doors(G).find(e => e.id === r.id && e.x === d.x && e.y === d.y), t = near1(R.reach(G), R.sides(e).map(R.key)), c = G.cards[r.id], lock = Object.values(c.doors).find(x => R.KEYS.includes(x)); if (t) await walk(t, say + (lock && c.kind === 'gate' ? G.keys.includes(lock) ? ' You have the key.' : ' You need the ' + R.NAME[lock] + ' key card.' : '')); else panel(say + ' You need the ' + R.NAME[e.lock] + ' key card.');
 }
 const COLOR = ['First', 'Yellow', 'Orange', 'Red', 'Purple'], deckTalk = () => { const k = (G.placed.find(p => p === R.here(G)) || {}).L || 0, l = G.layers[k], q = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'); return COLOR[k] + ' deck: ' + (l.halls ? q(l.halls, 'hall') + ' to roll, then ' : '') + q(l.cards.length, 'room card') + '.'; };
@@ -69,7 +70,7 @@ const foeTalk = e => (e.roll ? 'You rolled a ' + e.roll + '. ' : '') + (e.e.mech
 const keyTalk = r => r.key === 'P' ? (r.boss ? ' The boss drops' : ' They drop') + ' the purple key card. Your target is behind the purple door.' : r.key ? ' They drop the ' + R.NAME[r.key] + ' key card.' : '';
 async function walk(k, say = '') {
   const id = run, p = R.go(G, k); if (!p) return; busy = true; panel(); for (const q of p.length > 40 ? p.filter((_, i) => i % Math.ceil(p.length / 40) === 0 || i === p.length - 1) : p) { at = q; draw(); await wait(28); if (id !== run) return; }
-  busy = false; at = [...G.at]; const fresh = !G.state[R.here(G).id].seen, e = R.enter(G), c = R.spot(G); if (fresh) near();
+  busy = false; at = [...G.at]; const fresh = !G.state[R.here(G).id].seen, e = R.enter(G), c = R.spot(G); if (fresh) near(); if (e && e.t === 'win') SFX('win'); else if (e && e.t === 'fight') SFX(e.e.beast ? 'alien-roar' : e.e.mech ? 'mech' : 'alarm');
   panel(e && e.t === 'win' ? 'You got out. You earn ' + (G.pay + G.credits).toLocaleString() + ' credits.' : e && e.t === 'fight' ? (say ? say + ' ' : '') + foeTalk(e) + (e.e.beast ? ' It got out of the tank.' : '') : fresh && c.kind === G.job ? 'This is it.' : fresh && c.kind === 'safe' ? 'There’s a safe in here. It takes the triangle and the circle pieces.' : G.goal ? 'Get back to the green door.' : say);
 }
 function act(a) {
@@ -77,18 +78,18 @@ function act(a) {
   if (a.startsWith('open')) { const d = R.openable(G)[+a.slice(4)]; return d && through(d); }
   if (a === 'next') { const d = nextDoor(); return d && through(d); }
   if (a.startsWith('to:')) return walk(inside(R.reach(G), G.placed.find(p => p.id === a.slice(3))));
-  if (a === 'stock') { R.stock(G); panel('Packed.'); return; }
+  if (a === 'stock') { R.stock(G); SFX('pickup'); panel('Packed.'); return; }
   if (a === 'home') walk(R.key(G.home));
   else if (a === 'fire' || a === 'bomb' || a === 'rocket') {
-    r = R.fire(G, a === 'fire' ? 'laser' : a); const n = r.e.n; panel((r.roll ? 'You rolled a ' + r.roll + '. ' : a === 'rocket' ? 'Direct hit! ' : '') + r.dmg + ' damage. ' + (r.more ? 'One down, ' + r.more + ' to go.' : r.dead ? (r.captured ? 'You’ve got Lord Kraeg! Take him back to the green door.' : n + ' is down.') + keyTalk(r) + (r.piece ? ' They had the ' + r.piece + ' piece for the safe.' : '') + (r.drop ? ' You find two rockets.' : '') : G.over ? n + ' got you. No pay.' : n + ' has ' + r.left + ' life left' + (r.hurt ? ' and hits you back. You lose ' + (r.hurt > 1 ? r.hurt + ' lives.' : 'a life.') : '.')));
+    r = R.fire(G, a === 'fire' ? 'laser' : a); const n = r.e.n; if (a === 'fire') { SFX('dice'); SFX(r.w === 'mech' ? 'cannon' : 'laser', .55); } else { if (a === 'rocket') SFX('rocket'); SFX('boom', a === 'rocket' ? .35 : 0); } if (r.dead) SFX(r.e.beast ? 'alien-hiss' : r.captured ? 'win' : 'pickup', 1.1); else if (r.hurt) SFX(r.e.beast ? 'alien-bite' : 'hurt', 1); panel((r.roll ? 'You rolled a ' + r.roll + '. ' : a === 'rocket' ? 'Direct hit! ' : '') + r.dmg + ' damage. ' + (r.more ? 'One down, ' + r.more + ' to go.' : r.dead ? (r.captured ? 'You’ve got Lord Kraeg! Take him back to the green door.' : n + ' is down.') + keyTalk(r) + (r.piece ? ' They had the ' + r.piece + ' piece for the safe.' : '') + (r.drop ? ' You find two rockets.' : '') : G.over ? n + ' got you. No pay.' : n + ' has ' + r.left + ' life left' + (r.hurt ? ' and hits you back. You lose ' + (r.hurt > 1 ? r.hurt + ' lives.' : 'a life.') : '.')));
   }
-  else if (a === 'sneak') { r = R.sneak(G); panel('You rolled a ' + r.roll + '. ' + (r.ok ? 'You slip past them.' : 'They’ve seen you! ' + r.e.n + ', ' + r.e.life + ' life.')); }
+  else if (a === 'sneak') { r = R.sneak(G); SFX('dice'); SFX(r.ok ? 'sneak' : 'alarm', .6); panel('You rolled a ' + r.roll + '. ' + (r.ok ? 'You slip past them.' : 'They’ve seen you! ' + r.e.n + ', ' + r.e.life + ' life.')); }
   else if (a === 'flee') { r = R.flee(G); at = [...G.at]; if (!G.over) near(); panel(G.over ? r.e.n + ' got you. No pay.' : 'You back out' + (r.n ? ' and lose ' + (r.n > 1 ? r.n + ' lives' : 'a life') : '') + '. ' + r.e.n + ' is still in there.'); }
-  else if (a.startsWith('take:')) { R.take(G, a.slice(5)); panel('Packed.'); }
+  else if (a.startsWith('take:')) { R.take(G, a.slice(5)); SFX('pickup'); panel('Packed.'); }
   else if (a === 'end') { R.end(G); panel(G.fixed ? 'Your turn. Walk into a new room.' : 'Your turn.'); }
-  else if (a === 'loot') { r = R.loot(G); panel(r.t === 'goal' ? { capture: 'Target captured. ', rescue: 'Hostage freed. ', destroy: 'Charge set. ' }[G.job] + 'Get back to the green door.' : r.t === 'safe' ? 'The safe opens: ' + { rifle: 'a Rail Rifle. Your laser does 20 more.', charge: 'a Breaching Charge. It opens one locked door without a key.', belt: 'a Shield Belt. Two more lives.' }[r.got] : r.t === 'search' ? (r.full ? 'Your pack is full, so it’s on the floor. ' : '') + { care: 'You found a care kit.', grenade: 'You found a stun grenade.', credits: 'You found 500 credits.', empty: 'Nothing here.', alarm: 'You set off the alarm! ' + (G.fight ? foeTalk(G.fight) : ''), rocket: 'You found a rocket.' + (G.items.includes('launcher') ? '' : ' You need the launcher to fire it.'), triangle: 'You found the triangle key piece. It’s for the safe.', circle: 'You found the circle key piece. It’s for the safe.' }[r.got] : r.t === 'armory' ? 'You have the rocket launcher and two rockets.' : 'You take it.'); }
-  else if (a === 'charge') { R.blast(G, R.locked(G)[0]); panel('The door is open.'); }
-  else if (a === 'lift') { r = R.lift(G); whole(); panel('The lift by the green door goes to the ' + name(r.id) + '.'); }
+  else if (a === 'loot') { r = R.loot(G); SFX(r.got === 'alarm' ? 'alarm' : r.got === 'empty' ? 'click' : r.t === 'goal' ? 'win' : 'pickup'); panel(r.t === 'goal' ? { capture: 'Target captured. ', rescue: 'Hostage freed. ', destroy: 'Charge set. ' }[G.job] + 'Get back to the green door.' : r.t === 'safe' ? 'The safe opens: ' + { rifle: 'a Rail Rifle. Your laser does 20 more.', charge: 'a Breaching Charge. It opens one locked door without a key.', belt: 'a Shield Belt. Two more lives.' }[r.got] : r.t === 'search' ? (r.full ? 'Your pack is full, so it’s on the floor. ' : '') + { care: 'You found a care kit.', grenade: 'You found a stun grenade.', credits: 'You found 500 credits.', empty: 'Nothing here.', alarm: 'You set off the alarm! ' + (G.fight ? foeTalk(G.fight) : ''), rocket: 'You found a rocket.' + (G.items.includes('launcher') ? '' : ' You need the launcher to fire it.'), triangle: 'You found the triangle key piece. It’s for the safe.', circle: 'You found the circle key piece. It’s for the safe.' }[r.got] : r.t === 'armory' ? 'You have the rocket launcher and two rockets.' : 'You take it.'); }
+  else if (a === 'charge') { R.blast(G, R.locked(G)[0]); SFX('boom'); panel('The door is open.'); }
+  else if (a === 'lift') { r = R.lift(G); SFX('lift'); whole(); panel('The lift by the green door goes to the ' + name(r.id) + '.'); }
 }
 el.acts.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled && !watch) act(b.dataset.a); };
 el.items.onclick = e => {

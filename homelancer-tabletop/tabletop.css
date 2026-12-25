@@ -9,6 +9,7 @@ button{font:600 14px HL,system-ui,sans-serif;color:var(--ink);background:none;bo
 .top{display:flex;align-items:center;gap:14px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));height:50px;flex:none;border-bottom:1px solid var(--line)}
 .brand{color:var(--mut);text-decoration:none;font:600 12px HL,sans-serif;padding:14px 0;white-space:nowrap}
 .top h1{font:700 17px HLD,sans-serif;margin:0;white-space:nowrap}
+.snd{font:600 13px HL,system-ui,sans-serif;color:var(--mut);background:none;border:1px solid var(--line);border-radius:8px;height:34px;padding:0 10px;cursor:pointer;text-decoration:line-through}.snd[aria-pressed=true]{color:#eaf4ff;border-color:#5fd7ff;text-decoration:none}.snd:first-of-type{margin-left:auto}.snd~.ver{margin-left:0}
 .ver{margin-left:auto;color:var(--mut);font-size:13px}
 .table{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px}
 .boardwrap{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
