@@ -4,7 +4,7 @@
 // First-pass numbers: 4 life, 8 slots, enemy life, what's in the piles and in your ship.
 (function (root) {
 'use strict';
-const SIDE = ['N', 'E', 'S', 'W'], KEYS = ['Y', 'O', 'R', 'P'], NAME = { Y: 'yellow', O: 'orange', R: 'red', P: 'purple' }, LIFE = 4, SLOTS = 8, BOMB = 30, MECH = 30, SHAPES = ['triangle', 'circle'];
+const SIDE = ['N', 'E', 'S', 'W'], KEYS = ['Y', 'O', 'R', 'P'], NAME = { B: 'boss', Y: 'yellow', O: 'orange', R: 'red', P: 'purple' }, LIFE = 4, SLOTS = 8, BOMB = 30, MECH = 30, SHAPES = ['triangle', 'circle'];
 const many = o => Object.entries(o).flatMap(([k, n]) => Array(n).fill(k));
 const PILE = many({ ammo: 7, care: 2, grenade: 1, triangle: 1, circle: 1, credits: 1, alarm: 2, empty: 1 }), PRIZES = ['rifle', 'charge', 'belt'], CREDITS = 500;
 const START = many({ smg: 1, ammo: 5, care: 1, grenade: 1 }), SHIP = many({ gun: 1, ammo: 4, care: 2, grenade: 1 }), SLOT = { gun: 2, rifle: 0, belt: 0 };            // your pack, and what waits in your ship
@@ -24,33 +24,44 @@ const ITEM = { ammo: 'Ammo', smg: 'Shell SMG', gun: 'Gunnar Rifle', triangle: 'T
 const BOARD = [['rescue', 0, 15000], ['rescue', 1, 25000], ['destroy', 1, 35000], ['destroy', 2, 60000], ['capture', 1, 50000], ['capture', 2, 100000]];
 const JOBS = { capture: 'Capture the target', rescue: 'Rescue the hostage', destroy: 'Destroy it' };
 const shuffle = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const dims = r => r % 2 ? [16, 24] : [24, 16];
-const turn = (x, y, r) => r === 0 ? [x, y] : r === 1 ? [16 - y, x] : r === 2 ? [24 - x, 16 - y] : [y, 24 - x];                                  // a point on the card, after r quarter turns clockwise
-const cellOf = (p, x, y) => { x -= p.x; y -= p.y; const r = p.r; return r === 0 ? [x, y] : r === 1 ? [y, 15 - x] : r === 2 ? [23 - x, 15 - y] : [23 - y, x]; };
-const MID = { N: [12, 0], S: [12, 16], W: [0, 8], E: [24, 8] }, OUT = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-const doorsOf = (card, p) => Object.keys(card.doors).map(d => { const [x, y] = turn(...MID[d], p.r), s = (SIDE.indexOf(d) + p.r) % 4; return { d, key: card.doors[d], x: p.x + x, y: p.y + y, s }; });
-const hits = (a, b) => { const [w, h] = dims(a.r), [u, v] = dims(b.r); return a.x < b.x + u && b.x < a.x + w && a.y < b.y + v && b.y < a.y + h; };
-// Two ways to play (owner): the fixed map, every card in its set place so you know where to go, or the randomizer, drawn as you open doors.
-// On the fixed map a new room is your action for the turn, just like opening a door.
+const dims = p => p.t ? [8, 8] : (p.r ?? p) % 2 ? [16, 24] : [24, 16];                        // p.t: a hall tile, two inches square
+const turn = (x, y, r, t) => { const w = t ? 8 : 24, h = t ? 8 : 16; return r === 0 ? [x, y] : r === 1 ? [h - y, x] : r === 2 ? [w - x, h - y] : [y, w - x]; };                                  // a point on the card, after r quarter turns clockwise
+const cellOf = (p, x, y) => { x -= p.x; y -= p.y; const r = p.r, w = p.t ? 7 : 23, h = p.t ? 7 : 15; return r === 0 ? [x, y] : r === 1 ? [y, h - x] : r === 2 ? [w - x, h - y] : [w - y, x]; };
+const MID = { N: [12, 0], S: [12, 16], W: [0, 8], E: [24, 8] }, TMID = { N: [4, 0], S: [4, 8], W: [0, 4], E: [8, 4] }, OUT = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const doorsOf = (card, p) => Object.keys(card.doors).map(d => { const [x, y] = turn(...(card.tile ? TMID : MID)[d], p.r, card.tile), s = (SIDE.indexOf(d) + p.r) % 4; return { d, key: card.doors[d], x: p.x + x, y: p.y + y, s }; });
+const hits = (a, b) => { const [w, h] = dims(a), [u, v] = dims(b); return a.x < b.x + u && b.x < a.x + w && a.y < b.y + v && b.y < a.y + h; };
+// Two ways to play (owner). The fixed map: every card in its set place, so you know where to go; a new room is your action for the turn.
+// Or roll it (owner, Dec 25, 2026): roll a die for every hall and draw it on the grid. After a set number of halls, that color's room cards come out.
+// Every color has its own deck: its rooms, its soldiers, its key card and the next door. What is behind orange stays orange.
+// Low missions stop at orange, Medium at red, High goes to purple.
+// Only the main rooms are cards; the filler rooms are shelved (owner). Some halls have a guard in them: the die says so, and you can roll to sneak past.
+const HALLS = 3, HALL = [0, '23', '23', '21', '21', '22', '28'], WATCH = [2, 4], SNEAK = 4, GATE = { Y: '25', O: '26', R: '27', P: '29' };
 function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null) {
-  const crewOf = LETTER[deck] ? deck : undefined, all = cards.filter(c => c.deck === deck), is = k => all.find(c => c.kind === k), mix = f => shuffle(all.filter(c => c.kind === 'room' && f(c)).map(c => c.id), rnd), wide = c => Object.keys(c.doors).length > 2;
-  // twelve cards a mission: the start, three guard rooms, four other rooms, then the armory, the safe, the boss and the objective
-  const guard = mix(c => c.guard).slice(0, 3), wides = mix(c => !c.guard && wide(c)).slice(0, 2), thin = mix(c => !c.guard && !wide(c)).slice(0, 2), first = shuffle([...wides, guard[0]], rnd), rest = shuffle([guard[1], guard[2], ...thin, is('loot').id, is('safe').id, is('boss').id, is(job).id], rnd);
-  const G = { cards: Object.fromEntries(all.map(c => [c.id, c])), deck, job, gap, noship: tier > 1, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), chief: Object.keys(FOES).find(k => FOES[k].boss === deck), stack: [...first, ...rest], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [] };
-  if (map) { G.fixed = true; G.stack = []; G.ship.push('ammo', 'ammo', 'ammo'); for (const [id, x, y, r] of map) lay(G, id, { x, y, r }); G.placed.sort((a, b) => (G.cards[b.id].kind === 'start') - (G.cards[a.id].kind === 'start')); } else lay(G, is('start').id, { x: 0, y: 0, r: 0 }); G.state[is('start').id].seen = true; const s = doorsOf(is('start'), G.placed[0]).find(d => d.key === 'start'), o = OUT[s.s]; G.home = [s.x - (o[0] > 0 ? 1 : 0) + (o[0] ? 0 : -1), s.y - (o[1] > 0 ? 1 : 0) + (o[1] ? 0 : -1)]; G.at = [...G.home]; return G;
+  const [place, who] = deck.split('-'), crewOf = who || (LETTER[deck] ? deck : undefined), all = cards.filter(c => c.deck === place), is = k => all.find(c => c.kind === k), mix = f => shuffle(all.filter(c => c.kind === 'room' && f(c)).map(c => c.id), rnd), letter = all[0].id[0];
+  const G = { cards: Object.fromEntries(all.map(c => [c.id, c])), deck, job, gap, side: crewOf, noship: tier > 1, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), chief: Object.keys(FOES).find(k => FOES[k].boss === (crewOf || place)), layers: [], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [], n: 0 };
+  if (map) { G.fixed = true; G.ship.push('ammo', 'ammo', 'ammo'); for (const [id, x, y, r] of map) lay(G, id, { x, y, r }); G.placed.sort((a, b) => (G.cards[b.id].kind === 'start') - (G.cards[a.id].kind === 'start')); }
+  else {
+    const g = mix(c => c.guard), last = tier + 2, end = k => last === k ? is(job).id : letter + GATE[KEYS[k]], med = all.find(c => c.kitroom).id; G.dice = true; G.last = last; G.soldiers = new Set();
+    const L = [[med, g.pop(), end(0)], [is('loot').id, g.pop(), end(1)], [is('safe').id, g.pop(), end(2)]]; if (last > 2) L.push([g.pop(), end(3)]); if (last > 3) L.push([is('boss').id, is(job).id]);
+    G.layers = L.map(c => ({ halls: HALLS, cards: shuffle(c, rnd) })); lay(G, is('start').id, { x: 0, y: 0, r: 0 });
+  }
+  G.state[is('start').id].seen = true; const s = doorsOf(is('start'), G.placed[0]).find(d => d.key === 'start'), o = OUT[s.s]; G.home = [s.x - (o[0] > 0 ? 1 : 0) + (o[0] ? 0 : -1), s.y - (o[1] > 0 ? 1 : 0) + (o[1] ? 0 : -1)]; G.at = [...G.home]; return G;
 }
+const left = (G, k) => { const l = G.layers[k]; return l ? l.halls + l.cards.length : 0; };
+const die = G => 1 + Math.floor(G.rnd() * 6);
 const LETTER = { unity: 'U', orion: 'O' };                                          // Unity's and Orion's ships are the same class layout as the Imperium's
-const setmap = (maps, deck) => LETTER[deck] ? maps.ship.map(([id, ...p]) => [LETTER[deck] + id.slice(1), ...p]) : maps[deck];
-function lay(G, id, p) { const c = G.cards[id], q = { id, ...p }; G.placed.push(q); G.state[id] = { guards: c.kind === 'boss' || c.guard ? 1 : 0, floor: [], boss: c.kind === 'boss', searched: false, seen: false }; return q; }
-const cardAt = (G, x, y) => G.placed.find(p => { const [w, h] = dims(p.r); return x >= p.x && y >= p.y && x < p.x + w && y < p.y + h; });
+const setmap = (maps, deck) => deck.startsWith('base') ? maps.base : LETTER[deck] ? maps.ship.map(([id, ...p]) => [LETTER[deck] + id.slice(1), ...p]) : maps[deck];
+function lay(G, id, p) { const c = G.cards[id], q = { L: 0, ...(c.tile ? { t: 1 } : {}), id, ...p }; G.placed.push(q); G.state[id] = { guards: c.kind === 'boss' || c.guard || G.soldiers && G.soldiers.has(id) ? 1 : 0, L: q.L, floor: [], boss: c.kind === 'boss', searched: false, seen: false }; return q; }
+const cardAt = (G, x, y) => G.placed.find(p => { const [w, h] = dims(p); return x >= p.x && y >= p.y && x < p.x + w && y < p.y + h; });
 const sq = (G, x, y) => { const p = cardAt(G, x, y); if (!p) return ' '; const [i, j] = cellOf(p, x, y); return G.cards[p.id].cells[j][i]; };
 const key = a => a.join();
 function doors(G) {                                                              // every door on the table: joined, open to draw, or blocked by a wall
-  const D = G.placed.flatMap(p => doorsOf(G.cards[p.id], p).map(d => ({ ...d, id: p.id })));
-  for (const d of D) { const m = D.find(e => e.id !== d.id && e.x === d.x && e.y === d.y); if (m) { d.to = m.id; d.lock = [d.key, m.key].find(k => KEYS.includes(k)) || null; } else { const o = OUT[d.s]; d.shut = G.fixed || d.key === 'start' || G.jam.has(key([d.x, d.y])) || !!cardAt(G, d.x + (o[0] < 0 ? -1 : 0) + (o[0] ? 0 : 0), d.y + (o[1] < 0 ? -1 : 0)); } }
+  const D = G.placed.flatMap(p => doorsOf(G.cards[p.id], p).map(d => ({ ...d, id: p.id, L: (p.L || 0) + (G.cards[p.id].kind === 'gate' && KEYS.includes(d.key) ? 1 : 0) })));
+  for (const d of D) { const m = D.find(e => e.id !== d.id && e.x === d.x && e.y === d.y); if (m) { d.to = m.id; d.lock = [d.key, m.key].find(k => KEYS.includes(k)) || null; if (G.last > 3 && !G.bossDown && [d.id, m.id].some(i => G.cards[i].kind === G.job)) d.lock = 'B'; } else { d.lock = KEYS.includes(d.key) ? d.key : null; const o = OUT[d.s]; d.shut = G.fixed || !left(G, d.L) || d.key === 'start' || G.jam.has(key([d.x, d.y])) || !!cardAt(G, d.x + (o[0] < 0 ? -1 : 0) + (o[0] ? 0 : 0), d.y + (o[1] < 0 ? -1 : 0)); } }
   return D;
 }
-const can = (G, k) => !k || G.keys.includes(k) || G.forced === k;
+const can = (G, k) => !k || (k === 'B' ? !!G.bossDown : G.keys.includes(k));
+const pass = (G, d) => can(G, d.lock) || !!G.opened && G.opened.has(key([d.x, d.y]));
 const sides = d => { const o = OUT[d.s]; return o[0] ? [[d.x - (o[0] > 0 ? 1 : 0), d.y - 1], [d.x - (o[0] > 0 ? 1 : 0), d.y]] : [[d.x - 1, d.y - (o[1] > 0 ? 1 : 0)], [d.x, d.y - (o[1] > 0 ? 1 : 0)]]; };        // the two squares just inside a door
 function reach(G, from = G.at, max = 1e9, free = false) {
   const gates = new Map(); for (const d of doors(G)) if (d.to) for (const c of sides(d)) gates.set(key(c), { o: OUT[d.s], open: can(G, d.lock) || G.opened && G.opened.has(key([d.x, d.y])) });
@@ -65,23 +76,33 @@ function reach(G, from = G.at, max = 1e9, free = false) {
 const path = (seen, k) => { const p = []; while (k) { p.unshift(k.split(',').map(Number)); k = seen.get(k).from; } return p; };
 function fits(G, id, d) {                                                        // every way this card can join that door
   const c = G.cards[id], out = [];
-  for (let r = 0; r < 4; r++) for (const e of doorsOf(c, { x: 0, y: 0, r })) { if (e.key === 'start' || e.s !== (d.s + 2) % 4) continue; const p = { x: d.x - e.x, y: d.y - e.y, r }; if (!G.placed.some(q => hits(p, q)) && !out.some(q => q.x === p.x && q.y === p.y && q.r === p.r)) out.push(p); }
+  for (let r = 0; r < 4; r++) for (const e of doorsOf(c, { x: 0, y: 0, r })) { if (e.key === 'start' || e.s !== (d.s + 2) % 4) continue; const p = { x: d.x - e.x, y: d.y - e.y, r, ...(c.tile ? { t: 1 } : {}) }; if (c.kind === 'gate' && KEYS.includes(e.key)) continue; if (!G.placed.some(q => hits(p, q)) && !out.some(q => q.x === p.x && q.y === p.y && q.r === p.r)) out.push(p); }
   return out;
 }
 const mine = (G, d) => sides(d).some(c => key(c) === key(G.at));
 const here = G => cardAt(G, ...G.at);
-function openable(G) { return G.fight || G.over || G.acted ? [] : doors(G).filter(d => !d.to && !d.shut && mine(G, d)); }
-const leaves = (G, id, p) => { G.placed.push({ id, ...p }); const n = doors(G).some(d => !d.to && !d.shut); G.placed.pop(); return n; };       // never close the last open door
-function draw(G, d) {                                                            // open a door: turn cards until one fits
-  const tried = []; let hit = null; while (G.stack.length) { const id = G.stack.shift(); let f = fits(G, id, d); if (G.stack.length + tried.length) f = f.filter(p => leaves(G, id, p)); if (f.length) { hit = { id, f, d }; break; } tried.push(id); }
-  G.stack.push(...tried); G.acted = true; if (!hit) G.jam.add(key([d.x, d.y])); return hit;
+function openable(G) { return G.fight || G.over || G.acted ? [] : doors(G).filter(d => !d.to && !d.shut && pass(G, d) && mine(G, d)); }
+function works(G, id, p, k) {                                                     // can it lie here? colors never mix, and there must be doors left for the rest of this color's cards
+  G.placed.push({ id, L: k, ...p }); const D = doors(G); let good = !D.some(d => d.id === id && D.some(e => e.id !== id && e.x === d.x && e.y === d.y && e.L !== d.L));
+  for (const q of good ? [k, k + 1] : []) {
+    const l = G.layers[q], has = D.filter(d => d.L === q && !d.to && !d.shut); if (!l || !left(G, q) || q > k && G.cards[id].kind !== 'gate') continue; const rest = l.cards.filter(i => i !== id); if (!l.halls && !rest.length) continue;
+    const n = has.filter(d => l.halls ? fits(G, G.cross, d).length : rest.some(i => fits(G, i, d).length)).length, more = l.halls ? 0 : rest.reduce((a, i) => a + (G.cards[i].kind === 'gate' ? 1 : Object.keys(G.cards[i].doors).length) - 2, 0); if (!n || n + more < 0) { good = false; break; }
+  }
+  G.placed.pop(); return good;
 }
-const noDoors = G => G.stack.length > 0 && !doors(G).some(d => !d.to && !d.shut);
+function draw(G, d) {                                                            // open a door: roll a hall, or turn that color's cards until one fits. Halls are free; a room is your action.
+  const l = G.layers[d.L], a = G.placed[0].id[0]; G.cross = a + '22';
+  if (l.halls) { for (let i = 0; i < 40; i++) { const roll = die(G), src = a + HALL[roll], f = fits(G, src, d).filter(p => works(G, src, p, d.L)); if (f.length) { const id = src + '#' + (++G.n); G.cards[id] = { ...G.cards[src], id, src }; l.halls--; if (WATCH.includes(roll)) G.soldiers.add(id); return { id, f, d, roll }; } } l.halls = 0; }
+  const tried = []; let hit = null; while (l.cards.length) { const id = l.cards.shift(), f = fits(G, id, d).filter(p => works(G, id, p, d.L)); if (f.length) { hit = { id, f, d }; break; } tried.push(id); }
+  l.cards.push(...tried); G.acted = true; if (!hit) G.jam.add(key([d.x, d.y])); return hit;
+}
+function stuckAt(G) { if (!G.dice) return -1; const D = doors(G); return G.layers.findIndex((l, k) => l.cards.length && (!k || G.placed.some(p => p.L === k)) && !D.some(d => d.L === k && !d.to && !d.shut)); }
+const noDoors = G => stuckAt(G) >= 0;
 function lift(G) {                                                               // every door used up: the lift in the first room takes you to the next card, laid on its own
-  if (!noDoors(G) || G.fight || G.over || G.acted) return null; let i = G.stack.findIndex(id => Object.keys(G.cards[id].doors).length > 1); if (i < 0) i = 0; const id = G.stack.splice(i, 1)[0];
-  const x = Math.max(...G.placed.map(p => p.x + dims(p.r)[0])) + 26, y = G.placed[0].y, p = lay(G, id, { x, y, r: 0 }), d = doorsOf(G.cards[id], p)[0]; G.jam.add(key([d.x, d.y])); G.lifts.push([G.home, sides(d)[0]]); G.acted = true; return { id, key: KEYS.includes(d.key) ? d.key : null };
+  if (!noDoors(G) || G.fight || G.over || G.acted) return null; const k = stuckAt(G), l = G.layers[k]; l.halls = 0; let i = l.cards.findIndex(id => G.cards[id].kind !== 'gate' && Object.keys(G.cards[id].doors).length > 1); if (i < 0) i = 0; const id = l.cards.splice(i, 1)[0], c = G.cards[id];
+  const x = Math.max(...G.placed.map(p => p.x + dims(p)[0])) + 30, y = G.placed[0].y, p = lay(G, id, { x, y, r: 0, L: k }), d = doorsOf(c, p).find(e => c.kind !== 'gate' || !KEYS.includes(e.key)); G.jam.add(key([d.x, d.y])); G.lifts.push([G.home, sides(d)[0]]); G.acted = true; return { id, key: KEYS.includes(d.key) ? d.key : null };
 }
-const settle = (G, h, i) => lay(G, h.id, h.f[i % h.f.length]);
+const settle = (G, h, i) => lay(G, h.id, { ...h.f[i % h.f.length], L: h.d.L });
 const spot = G => { const p = here(G); return p && G.cards[p.id]; };
 // ---- fights
 const count = (G, i) => G.items.filter(k => k === i).length, used = G => G.items.reduce((n, k) => n + (SLOT[k] ?? 1), 0), room = (G, i) => used(G) + (SLOT[i] ?? 1) <= SLOTS;
@@ -92,16 +113,28 @@ const boss = G => foe(G, G.chief);
 function shots(G, life, mech) {                                                  // the fewest ammo cards that do it, and with which weapon
   if (mech) return { n: Math.ceil(life / MECH), w: 'mech' }; let b = null; for (const w of ['side', 'smg', 'gun', 'rifle']) if (w === 'side' || G.items.includes(w)) { const g = GUNS[w], n = Math.max(1, Math.ceil((life - g.plus) / g.each)); if (!b || n < b.n) b = { n, w }; } return b;
 }
-function face(G, alarm) { const c = spot(G), s = G.state[c.id]; if (!s.foe) { const pile = c.mech ? G.mechs : G.foot; s.foe = s.boss ? G.chief : pile.shift(); if (!s.boss) pile.push(s.foe); s.alarm = !!alarm; } G.fight = { id: c.id, boss: s.boss, alarm: s.alarm, e: foe(G, s.foe) }; return { t: 'fight', boss: s.boss, e: G.fight.e }; }
+// who is in there (owner): soldiers are rank C, B or A by the color of the deck, and rank S is only for bosses. Roll: 1 to 3 is the lower rank, 4 to 6 the higher. Each color's own guard holds its key card.
+const CREW = { imperium: ['sergeant', 'officer', 'zealot', 'warlord'], unity: ['unity-trooper', 'unity-mira', 'unity-guard', 'unity-selene'], orion: ['orion-trooper', 'orion-ryan', 'orion-guard', 'orion-korvax'] }, RANKS = [[0, 1], [0, 1], [1, 2], [2, 2], [2, 2]];
+const rankOf = f => f.mech ? '' : 'CBAS'[f.life < 30 ? 0 : f.life < 40 ? 1 : f.life < 50 ? 2 : 3];
+function face(G, alarm) { const c = spot(G), s = G.state[c.id]; if (!s.foe && G.dice) {
+    const w = G.side || 'imperium', pre = G.side ? G.side + '-' : ''; s.alarm = !!alarm; if (s.boss) s.foe = G.chief; else if (c.guard && !alarm && c.mech) s.foe = pre + 'mech' + (s.L < 2 ? 1 : s.L < 4 ? s.L : 3); else if (c.guard && !alarm && s.L) s.foe = CREW[w][Math.min(3, s.L)]; else { s.roll = die(G); s.foe = CREW[w][RANKS[s.L][s.roll > 3 ? 1 : 0]]; }
+  } else if (!s.foe) { const pile = c.mech ? G.mechs : G.foot; s.foe = s.boss ? G.chief : pile.shift(); if (!s.boss) pile.push(s.foe); s.alarm = !!alarm; } G.fight = { id: c.id, boss: s.boss, alarm: s.alarm, roll: s.roll, e: foe(G, s.foe) }; return { t: 'fight', boss: s.boss, e: G.fight.e, roll: s.roll }; }
 function odds(G) {                                                               // what this fight takes
   const f = G.fight; if (!f) return null; const e = f.e, a = count(G, 'ammo'), k = shots(G, e.life, e.mech), b = !e.mech && count(G, 'grenade') ? e.life <= BOMB ? { n: 0, w: k.w } : shots(G, e.life - BOMB) : null;
   return { have: a, kill: k, canKill: a >= k.n, bomb: b, canBomb: !!b && a >= b.n, run: f.boss ? null : e.run, canRun: !f.boss && a >= e.run };
 }
 function down(G) {
-  const f = G.fight, s = G.state[f.id]; s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got) G.keys.push(got); const drop = !got && !f.boss && !f.alarm ? 2 : 0; for (let i = 0; i < drop; i++) gain(G, 'ammo'); return { key: got, drop, boss: f.boss, e: f.e };
+  const f = G.fight, s = G.state[f.id]; s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) G.bossDown = true; if (G.dice) got = !f.boss && !f.alarm && !G.soldiers.has(f.id) ? s.L === G.last ? 'P' : KEYS[s.L] : null; else if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got && !G.keys.includes(got)) G.keys.push(got); const drop = G.dice && !f.alarm && f.e.life - G.gap * 10 >= 50 && !f.e.mech ? 4 : !got && !f.boss && !f.alarm ? 2 : 0;   // an S-rank boss leaves four ammo, a soldier two
+  for (let i = 0; i < drop; i++) gain(G, 'ammo'); let piece = null; if (G.dice && got && (s.L === 1 || s.L === 2)) { piece = SHAPES[s.L - 1]; gain(G, piece); }
+  // yellow's guard has one piece for the safe, orange's the other
+  return { key: got, piece, drop, boss: f.boss, e: f.e };
 }
 function kill(G, bomb) { const o = odds(G); if (!o || !(bomb ? o.canBomb : o.canKill)) return null; const p = bomb ? o.bomb : o.kill; if (bomb) spend(G, 'grenade'); spend(G, 'ammo', p.n); return { t: 'kill', n: p.n, w: p.w, bomb: !!bomb, ...down(G) }; }
 const back = G => { G.at = [...G.back]; G.fight = null; };
+const canSneak = G => !!G.fight && G.dice && G.soldiers.has(G.fight.id) && !G.fight.alarm && !G.state[G.fight.id].spotted;
+function sneak(G) {                                                              // roll to slip past a guard in a hall (owner): 4 or more and you're through; if not, they've seen you
+  if (!canSneak(G)) return null; const s = G.state[G.fight.id], roll = die(G), e = G.fight.e, ok = roll >= SNEAK; if (ok) { s.guards = 0; s.foe = null; G.fight = null; } else s.spotted = true; return { t: 'sneak', roll, ok, e };
+}
 function flee(G) { const o = odds(G); if (!o || !o.canRun) return null; spend(G, 'ammo', o.run); const e = G.fight.e; back(G); return { t: 'flee', n: o.run, e }; }
 function hurt(G) { if (!G.fight) return null; const e = G.fight.e; G.life = Math.max(0, G.life - e.hit); if (!G.life) { G.over = 'lost'; G.fight = null; } else back(G); return { t: 'hurt', n: e.hit, e }; }
 function enter(G) {                                                              // what happens in the room you just walked into
@@ -123,7 +156,7 @@ function use(G, i) {
   if (G.over) return null; if (i === 'care') { if (G.life >= G.max || !spend(G, i)) return null; G.life++; return { t: 'care' }; }
   return null;
 }
-function lootable(G) { const c = spot(G); if (!c || G.fight || G.over || G.acted) return null; const s = G.state[c.id]; if (c.kind === 'safe') return s.done ? null : { t: 'safe', ok: SHAPES.every(k => G.items.includes(k)), need: SHAPES.filter(k => !G.items.includes(k)) }; if (c.kind === 'loot') return s.done ? null : { t: 'armory' }; if (c.kind === G.job) return G.goal ? null : { t: 'goal' }; if (c.kitroom && !s.searched) return { t: 'medbay' }; if (c.kind === 'room' && !s.searched) return { t: 'search' }; return null; }
+function lootable(G) { const c = spot(G); if (!c || G.fight || G.over || G.acted) return null; const s = G.state[c.id]; if (c.kind === 'safe') return s.done ? null : { t: 'safe', ok: SHAPES.every(k => G.items.includes(k)), need: SHAPES.filter(k => !G.items.includes(k)) }; if (c.kind === 'loot') return s.done ? null : { t: 'armory' }; if (c.kind === G.job) return G.goal ? null : { t: 'goal' }; if (c.kitroom && !s.searched) return { t: 'medbay' }; if ((c.kind === 'room' || c.src && c.src.endsWith('28')) && !s.searched) return { t: 'search' }; return null; }
 function loot(G) {
   const l = lootable(G); if (!l) return null; const c = spot(G), s = G.state[c.id]; if (l.t === 'safe' && !l.ok) return null; G.acted = true;
   if (l.t === 'safe') { SHAPES.forEach(k => spend(G, k)); s.done = true; const g = G.prizes.shift(); G.items.push(g); if (g === 'belt') { G.max += 2; G.life += 2; } return { t: 'safe', got: g }; }
@@ -132,12 +165,12 @@ function loot(G) {
   s.searched = true; if (l.t === 'medbay') { gain(G, 'care'); return { t: 'medbay', got: 'care' }; }
   const g = G.pile.shift() || 'empty'; let full = false; if (g === 'credits') G.credits += CREDITS; else if (g === 'alarm') { s.guards = 1; face(G, true); } else if (g !== 'empty') full = !gain(G, g); return { t: 'search', got: g, full };
 }
-function blast(G, d) { if (!d.lock || !spend(G, 'charge')) return false; (G.opened = G.opened || new Set()).add(key([d.x, d.y])); G.acted = true; return true; }
-const locked = G => doors(G).filter(d => d.to && d.lock && !can(G, d.lock) && !(G.opened && G.opened.has(key([d.x, d.y]))) && mine(G, d));
+function blast(G, d) { if (!d.lock || d.lock === 'B' || !spend(G, 'charge')) return false; (G.opened = G.opened || new Set()).add(key([d.x, d.y])); G.acted = true; return true; }
+const locked = G => doors(G).filter(d => (d.to || !d.shut) && d.lock && !pass(G, d) && mine(G, d));
 // ---- the computer's plan, used by the tests and the "play it for me" button
 function plan(G) {
   if (G.over) return null; if (G.life < G.max && G.items.includes('care') && G.life <= 2) return { do: 'use', i: 'care' };
-  if (G.fight) { const o = odds(G); if (o.canKill && (o.kill.n < 3 || G.fight.boss || !o.canBomb)) return { do: 'kill' }; if (o.canBomb) return { do: 'bomb' }; if (o.canKill) return { do: 'kill' }; if (o.canRun) return { do: 'flee' }; return { do: 'hurt' }; }
+  if (G.fight) { const o = odds(G); if (canSneak(G) && (o.kill.n > 1 || !o.canKill)) return { do: 'sneak' }; if (o.canKill && (o.kill.n < 3 || G.fight.boss || !o.canBomb)) return { do: 'kill' }; if (o.canBomb) return { do: 'bomb' }; if (o.canKill) return { do: 'kill' }; if (o.canRun) return { do: 'flee' }; return { do: 'hurt' }; }
   const s0 = G.state[here(G).id]; for (const i of s0.floor) if (room(G, i)) return { do: 'take', i }; for (const i of s0.floor) if ([...SHAPES, 'ammo'].includes(i)) for (const x of ['smg', 'grenade', 'care', ...(i === 'ammo' ? [] : ['ammo'])]) if (G.items.includes(x) && !(x === 'smg' && !G.items.includes('gun')) && !(x === 'care' && i === 'ammo' && count(G, 'care') < 2)) return { do: 'leave', i: x };
   const inShip = G.ship.filter(i => i === 'ammo').length, low = count(G, 'ammo') < 4 && Math.min(inShip + count(G, 'ammo'), SLOTS - 3 - G.items.filter(i => ['triangle', 'circle', 'charge'].includes(i)).length) > count(G, 'ammo'); if (docked(G) && (!G.stocked || low)) return { do: 'stock' };
   const l = lootable(G); if (l && (l.t !== 'safe' || l.ok)) return { do: 'loot' };
@@ -146,8 +179,8 @@ function plan(G) {
   const far = reach(G), D = doors(G), aims = [], a = count(G, 'ammo'), g = !!count(G, 'grenade');
   const ready = id => { const s = G.state[id]; if (!s.guards) return true; if (!s.foe && !s.boss) return a > 1; const e = foe(G, s.foe || G.chief); return a >= shots(G, e.life, e.mech).n || !e.mech && g && a >= (e.life <= BOMB ? 0 : shots(G, e.life - BOMB).n); };
   if (G.goal) aims.push([G.home, 0]); else {
-    for (const d of D) { if (!d.to && !d.shut) sides(d).forEach(s => aims.push([s, 6])); if (d.to && (!G.state[d.to].seen || G.state[d.to].guards) && can(G, d.lock) && ready(d.to)) { const e = D.find(q => q.id === d.to && q.x === d.x && q.y === d.y); sides(e).forEach(s => aims.push([s, G.fixed && G.state[d.to].guards && !G.state[d.to].boss && G.keys.length > 2 ? 40 : 0])); } }
-    for (const p of G.placed) { const q = G.cards[p.id], s = G.state[p.id]; if (!s.guards && (q.kind === G.job || q.kind === 'loot' && !s.done || q.kind === 'room' && !s.searched || q.kind === 'safe' && !s.done && SHAPES.every(k => G.items.includes(k)))) D.filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, q.kind === G.job ? -50 : 0]))); }
+    for (const d of D) { if (!d.to && !d.shut && pass(G, d)) sides(d).forEach(s => aims.push([s, 6])); if (d.to && (!G.state[d.to].seen || G.state[d.to].guards) && can(G, d.lock) && ready(d.to)) { const e = D.find(q => q.id === d.to && q.x === d.x && q.y === d.y); sides(e).forEach(s => aims.push([s, G.fixed && G.state[d.to].guards && !G.state[d.to].boss && G.keys.length > 2 ? 40 : 0])); } }
+    for (const p of G.placed) { const q = G.cards[p.id], s = G.state[p.id]; if (!s.guards && (q.kind === G.job || q.kind === 'loot' && !s.done || (q.kind === 'room' || q.src && q.src.endsWith('28')) && !s.searched || q.kind === 'safe' && !s.done && SHAPES.every(k => G.items.includes(k)))) D.filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, q.kind === G.job ? -50 : 0]))); }
     for (const l of G.lifts) if (!G.state[cardAt(G, ...l[1]).id].seen) aims.push([l[1], 0]);
   }
   if (G.acted && aims.some(a => key(a[0]) === key(G.at))) return { do: 'end' };
@@ -156,6 +189,6 @@ function plan(G) {
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { setmap, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, GUNS, FOES, SLOTS, SLOT, BOMB, MECH, count, used, room, boss, odds, kill, flee, hurt, docked, load, store, leave, take, stock, lootable, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { setmap, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, GUNS, FOES, SLOTS, SLOT, BOMB, MECH, count, used, room, boss, odds, kill, flee, hurt, docked, load, store, leave, take, stock, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);

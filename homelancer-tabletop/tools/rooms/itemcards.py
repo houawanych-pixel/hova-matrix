@@ -18,8 +18,11 @@ CH='/home/claude/houawanych-pixel/homelancer-digital/assets/characters/'
 def pic(art):                                                                   # a standee, or a full-body character from the game's roster
     if '/' not in art: return GM+art+'.png'
     a=Image.open(CH+art+'_full.webp').convert('RGBA'); al=a.split()[3].point(lambda v:0 if v<24 else v); a.putalpha(al); a=a.crop(al.getbbox()).resize((lambda b:((b[2]-b[0])*2,(b[3]-b[1])*2))(al.getbbox()),Image.LANCZOS); t='/tmp/_foe.png'; a.save(t); return t
+def rank(im,life):                                                              # the owner's four ranks: C, B, A, S
+    r='C' if life<30 else 'B' if life<40 else 'A' if life<50 else 'S'; c={'C':(96,190,255),'B':(92,230,140),'A':(255,170,70),'S':(255,84,84)}[r]; d=ImageDraw.Draw(im); d.rounded_rectangle([44*S,44*S,224*S,224*S],26*S,outline=c,width=9*S,fill=(9,20,38)); T(d,134,134,r,B(128),c,'mm')
 def foe(code,name,art,life,run,hit,mech=False,boss=False,RE=RE):
-    im=base(RE if RE!=(255,96,88) else (255,70,60),True); put(im,pic(art),540,600,1000,1150 if not mech else 1080); d=panel(im,RE); T(d,X,56,'Boss' if boss else 'Enemy, MECH rooms' if mech else 'Enemy, on foot',M(34),RE); s=92 if len(name)<12 else 76
+    im=base(RE if RE!=(255,96,88) else (255,70,60),True); put(im,pic(art),540,600,1000,1150 if not mech else 1080); d=panel(im,RE); T(d,X,56,'S rank, boss' if boss or life>=50 and not mech else 'Enemy, MECH rooms' if mech else 'Soldier, '+('C' if life<30 else 'B' if life<40 else 'A')+' rank',M(34),RE); s=92 if len(name)<12 else 76
+    if not mech: rank(im,life)
     while d.textlength(name,font=B(s))>W*S: s-=2
     T(d,X,104,name,B(s)); y=104+s+40
     T(d,X,y,'Life',M(34),MUT); T(d,X+W,y-14,str(life),B(110),YE,'ra'); y+=128

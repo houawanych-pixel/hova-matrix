@@ -108,6 +108,7 @@ def render(card,path,scale=100,samples=48):
     W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; W.node_tree.nodes['Background'].inputs[0].default_value=(.16,.2,.27,1); W.node_tree.nodes['Background'].inputs[1].default_value=.8
     c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.ortho_scale=24; o=link(bpy.data.objects.new('c',c)); o.location=(12,8,30); S.camera=o
     R=S.render; R.engine='CYCLES'; S.cycles.samples=samples; S.cycles.use_denoising=True; S.cycles.max_bounces=4; R.resolution_x=1800; R.resolution_y=1200; R.resolution_percentage=scale; S.view_settings.view_transform='Khronos PBR Neutral'; S.view_settings.exposure=.7 if card['deck']=='ship' else .55 if card['deck']=='orion' else .4; R.image_settings.file_format='PNG'; R.image_settings.color_mode='RGB'; R.filepath=path; R.threads_mode='AUTO'
+    if card.get('tile'): R.use_border=R.use_crop_to_border=True; R.border_min_x,R.border_max_x,R.border_min_y,R.border_max_y=1/3,2/3,1/4,3/4
     t=time.time(); bpy.ops.render.render(write_still=True); print('DONE',card['id'],round(time.time()-t),'s',flush=True)
 if __name__=='__main__':
     ids=sys.argv[1].split(','); sc=int(sys.argv[2]) if len(sys.argv)>2 else 100; sm=int(sys.argv[3]) if len(sys.argv)>3 else 48; os.makedirs(A+'/art',exist_ok=True)

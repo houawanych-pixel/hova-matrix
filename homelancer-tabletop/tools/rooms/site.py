@@ -2,10 +2,10 @@
 import sys,os; A=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,A); import layouts as L
 from PIL import Image
 D=sys.argv[1]; pdf='pdf' in sys.argv
-for c in L.CARDS: Image.open(f"{A}/out/{c['id']}.png").resize((1200,800),Image.LANCZOS).save(f"{D}/rooms/{c['id']}.webp",quality=80,method=6)
+for c in[c for c in L.CARDS if not c.get('tile')]: Image.open(f"{A}/out/{c['id']}.png").resize((1200,800),Image.LANCZOS).save(f"{D}/rooms/{c['id']}.webp",quality=80,method=6)
 if pdf:
     for k,n in(('ship','ship'),('unity','unity'),('orion','orion'),('base','facility')):
-        I=[Image.open(f"{A}/out/{c['id']}.png").convert('RGB') for c in L.CARDS if c['deck']==k]; I[0].save(f'{D}/print/room-cards-{n}.pdf',save_all=True,append_images=I[1:],resolution=300,quality=88)
+        I=[Image.open(f"{A}/out/{c['id']}.png").convert('RGB') for c in L.CARDS if c['deck']==k and not c.get('tile')]; I[0].save(f'{D}/print/room-cards-{n}.pdf',save_all=True,append_images=I[1:],resolution=300,quality=88)
         s=Image.new('RGB',(1200,800)); pick=[0,3,16,18] if k!='base' else [0,1,16,19]
         for i,q in enumerate(pick): s.paste(I[q].resize((596,397),Image.LANCZOS),(i%2*604,i//2*403))
         s.resize((600,400),Image.LANCZOS).save(f'{D}/print/room-cards-{n}.webp',quality=80)

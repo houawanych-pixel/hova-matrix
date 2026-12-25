@@ -19,9 +19,10 @@ from cards_ship import SHIP
 try: from cards_base import BASE
 except ImportError: BASE=[]
 from cards_fleet import UNITY, ORION
-CARDS=SHIP+BASE+UNITY+ORION
+from cards_halls import HALLS
+CARDS=SHIP+BASE+UNITY+ORION+HALLS
 
-FLAT={'way','hazard','pad','liftpad','hazard'}
+FLAT={'claw','way','hazard','pad','liftpad','hazard'}
 def cells(card):
     """playable squares: '.' free, '#' furniture (cover), ' ' wall"""
     from shapely import affinity

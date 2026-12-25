@@ -54,6 +54,15 @@ def tank(a,r,g='Lteal'):                                                        
     a.tube(-L*.26,0,L*.26,0,R+.17,R+.03,g,28); [a.tube(q*L*.13-.04,0,q*L*.13+.04,0,R+.18,R+.05,'dark',28) for q in(-1,0,1)]; a.cut(-L*.7,-.09,L*.7,.09,2*R+.1,2*R+.24,'steel',.04)
 def vat(a,r,g='Lteal'):
     R=min(a.w,a.h)/2-.08; a.ring(0,0,0,R,0,.7,'dark',32,.06); a.ring(0,0,R*.8,R,.7,.95,'steel',32); a.ring(0,0,0,R*.78,.7,.74,g,32,0); a.ring(0,0,0,R*.3,.7,1.1,'gun',24); [a.tube(R*.3*math.cos(t),R*.3*math.sin(t),R*.9*math.cos(t),R*.9*math.sin(t),.95,.06,'steel',8) for t in(0,math.pi*2/3,math.pi*4/3)]
+def broken(a,r):                                                                # a tank that something climbed out of: open rim, glass on the floor
+    R=min(a.w,a.h)/2-.08; a.ring(0,0,0,R,0,.5,'dark',32,.06); a.ring(0,0,0,R*.78,.5,.52,'black',32,0)
+    for p,q in((20,120),(150,200),(300,350)): a.ring(0,0,R*.8,R,.5,.92,'steel',10,0,p,q)
+    a.ring(.1,-.1,0,R*.3,.5,.62,'gun',24); a.tube(R*.2,-R*.1,R*.95,-R*.75,.7,.07,'steel',8)
+    for i in range(26):
+        t=math.radians(r.uniform(195,335)); d=r.uniform(R*.55,R*1.75); x,y=d*math.cos(t),d*math.sin(t); q=r.uniform(.06,.2); u=r.uniform(0,6.28); a.prism([(x+q*math.cos(u+k),y+q*math.sin(u+k)) for k in(0,1.7+r.random(),3.6+r.random())],.0 if d>R else .52,.03 if d>R else .55,'Lcyan' if i%3 else 'glass',0)
+def claw(a,r):                                                                  # four long scratches
+    for i in range(4):
+        y=-a.h/2+(i+.5)*a.h/4; x0=-a.w/2+r.uniform(0,.35); x1=a.w/2-r.uniform(0,.5); w=.055+.02*(i in(1,2)); a.prism([(x0,y),(x0+(x1-x0)*.3,y-w),(x1,y+.12),(x0+(x1-x0)*.35,y+w)],0,.016,'black',0); a.prism([(x0,y+w*.9),(x0+(x1-x0)*.35,y+w*1.05),(x1,y+.14),(x0+(x1-x0)*.35,y+w*1.7)],0,.017,'steel',0)
 def reactor(a,r,g='Lcore'):
     R=min(a.w,a.h)/2-.1; a.ring(0,0,0,R,0,.2,'dark',64,.05); a.ring(0,0,R*.93,R,.2,.4,'steel',64); a.ring(0,0,R*.86,R*.9,.2,.26,'Lred',64,0)
     for i in range(12): a.ring(0,0,R*.62,R*.84,.2,.75+.12*(i%2),'gun' if i%3 else 'steel',6,.05,i*30+3,i*30+27); t=math.radians(i*30+15); a.ring(R*.73*math.cos(t),R*.73*math.sin(t),0,.13,.7,.98,'dark',14,.02); a.ring(R*.73*math.cos(t),R*.73*math.sin(t),0,.07,.98,1.0,g if i%2 else 'Lamber',12,0)

@@ -2,11 +2,11 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040814">
 <title>Boarding | Homelancer Tabletop</title>
-<meta name="description" content="Board a capital ship or a planet facility. Play the fixed map, or draw room cards and join them like dominoes. Find the keys, beat the boss, finish the job and get out.">
+<meta name="description" content="Board a capital ship or a planet facility. Play the fixed map, or roll the halls and map your own. Find the keys, beat the boss, finish the job and get out.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../tabletop.css?v=0.19"><link rel="stylesheet" href="rooms.css?v=0.19">
+<link rel="stylesheet" href="../tabletop.css?v=0.20"><link rel="stylesheet" href="rooms.css?v=0.20">
 </head><body>
-<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Boarding</h1><span class="ver">v0.19</span></header>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Boarding</h1><span class="ver">v0.20</span></header>
 <main class="table">
 <section class="boardwrap" aria-label="Rooms on the table"><canvas id="board" role="img" aria-label="Room cards laid door to door"></canvas>
   <div class="tools"><button id="me">Find me</button><button id="whole">Whole map</button><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></section>
@@ -14,15 +14,19 @@
   <div id="setup"><h2>Pick your mission</h2>
     <h3>Your rank</h3><div class="pick" id="rank"><button data-v="0">C</button><button data-v="1">B</button><button data-v="2">A</button><button data-v="3">S</button></div>
     <h3>Mission board</h3><button id="d6" class="wide">Roll 1D6</button><div id="row" class="rows"></div>
-    <h3>Where</h3><div class="pick" id="deck"><button data-v="ship">Imperium ship</button><button data-v="unity">Unity ship</button><button data-v="orion">Orion ship</button><button data-v="base">Facility</button></div>
-    <h3>Map</h3><div class="pick" id="map"><button data-v="fixed">Fixed map</button><button data-v="random">Random rooms</button></div>
+    <h3>Where</h3><div class="pick" id="deck"><button data-v="ship">Imperium ship</button><button data-v="unity">Unity ship</button><button data-v="orion">Orion ship</button><button data-v="base">Imperium facility</button><button data-v="base-unity">Unity facility</button><button data-v="base-orion">Orion facility</button></div>
+    <h3>Map</h3><div class="pick" id="map"><button data-v="random">Roll the halls</button><button data-v="fixed">Fixed map</button></div>
     <h3>Your pilot</h3><div id="who"></div>
     <button id="start" class="go">Board</button></div>
   <div id="game" hidden><h2 id="room"></h2><p id="say" role="status"></p><div id="acts"></div><div id="foe"></div>
     <h3>Life</h3><div id="life"></div><h3>Key cards</h3><div id="keys"></div><div id="items"></div><p id="left"></p><button id="new" class="wide">New mission</button></div>
   <details><summary>How to play</summary><ul>
     <li><b>Fixed map.</b> All 20 rooms are laid out and stay the same every time, so you learn where to go. Walking into a new room is your action.</li>
-    <li><b>Random rooms.</b> Stand at a door, draw a room card and join it door to door, like a domino. Turn the card any way that fits.</li>
+    <li><b>Roll the halls.</b> Every hall is a die roll, so you map your own dungeon: 1 straight, 2 straight with a guard, 3 T, 4 T with a guard, 5 cross, 6 dead end. Search a dead end for supplies.</li>
+    <li>After three halls, draw that color’s room cards: a guard with the key card, something useful, and the next colored door. Halls are free. A room is your action.</li>
+    <li>Each color has its own deck, and it gets tougher as you go. Low missions stop at orange, Medium at red, and High goes all the way to purple.</li>
+    <li>Roll for each hall guard: 1 to 3 is the lower rank, 4 to 6 the higher. Yellow is C or B, orange is B or A, red and purple are A. Rank S is a boss.</li>
+    <li>Sneak past a hall guard with a 4 or more. Miss, and they’ve seen you.</li>
     <li><b>Walk.</b> Go anywhere you’ve already been. You stop when you step into a new room.</li>
     <li><b>Pack.</b> You carry 8 slots. The rest waits in your ship, by the green door. Go back and swap any time, except on High missions, when your ship pulls away.</li>
     <li><b>One action a turn.</b> Enter a new room, open a door, search, or do the job. Fighting is free.</li>
@@ -36,5 +40,5 @@
     <li><b>Get out.</b> Do the job, then walk back to the green door to get paid. Die and you get nothing.</li></ul></details>
 </div></aside>
 </main>
-<script src="../markers/markers.js?v=0.19"></script><script src="cards.js?v=0.19"></script><script src="maps.js?v=0.19"></script><script src="rules.js?v=0.19"></script><script src="view.js?v=0.19"></script><script src="rooms.js?v=0.19"></script>
+<script src="../markers/markers.js?v=0.20"></script><script src="cards.js?v=0.20"></script><script src="maps.js?v=0.20"></script><script src="rules.js?v=0.20"></script><script src="view.js?v=0.20"></script><script src="rooms.js?v=0.20"></script>
 </body></html>

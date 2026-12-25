@@ -46,8 +46,10 @@ def mech():
     y+=8; T(d,X,y,'Boosts, one a mark',M(29),BLU); boxes(d,X,y+40,3,INK,110,50,12,['1','2','3']); y+=104
     y=P(d,X,y,'Arm gone: its weapon is gone. Legs gone: move half as far. Core gone: you’re out.',W,25,MUT,32)
     assert y<1078,y; foot(d,'HL-STA-03',BLU); return save(im,'status-mech')
-C=[pilot(),mech(),ship()]
-C[0].save(OUT+'/status-cards-print.pdf',save_all=True,append_images=C[1:],resolution=300,quality=93)
-s=Image.new('RGB',(1840,1240),(20,22,28))
-for i,c in enumerate(C): s.paste(c.resize((900,600),Image.LANCZOS),(10+i%2*920,10+i//2*620))
-s.save(OUT+'/status-cards.jpg',quality=90)
+if __name__=='__main__':
+    C=[pilot(),mech(),ship()]
+    C[0].save(OUT+'/status-cards-print.pdf',save_all=True,append_images=C[1:],resolution=300,quality=93)
+    s=Image.new('RGB',(1840,1240),(20,22,28))
+    for i,c in enumerate(C): s.paste(c.resize((900,600),Image.LANCZOS),(10+i%2*920,10+i//2*620))
+    s.save(OUT+'/status-cards.jpg',quality=90)
+
