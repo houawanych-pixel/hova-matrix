@@ -1,7 +1,7 @@
 // Homelancer Tabletop, the Solara test game. Ship fights come from ../bounty/rules.js, ship against ship from ../duel/rules.js, boarding from ../rooms/rules.js.
 (function (root) {
 'use strict';
-const node = typeof module !== 'undefined', H = node ? require('../bounty/rules.js') : root.HUNT, D = node ? require('../duel/rules.js') : root.DUEL, R = node ? require('../rooms/rules.js') : root.ROOMS, CARDS = node ? require('../rooms/cards.js') : root.ROOM_CARDS;
+const node = typeof module !== 'undefined', H = node ? require('../bounty/rules.js') : root.HUNT, D = node ? require('../duel/rules.js') : root.DUEL, R = node ? require('../rooms/rules.js') : root.ROOMS, CARDS = node ? require('../rooms/cards.js') : root.ROOM_CARDS, MAPS = node ? require('../rooms/maps.js') : root.ROOM_MAPS;
 const LANE = 3, SHOP = { missile: 500, mine: 750, super: 1500, nuke: 5000, kit: 100 }, UPGRADE = [0, 7000, 12000], LEVEL = [4, 8, 12];   // missiles and mines come ten at a time
 const UNITY = ['liberty-hub', 'haven-station'], DOCKS = [...UNITY, 'liberator-freeport', 'new-terra'];
 // the owner's mission board (six-sided die), and the Solara destinations card
@@ -21,7 +21,7 @@ function world(S) {
 }
 function fresh(p) { Object.assign(p, { ...H.LIFE[p.mark], supers: 0, missiles: 30, mines: D.MARKS[p.mark].mines, boosts: D.MARKS[p.mark].boosts, tubes: D.MARKS[p.mark].tubes, repair: 1, shieldfix: 1, nukes: 0 }); }
 const pilot = (W, name, human) => { const p = { name, human, rank: 0, mark: 0, level: 4, credits: 0, gun: { type: 'pulse', tier: 0 }, c: W.pos['liberty-hub'].c, r: W.pos['liberty-hub'].r, job: null, leg: null, at: 0, stage: 0, left: 10, rolls: 0, used: 0, done: null, hold: [], run: null }; fresh(p); return p; };
-function game(W, list) { const G = { W, P: list.map(([n, h]) => pilot(W, n, h)), turn: 0, over: null, round: 1 }; begin(G); return G; }
+function game(W, list, random) { const G = { W, random: !!random, P: list.map(([n, h]) => pilot(W, n, h)), turn: 0, over: null, round: 1 }; begin(G); return G; }
 const me = G => G.P[G.turn];
 const dock = (G, p) => DOCKS.find(d => near(p, G.W.pos[d])) || null;
 const legs = p => p.job ? p.job.legs : [], leg = p => legs(p)[p.at] || null;
@@ -33,7 +33,7 @@ function mend(p) { Object.assign(p, H.LIFE[p.mark]); p.boosts = D.MARKS[p.mark].
 // Boarding: each pilot has their own rooms on the table (p.run) and plays one boarding turn on each of their turns. Everyone else carries on where they are.
 function begin(G) {
   const p = me(G); p.flown = p.acted = p.rolled = 0; if (p.run) { R.end(p.run); return; }
-  if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, j.rank); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? H.ROLLS : 0; if (dock(G, p)) mend(p);
+  if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, j.rank, G.random ? null : R.setmap(MAPS, j.deck)); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? H.ROLLS : 0; if (dock(G, p)) mend(p);
 }
 function boarded(G) {                                                                        // out of the ship, or down
   const p = me(G), r = p.run; if (!r || !r.over) return null; const e = {}; p.flown = p.acted = true; if (r.over === 'lost') { lost(G, p); p.flown = p.acted = true; e.lostShip = true; return e; }

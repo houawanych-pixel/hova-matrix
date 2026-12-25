@@ -1,14 +1,14 @@
 (() => {
 'use strict';
-const R = window.ROOMS, $ = id => document.getElementById(id), M = window.MARKERS, pick = { deck: 'ship', row: 0, rank: 0, who: 'hova' };
+const R = window.ROOMS, $ = id => document.getElementById(id), M = window.MARKERS, pick = { deck: 'ship', row: 0, rank: 0, who: 'hova', map: 'fixed' };
 const B = window.BOARDING(Object.fromEntries(['board', 'room', 'say', 'acts', 'life', 'keys', 'items', 'left', 'foe'].map(k => [k, $(k)])), { idle: () => window.ROOM_CARDS.find(c => c.deck === pick.deck && c.kind === R.BOARD[pick.row][0]).id, change: G => { $('new').textContent = G.over ? 'Play again' : 'New mission'; } });
 // ---- setup
 $('who').innerHTML = M.map(m => '<button data-v="' + m.id + '" aria-label="' + m.n + '"><img src="../markers/' + m.id + '.webp" alt="" width="100" height="100" loading="lazy"></button>').join('');
 const TIER = ['Low', 'Medium', 'High']; $('row').innerHTML = R.BOARD.map(([j, t, p], i) => '<button data-v="' + i + '"><b>' + (i + 1) + '</b><span>' + R.JOBS[j] + ' <small>' + TIER[t] + '</small></span><span>' + p.toLocaleString() + '</span></button>').join('');
 $('d6').onclick = () => { const n = 1 + Math.floor(Math.random() * 6); pick.row = n - 1; $('d6').textContent = 'You rolled ' + n + '. Roll again'; marks(); B.draw(); };
-function marks() { for (const id of ['deck', 'row', 'rank', 'who']) [...$(id).children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(pick[id]))); }
-for (const id of ['deck', 'row', 'rank', 'who']) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { pick[id] = id === 'row' || id === 'rank' ? +b.dataset.v : b.dataset.v; marks(); B.draw(); } };
-function begin() { const G = R.game(window.ROOM_CARDS, pick.deck, R.BOARD[pick.row][0], Math.max(0, R.BOARD[pick.row][1] - pick.rank), Math.random, R.BOARD[pick.row][1]); G.pay = R.BOARD[pick.row][2]; $('setup').hidden = true; $('game').hidden = false; $('side').scrollTop = 0; B.set(G, '../markers/' + pick.who + '.webp', { say: 'Pack your gear, then tap a blue square to walk. Stand at a door to open it.' }); }
+function marks() { for (const id of ['deck', 'row', 'rank', 'who', 'map']) [...$(id).children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(pick[id]))); }
+for (const id of ['deck', 'row', 'rank', 'who', 'map']) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { pick[id] = id === 'row' || id === 'rank' ? +b.dataset.v : b.dataset.v; marks(); B.draw(); } };
+function begin() { const G = R.game(window.ROOM_CARDS, pick.deck, R.BOARD[pick.row][0], Math.max(0, R.BOARD[pick.row][1] - pick.rank), Math.random, R.BOARD[pick.row][1], pick.map === 'fixed' ? R.setmap(window.ROOM_MAPS, pick.deck) : null); G.pay = R.BOARD[pick.row][2]; $('setup').hidden = true; $('game').hidden = false; $('side').scrollTop = 0; B.set(G, '../markers/' + pick.who + '.webp'); }
 $('start').onclick = begin; $('new').onclick = () => { if (B.G.over) { begin(); return; } B.set(null); $('setup').hidden = false; $('game').hidden = true; $('side').scrollTop = 0; };
 $('me').onclick = B.near; $('whole').onclick = B.whole; $('in').onclick = () => B.zoom(1.35); $('out').onclick = () => B.zoom(1 / 1.35);
 marks();

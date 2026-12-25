@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.16', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.17', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms));
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0; const pics = {};
 const pic = id => { if (!pics[id]) { const i = pics[id] = new Image(); i.onload = draw; i.src = base + id + '.webp' + V; } return pics[id]; };
@@ -12,7 +12,7 @@ function put(p, a) { const i = pic(p.id), [w, h] = R.dims(p.r); cx.save(); cx.gl
 function paint() {
   raf = 0; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#05080f'; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = 'high';
   if (!G) { if (!opt.idle) return; const i = pic(opt.idle()), w = Math.min(W - 24, (H - 24) * 1.5); if (i.complete && i.naturalWidth) cx.drawImage(i, (W - w) / 2, (H - w / 1.5) / 2, w, w / 1.5); return; }
-  for (const p of G.placed) put(p, 1);
+  for (const p of G.placed) put(p, G.fixed && !G.state[p.id].seen ? .5 : 1);
   if (offer) { const p = { id: offer.id, ...offer.f[offer.i] }, [w, h] = R.dims(p.r); put(p, 1); cx.strokeStyle = '#ffd440'; cx.lineWidth = 4; cx.strokeRect(ox + p.x * z, oy + p.y * z, w * z, h * z); }
   if (!busy && !watch && !offer && !G.fight && !G.over) {
     const seen = R.reach(G); cx.fillStyle = 'rgba(95,215,255,.16)'; for (const [k, n] of seen) if (n.d) { const [x, y] = k.split(',').map(Number); cx.fillRect(ox + (x + .1) * z, oy + (y + .1) * z, z * .8, z * .8); }
@@ -53,7 +53,7 @@ function panel(msg, die) {
   const live = !G.over && !busy && !watch, dock = live && R.docked(G), full = live && !G.fight && G.state[R.here(G).id].floor.length > 0;
   const cards = (L, w, on) => [...new Set(L)].map(i => { const n = L.filter(k => k === i).length; return '<button class="cd" data-w="' + w + '" data-i="' + i + '"' + (on(i) ? '' : ' disabled') + ' aria-label="' + R.ITEM[i] + ', ' + n + '"><img src="' + base + 'c-' + i + '.webp' + V + '" width="750" height="500" alt="">' + (n > 1 ? '<b>x' + n + '</b>' : '') + '</button>'; }).join('');
   $('items').innerHTML = '<p class="cap">Your pack, ' + R.used(G) + ' of ' + R.SLOTS + ' slots' + (dock ? '. Tap to put back' : full ? '. Tap to leave a card here' : '') + '</p>' + cards(G.items, 'pack', i => dock || full || i === 'care' && live && G.life < G.max) + (dock ? '<p class="cap">In your ship. Tap to take' + (G.noship ? '. It pulls away when you go in' : '') + '</p>' + cards(G.ship, 'ship', i => R.room(G, i)) : '') + (G.credits ? '<p class="cap">' + G.credits.toLocaleString() + ' credits found</p>' : '');
-  $('left').textContent = R.JOBS[G.job] + ' for ' + G.pay.toLocaleString() + ' credits. ' + (opt.turns ? '' : 'Turn ' + G.turns + ', ') + G.stack.length + ' room cards left.'; if (opt.change) opt.change(G); draw();
+  $('left').textContent = R.JOBS[G.job] + ' for ' + G.pay.toLocaleString() + ' credits. ' + (opt.turns ? '' : 'Turn ' + G.turns + ', ') + (G.fixed ? 'Fixed map.' : G.stack.length + ' room cards left.'); if (opt.change) opt.change(G); draw();
 }
 const foeTalk = e => (e.e.mech ? 'You’re in your mech. ' : '') + (e.boss ? 'The boss! ' : '') + e.e.n + ', ' + e.e.life + ' life.';
 const keyTalk = r => r.key === 'P' ? ' The boss drops the purple key card. Your target is behind the purple door.' : r.key ? ' They drop the ' + R.NAME[r.key] + ' key card.' : '';
@@ -68,11 +68,11 @@ function act(a) {
   else if (a === 'home') walk(R.key(G.home));
   else if (a === 'turn') { offer.i = (offer.i + 1) % offer.f.length; near(); panel(); }
   else if (a === 'lay') { R.settle(G, offer, offer.i); const c = G.cards[offer.id], k = Object.values(c.doors).find(q => R.KEYS.includes(q)); offer = null; panel(k ? 'It has ' + (k === 'O' ? 'an ' : 'a ') + R.NAME[k] + ' door.' + (G.keys.includes(k) ? ' You have the key.' : ' You need the ' + R.NAME[k] + ' key card.') : 'Tap a blue square to walk in, or end your turn.'); }
-  else if (a === 'kill' || a === 'bomb') { r = R.kill(G, a === 'bomb'); panel(r.e.n + ' is down.' + keyTalk(r)); }
+  else if (a === 'kill' || a === 'bomb') { r = R.kill(G, a === 'bomb'); panel(r.e.n + ' is down.' + keyTalk(r) + (r.drop ? ' They drop two ammo.' : '')); }
   else if (a === 'flee') { r = R.flee(G); at = [...G.at]; near(); panel('You got away. ' + r.e.n + ' is still in there' + (G.keys.length < 3 ? ', and still has the key card.' : '.')); }
   else if (a === 'hurt') { r = R.hurt(G); at = [...G.at]; if (!G.over) near(); panel(G.over ? r.e.n + ' got you. No pay.' : 'You fall back and lose ' + (r.n > 1 ? r.n + ' lives.' : 'a life.')); }
   else if (a.startsWith('take:')) { R.take(G, a.slice(5)); panel('Packed.'); }
-  else if (a === 'end') { R.end(G); panel('Your turn. Green circles are doors you can open.'); }
+  else if (a === 'end') { R.end(G); panel(G.fixed ? 'Your turn. Walk into a new room, or search this one.' : 'Your turn. Green circles are doors you can open.'); }
   else if (a === 'loot') { r = R.loot(G); panel(r.t === 'goal' ? { capture: 'Target captured. ', rescue: 'Hostage freed. ', destroy: 'Charge set. ' }[G.job] + 'Get back to the green door.' : r.t === 'safe' ? 'The safe opens: ' + { rifle: 'a Rail Rifle. Your rolls hit on one lower.', charge: 'a Breaching Charge. It opens one locked door without a key.', belt: 'a Shield Belt. Two more lives.' }[r.got] : r.t === 'search' ? (r.full ? 'Your pack is full, so it’s on the floor. ' : '') + { care: 'You found a care kit.', grenade: 'You found a stun grenade.', credits: 'You found 500 credits.', empty: 'Nothing here.', alarm: 'You set off the alarm! ' + (G.fight ? foeTalk(G.fight) : ''), ammo: 'You found ammo.', triangle: 'You found the triangle key piece. It’s for the safe.', circle: 'You found the circle key piece. It’s for the safe.' }[r.got] : 'You take it.'); }
   else if (a === 'charge') { R.blast(G, R.locked(G)[0]); panel('The door is open.'); }
   else if (a === 'lift') { r = R.lift(G); whole(); panel('The lift goes to ' + name(r.id) + '. Walk through the lift by the green door.'); }
@@ -97,7 +97,7 @@ const up = e => {
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), ...pos(e)); }, { passive: false });
 new ResizeObserver(size).observe(cv); size();
 // show one pilot's boarding; watching means the computer is playing it
-function set(g, img, o = {}) { run++; busy = false; offer = null; G = g; watch = !!o.watch; if (!G) { draw(); return; } at = [...G.at]; tok = new Image(); tok.onload = draw; tok.src = img; size(); near(); panel(o.say || ''); }
+function set(g, img, o = {}) { run++; busy = false; offer = null; G = g; watch = !!o.watch; if (!G) { draw(); return; } at = [...G.at]; tok = new Image(); tok.onload = draw; tok.src = img; size(); near(); panel(o.say || (G.turns > 1 ? '' : G.fixed ? 'Pack your gear, then tap a blue square to walk. The dark rooms are ones you haven’t been in yet.' : 'Pack your gear, then tap a blue square to walk. Stand at a door to open it.')); }
 async function auto() {                                                          // the computer plays out its turn on the board
   const id = run; for (let i = 0; i < 60 && G && !G.over; i++) {
     const x = R.plan(G); if (!x || x.do === 'end' || x.do === 'stuck') return true;

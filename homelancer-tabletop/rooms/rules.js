@@ -26,20 +26,24 @@ const cellOf = (p, x, y) => { x -= p.x; y -= p.y; const r = p.r; return r === 0 
 const MID = { N: [12, 0], S: [12, 16], W: [0, 8], E: [24, 8] }, OUT = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const doorsOf = (card, p) => Object.keys(card.doors).map(d => { const [x, y] = turn(...MID[d], p.r), s = (SIDE.indexOf(d) + p.r) % 4; return { d, key: card.doors[d], x: p.x + x, y: p.y + y, s }; });
 const hits = (a, b) => { const [w, h] = dims(a.r), [u, v] = dims(b.r); return a.x < b.x + u && b.x < a.x + w && a.y < b.y + v && b.y < a.y + h; };
-function game(cards, deck, job, gap, rnd = Math.random, tier = 0) {
+// Two ways to play (owner): the fixed map, every card in its set place so you know where to go, or the randomizer, drawn as you open doors.
+// On the fixed map a new room is your action for the turn, just like opening a door.
+function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null) {
   const all = cards.filter(c => c.deck === deck), is = k => all.find(c => c.kind === k), mix = f => shuffle(all.filter(c => c.kind === 'room' && f(c)).map(c => c.id), rnd), wide = c => Object.keys(c.doors).length > 2;
   // twelve cards a mission: the start, three guard rooms, four other rooms, then the armory, the safe, the boss and the objective
   const guard = mix(c => c.guard).slice(0, 3), wides = mix(c => !c.guard && wide(c)).slice(0, 2), thin = mix(c => !c.guard && !wide(c)).slice(0, 2), first = shuffle([...wides, guard[0]], rnd), rest = shuffle([guard[1], guard[2], ...thin, is('loot').id, is('safe').id, is('boss').id, is(job).id], rnd);
-  const G = { cards: Object.fromEntries(all.map(c => [c.id, c])), deck, job, gap, noship: tier > 1, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech).map(([k, f]) => [k, f.copies]))), rnd), chief: Object.keys(FOES).find(k => FOES[k].boss === deck), stack: [...first, ...rest], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [] };
-  lay(G, is('start').id, { x: 0, y: 0, r: 0 }); G.state[is('start').id].seen = true; const s = doorsOf(is('start'), G.placed[0]).find(d => d.key === 'start'), o = OUT[s.s]; G.home = [s.x - (o[0] > 0 ? 1 : 0) + (o[0] ? 0 : -1), s.y - (o[1] > 0 ? 1 : 0) + (o[1] ? 0 : -1)]; G.at = [...G.home]; return G;
+  const G = { cards: Object.fromEntries(all.map(c => [c.id, c])), deck, job, gap, noship: tier > 1, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech).map(([k, f]) => [k, f.copies]))), rnd), chief: Object.keys(FOES).find(k => FOES[k].boss === (deck === 'base' ? 'base' : 'ship')), stack: [...first, ...rest], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [] };
+  if (map) { G.fixed = true; G.stack = []; G.ship.push('ammo', 'ammo', 'ammo'); for (const [id, x, y, r] of map) lay(G, id, { x, y, r }); G.placed.sort((a, b) => (G.cards[b.id].kind === 'start') - (G.cards[a.id].kind === 'start')); } else lay(G, is('start').id, { x: 0, y: 0, r: 0 }); G.state[is('start').id].seen = true; const s = doorsOf(is('start'), G.placed[0]).find(d => d.key === 'start'), o = OUT[s.s]; G.home = [s.x - (o[0] > 0 ? 1 : 0) + (o[0] ? 0 : -1), s.y - (o[1] > 0 ? 1 : 0) + (o[1] ? 0 : -1)]; G.at = [...G.home]; return G;
 }
+const LETTER = { unity: 'U', orion: 'O' };                                          // Unity's and Orion's ships are the same class layout as the Imperium's
+const setmap = (maps, deck) => LETTER[deck] ? maps.ship.map(([id, ...p]) => [LETTER[deck] + id.slice(1), ...p]) : maps[deck];
 function lay(G, id, p) { const c = G.cards[id], q = { id, ...p }; G.placed.push(q); G.state[id] = { guards: c.kind === 'boss' || c.guard ? 1 : 0, floor: [], boss: c.kind === 'boss', searched: false, seen: false }; return q; }
 const cardAt = (G, x, y) => G.placed.find(p => { const [w, h] = dims(p.r); return x >= p.x && y >= p.y && x < p.x + w && y < p.y + h; });
 const sq = (G, x, y) => { const p = cardAt(G, x, y); if (!p) return ' '; const [i, j] = cellOf(p, x, y); return G.cards[p.id].cells[j][i]; };
 const key = a => a.join();
 function doors(G) {                                                              // every door on the table: joined, open to draw, or blocked by a wall
   const D = G.placed.flatMap(p => doorsOf(G.cards[p.id], p).map(d => ({ ...d, id: p.id })));
-  for (const d of D) { const m = D.find(e => e.id !== d.id && e.x === d.x && e.y === d.y); if (m) { d.to = m.id; d.lock = [d.key, m.key].find(k => KEYS.includes(k)) || null; } else { const o = OUT[d.s]; d.shut = d.key === 'start' || G.jam.has(key([d.x, d.y])) || !!cardAt(G, d.x + (o[0] < 0 ? -1 : 0) + (o[0] ? 0 : 0), d.y + (o[1] < 0 ? -1 : 0)); } }
+  for (const d of D) { const m = D.find(e => e.id !== d.id && e.x === d.x && e.y === d.y); if (m) { d.to = m.id; d.lock = [d.key, m.key].find(k => KEYS.includes(k)) || null; } else { const o = OUT[d.s]; d.shut = G.fixed || d.key === 'start' || G.jam.has(key([d.x, d.y])) || !!cardAt(G, d.x + (o[0] < 0 ? -1 : 0) + (o[0] ? 0 : 0), d.y + (o[1] < 0 ? -1 : 0)); } }
   return D;
 }
 const can = (G, k) => !k || G.keys.includes(k) || G.forced === k;
@@ -48,9 +52,9 @@ function reach(G, from = G.at, max = 1e9, free = false) {
   const gates = new Map(); for (const d of doors(G)) if (d.to) for (const c of sides(d)) gates.set(key(c), { o: OUT[d.s], open: can(G, d.lock) || G.opened && G.opened.has(key([d.x, d.y])) });
   const seen = new Map([[key(from), { d: 0, from: null }]]), Q = [from];
   for (const [x, y] of Q) {
-    const n = seen.get(key([x, y])).d; if (n >= max) continue; const here = cardAt(G, x, y); if (!free && n > 0 && (!G.state[here.id].seen || G.state[here.id].guards)) continue;       // you stop as soon as you step into a new room, or one with an enemy in it
+    const n = seen.get(key([x, y])).d; if (n >= max) continue; const here = cardAt(G, x, y); if (!free && n > 0 && (!G.state[here.id].seen || G.state[here.id].guards)) continue;        // you stop as soon as you step into a new room, or one with an enemy in it
     for (const l of G.lifts) for (const [a, b] of [l, [l[1], l[0]]]) if (key(a) === key([x, y]) && !seen.has(key(b))) { seen.set(key(b), { d: n + 1, from: key(a) }); Q.push(b); }
-    for (const o of OUT) { const k = [x + o[0], y + o[1]], s = key(k); if (seen.has(s) || sq(G, ...k) !== '.') continue; if (cardAt(G, ...k) !== here) { const g = gates.get(key([x, y])); if (!g || !g.open || g.o[0] !== o[0] || g.o[1] !== o[1]) continue; } seen.set(s, { d: n + 1, from: key([x, y]) }); Q.push(k); }
+    for (const o of OUT) { const k = [x + o[0], y + o[1]], s = key(k); if (seen.has(s) || sq(G, ...k) !== '.') continue; if (cardAt(G, ...k) !== here) { const g = gates.get(key([x, y])); if (!g || !g.open || g.o[0] !== o[0] || g.o[1] !== o[1]) continue; if (G.fixed && G.acted && !G.state[cardAt(G, ...k).id].seen) continue; } seen.set(s, { d: n + 1, from: key([x, y]) }); Q.push(k); }
   }
   return seen;
 }
@@ -90,14 +94,14 @@ function odds(G) {                                                              
   return { have: a, kill: k, canKill: a >= k.n, bomb: b, canBomb: !!b && a >= b.n, run: f.boss ? null : e.run, canRun: !f.boss && a >= e.run };
 }
 function down(G) {
-  const f = G.fight, s = G.state[f.id]; s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got) G.keys.push(got); return { key: got, boss: f.boss, e: f.e };
+  const f = G.fight, s = G.state[f.id]; s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got) G.keys.push(got); const drop = !got && !f.boss && !f.alarm ? 2 : 0; for (let i = 0; i < drop; i++) gain(G, 'ammo'); return { key: got, drop, boss: f.boss, e: f.e };
 }
 function kill(G, bomb) { const o = odds(G); if (!o || !(bomb ? o.canBomb : o.canKill)) return null; const p = bomb ? o.bomb : o.kill; if (bomb) spend(G, 'grenade'); spend(G, 'ammo', p.n); return { t: 'kill', n: p.n, w: p.w, bomb: !!bomb, ...down(G) }; }
 const back = G => { G.at = [...G.back]; G.fight = null; };
 function flee(G) { const o = odds(G); if (!o || !o.canRun) return null; spend(G, 'ammo', o.run); const e = G.fight.e; back(G); return { t: 'flee', n: o.run, e }; }
 function hurt(G) { if (!G.fight) return null; const e = G.fight.e; G.life = Math.max(0, G.life - e.hit); if (!G.life) { G.over = 'lost'; G.fight = null; } else back(G); return { t: 'hurt', n: e.hit, e }; }
 function enter(G) {                                                              // what happens in the room you just walked into
-  const c = spot(G), s = G.state[c.id]; s.seen = true; if (s.guards > 0) return face(G);
+  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen) G.acted = true; s.seen = true; if (s.guards > 0) return face(G);
   if (c.kind === 'start' && G.goal && key(G.at) === key(G.home)) { G.over = 'win'; return { t: 'win' }; } return null;
 }
 // ---- your pack and your ship
@@ -138,7 +142,7 @@ function plan(G) {
   const far = reach(G), D = doors(G), aims = [], a = count(G, 'ammo'), g = !!count(G, 'grenade');
   const ready = id => { const s = G.state[id]; if (!s.guards) return true; if (!s.foe && !s.boss) return a > 1; const e = foe(G, s.foe || G.chief); return a >= shots(G, e.life, e.mech).n || !e.mech && g && a >= (e.life <= BOMB ? 0 : shots(G, e.life - BOMB).n); };
   if (G.goal) aims.push([G.home, 0]); else {
-    for (const d of D) { if (!d.to && !d.shut) sides(d).forEach(s => aims.push([s, 6])); if (d.to && (!G.state[d.to].seen || G.state[d.to].guards) && can(G, d.lock) && ready(d.to)) { const e = D.find(q => q.id === d.to && q.x === d.x && q.y === d.y); sides(e).forEach(s => aims.push([s, 0])); } }
+    for (const d of D) { if (!d.to && !d.shut) sides(d).forEach(s => aims.push([s, 6])); if (d.to && (!G.state[d.to].seen || G.state[d.to].guards) && can(G, d.lock) && ready(d.to)) { const e = D.find(q => q.id === d.to && q.x === d.x && q.y === d.y); sides(e).forEach(s => aims.push([s, G.fixed && G.state[d.to].guards && !G.state[d.to].boss && G.keys.length > 2 ? 40 : 0])); } }
     for (const p of G.placed) { const q = G.cards[p.id], s = G.state[p.id]; if (!s.guards && (q.kind === G.job || q.kind === 'loot' && !s.done || q.kind === 'room' && !s.searched || q.kind === 'safe' && !s.done && SHAPES.every(k => G.items.includes(k)))) D.filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, q.kind === G.job ? -50 : 0]))); }
     for (const l of G.lifts) if (!G.state[cardAt(G, ...l[1]).id].seen) aims.push([l[1], 0]);
   }
@@ -148,6 +152,6 @@ function plan(G) {
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, GUNS, FOES, SLOTS, SLOT, BOMB, MECH, count, used, room, boss, odds, kill, flee, hurt, docked, load, store, leave, take, stock, lootable, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { setmap, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, GUNS, FOES, SLOTS, SLOT, BOMB, MECH, count, used, room, boss, odds, kill, flee, hurt, docked, load, store, leave, take, stock, lootable, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);

@@ -2,11 +2,11 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040814">
 <title>Boarding | Homelancer Tabletop</title>
-<meta name="description" content="Board a capital ship or a planet facility. Open a door, draw a room card and join it like a domino. Find the keys, beat the boss, finish the job and get out.">
+<meta name="description" content="Board a capital ship or a planet facility. Play the fixed map, or draw room cards and join them like dominoes. Find the keys, beat the boss, finish the job and get out.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../tabletop.css?v=0.16"><link rel="stylesheet" href="rooms.css?v=0.16">
+<link rel="stylesheet" href="../tabletop.css?v=0.17"><link rel="stylesheet" href="rooms.css?v=0.17">
 </head><body>
-<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Boarding</h1><span class="ver">v0.16</span></header>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Boarding</h1><span class="ver">v0.17</span></header>
 <main class="table">
 <section class="boardwrap" aria-label="Rooms on the table"><canvas id="board" role="img" aria-label="Room cards laid door to door"></canvas>
   <div class="tools"><button id="me">Find me</button><button id="whole">Whole map</button><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></section>
@@ -15,24 +15,26 @@
     <h3>Your rank</h3><div class="pick" id="rank"><button data-v="0">C</button><button data-v="1">B</button><button data-v="2">A</button><button data-v="3">S</button></div>
     <h3>Mission board</h3><button id="d6" class="wide">Roll 1D6</button><div id="row" class="rows"></div>
     <h3>Where</h3><div class="pick" id="deck"><button data-v="ship">Capital ship</button><button data-v="base">Facility</button></div>
+    <h3>Map</h3><div class="pick" id="map"><button data-v="fixed">Fixed map</button><button data-v="random">Random rooms</button></div>
     <h3>Your pilot</h3><div id="who"></div>
     <button id="start" class="go">Board</button></div>
   <div id="game" hidden><h2 id="room"></h2><p id="say" role="status"></p><div id="acts"></div><div id="foe"></div>
     <h3>Life</h3><div id="life"></div><h3>Key cards</h3><div id="keys"></div><div id="items"></div><p id="left"></p><button id="new" class="wide">New mission</button></div>
   <details><summary>How to play</summary><ul>
-    <li><b>Open a door.</b> Stand at it, draw a room card and join it door to door, like a domino. Turn the card any way that fits.</li>
+    <li><b>Fixed map.</b> All 20 rooms are laid out and stay the same every time, so you learn where to go. Walking into a new room is your action.</li>
+    <li><b>Random rooms.</b> Stand at a door, draw a room card and join it door to door, like a domino. Turn the card any way that fits.</li>
     <li><b>Walk.</b> Go anywhere you’ve already been. You stop when you step into a new room.</li>
     <li><b>Pack.</b> You carry 8 slots. The rest waits in your ship, by the green door. Go back and swap any time, except on High missions, when your ship pulls away.</li>
-    <li><b>One action a turn.</b> Open a door, search a room, or do the job. Fighting is free.</li>
+    <li><b>One action a turn.</b> Enter a new room, open a door, search, or do the job. Fighting is free.</li>
     <li><b>Enemies.</b> Draw an enemy card. Play enough ammo to take it out, or a little to get away. If you can’t do either, fall back and lose a life.</li>
     <li><b>Mech rooms.</b> You’re in your mech. Each ammo card does 30, and getting away is free. Everywhere else you’re on foot.</li>
     <li><b>Weapons, on foot.</b> Sidearm does 10 for each ammo card. Shell SMG adds 10 to the total. Gunnar Rifle does 20 each and takes two slots. A grenade does 30.</li>
     <li><b>Above your rank.</b> Enemies have 10 more life for each rank, mechs 30 more.</li>
-    <li><b>Key cards.</b> Guards drop yellow, then orange, then red. The boss is behind the red door and holds purple. Your target is behind the purple door.</li>
+    <li><b>Key cards.</b> Guards drop yellow, then orange, then red. After that they drop two ammo. The boss is behind the red door and holds purple. Your target is behind the purple door.</li>
     <li><b>Search</b> each room once for ammo, kits and key pieces.</li>
     <li><b>The safe</b> needs the triangle and the circle. Inside is a special weapon or tool.</li>
     <li><b>Get out.</b> Do the job, then walk back to the green door to get paid. Die and you get nothing.</li></ul></details>
 </div></aside>
 </main>
-<script src="../markers/markers.js?v=0.16"></script><script src="cards.js?v=0.16"></script><script src="rules.js?v=0.16"></script><script src="view.js?v=0.16"></script><script src="rooms.js?v=0.16"></script>
+<script src="../markers/markers.js?v=0.17"></script><script src="cards.js?v=0.17"></script><script src="maps.js?v=0.17"></script><script src="rules.js?v=0.17"></script><script src="view.js?v=0.17"></script><script src="rooms.js?v=0.17"></script>
 </body></html>
