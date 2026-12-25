@@ -25,6 +25,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.15: boarding is a card game. Weapon, ammo and enemy cards, a pack with 8 slots, your ship as the armory, mech rooms.
 - v0.16: trade lanes slide you across, three lane squares for one.
 - v0.17: boarding on fixed maps (the normal way) or random rooms. `rooms/maps.js` holds the set layouts, found by `tools/rooms/maps.js`; `tools/rooms/mapcard.py` draws the map cards. First pass, not yet approved: three more ammo in your ship on the fixed map, and guards with no key left drop two ammo.
+- v0.18: ships and mechs in space (`duel/chase.js`): firing slices, drift, dash, 45 degree turns, in one-inch spaces. Chase cards HL-RUL-03 and 04. First pass, not yet approved: all marks move the same; ships get one 45 degree turn with each move; mechs turn up to 90; ships reach 4 spaces, mechs 3; fire before or after moving. In 150-game runs a Mark One mech and a Mark Three ship come out about even, and at equal marks the mech nearly always wins.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
@@ -41,7 +42,6 @@ The tabletop version of Homelancer, separate from the digital game.
 ## Still to build (owner, Dec 24, 2026)
 - **How you travel and fight (owner, by voice)**: the ship is for the galaxy map, it travels faster. Mechs are the heart of the fighting: they fight better and are more maneuverable. On foot is for tight rooms. Your ship is your home base on a mission, like Samus's: restock there, but not everywhere.
 - **Sides in Solara**: Unity and its ally Orion against the Imperium. Each side has its own capital ship, so card sets for the Imperium, Orion and Unity ships and for each facility. They are set cards; the randomizer shuffles more of them together. Names and rooms come from the game's lore, never made up.
-- **Ships against ships are a chase**: a ship only fires in a 45 degree cone ahead. It moves two spaces, then drifts two more forward when its turn ends, so four in all. **Mechs** fire left, right and in front (a half circle), move one space, can dash sideways or back, and can stand still and fire. Everyone can turn; ships turn 45 degrees. Mechs drift too in space, but only one space. Drift only happens where there is no atmosphere. It is positional: the string only counts inside your arc. (Today's duel still fires all round with no drift.)
 - A digital card game demo that is also the printed card game (owner, inspired by the Resident Evil card game). New Terra and Haven on the grid. Isometric ship, mech and weapon cards with status. Other star systems.
 
 ## Room cards (`rooms/`, `tools/rooms/`)
