@@ -1,1 +1,1 @@
-{"name":"Hova Arena","short_name":"Hova Arena","start_url":"./","scope":"./","display":"fullscreen","orientation":"any","background_color":"#14182a","theme_color":"#14182a","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{"name":"Hova Arena","short_name":"Hova Arena","start_url":"./","scope":"./","display":"fullscreen","orientation":"landscape","background_color":"#14182a","theme_color":"#14182a","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
