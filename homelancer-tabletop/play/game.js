@@ -30,8 +30,8 @@ const goal = (G, p) => leg(p) || (p.hold.length ? home(G, p) : null);           
 const way = G => { const p = me(G); return goal(G, p) || (p.rolled || UNITY.includes(dock(G, p)) ? null : home(G, p)); };   // or back to a Unity station for a mission
 const waiting = (G, p) => { const l = leg(p); return !!l && l.waves > 0 && near(p, l); };
 // Everyday missions are one roll (owner, Dec 25, 2026): take it, fly to the waypoint, roll for success when you get there, come back, get paid, repeat.
-// Ships and facilities are the dungeons, and Lord Kraeg is still a full fight. A miss costs 20 life, and you can roll again next turn.
-const quick = p => !!p.job && p.job.kind !== 'board' && p.job.id !== 'kraeg', MISS = 20, PLUS = { super: 1, nuke: 2 };
+// Ships and facilities are the dungeons. Lord Kraeg is one too: board his capital ship, beat him, bring him in (owner). A miss costs 20 life, and you can roll again next turn.
+const quick = p => !!p.job && p.job.kind !== 'board', MISS = 20, PLUS = { super: 1, nuke: 2 };
 const need = p => { const g = p.job.rank - p.rank; return g > 2 ? 0 : Math.max(2, 4 + g); };
 function attempt(G, d, x) {
   const p = me(G); if (!p.fight || p.acted || !quick(p) || x && !(p[x + 's'] > 0)) return null; if (x) p[x + 's']--; const e = { die: d(6), plus: PLUS[x] || 0, need: need(p) }; e.hit = e.die + e.plus >= e.need; p.acted = true; p.fight = false; p.rolls = 0;
@@ -41,7 +41,7 @@ function mend(p) { Object.assign(p, H.LIFE[p.mark]); p.boosts = D.MARKS[p.mark].
 // Boarding: each pilot has their own rooms on the table (p.run) and plays one boarding turn on each of their turns. Everyone else carries on where they are.
 function begin(G) { const p = me(G); p.flown = p.acted = p.rolled = 0; if (p.run) { R.end(p.run); return; } arrive(G, p); if (dock(G, p)) mend(p); }
 function arrive(G, p) {                                                                      // at the waypoint: you're aboard, or it's time to roll
-  if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, j.rank, G.random ? null : R.setmap(MAPS, j.deck)); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? quick(p) ? 1 : H.ROLLS : 0;
+  if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, Math.min(2, j.rank), G.random ? null : R.setmap(MAPS, j.deck)); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? quick(p) ? 1 : H.ROLLS : 0;
 }
 function boarded(G) {                                                                        // out of the ship, or down
   const p = me(G), r = p.run; if (!r || !r.over) return null; const e = {}; p.flown = p.acted = true; if (r.over === 'lost') { lost(G, p); p.flown = p.acted = true; e.lostShip = true; return e; }
@@ -65,7 +65,7 @@ function fly(G, k) {
   if (e.dock) mend(p); while (leg(p) && !leg(p).waves && near(p, leg(p))) step(p, e); hand(G, p, e); if (waiting(G, p)) { e.found = true; arrive(G, p); } return e;
 }
 function step(p, e) {                                                                        // this part of the mission is done
-  const j = p.job; p.at++; p.stage = 0; p.left = H.WAVE; if (leg(p)) { p.leg = leg(p); return; } p.job = p.leg = null; if (j.kind === 'board') e.pay = [...(e.pay || []), j]; else if (j.kind === 'escort') { e.pay = [...(e.pay || []), j]; e.cargo = true; } else { p.hold.push(j); e.got = j; }
+  const j = p.job; p.at++; p.stage = 0; p.left = H.WAVE; if (leg(p)) { p.leg = leg(p); return; } p.job = p.leg = null; if (j.id === 'kraeg') { p.hold.push(j); e.got = j; } else if (j.kind === 'board') e.pay = [...(e.pay || []), j]; else if (j.kind === 'escort') { e.pay = [...(e.pay || []), j]; e.cargo = true; } else { p.hold.push(j); e.got = j; }
 }
 function hand(G, p, e) {                                                                     // payday
   const d = dock(G, p), list = [...(e.pay || []), ...(UNITY.includes(d) ? p.hold.splice(0) : [])]; e.paid = 0; e.jobs = list;
@@ -74,7 +74,8 @@ function hand(G, p, e) {                                                        
 const canRoll = G => { const p = me(G); return G.over === null && !p.job && p.rolled < 2 && !p.flown && !p.acted && UNITY.includes(dock(G, p)); };
 function mission(G, board, d1, d2) {                                                         // roll 1: the mission. Roll 2: where it is
   const p = me(G); if (!canRoll(G)) return null; const [what, rank, pay] = BOARD[board].rows[d1 - 1], P = G.W.pos, j = { id: what, rank, pay, name: what, d1, d2 };
-  if (board === 'bounty') { const t = H.JOBS.find(x => x.id === what); Object.assign(j, { kind: 'bounty', name: t.name, legs: [{ ...P[SECTORS[d2 - 1]], kind: 'bounty', waves: 2 }] }); j.where = j.legs[0].n; }
+  if (what === 'kraeg') { const at = P[SECTORS[d2 - 1]]; Object.assign(j, { kind: 'board', deck: 'ship', name: 'Lord Kraeg', where: 'his capital ship at ' + at.n, legs: [{ ...at, t: 'Board', kind: 'board', waves: 1 }] }); }
+  else if (board === 'bounty') { const t = H.JOBS.find(x => x.id === what); Object.assign(j, { kind: 'bounty', name: t.name, legs: [{ ...P[SECTORS[d2 - 1]], kind: 'bounty', waves: 2 }] }); j.where = j.legs[0].n; }
   else if (board === 'board') { const at = P[what === 'destroy' ? 'new-terra' : SECTORS[d2 - 1]]; Object.assign(j, { kind: 'board', deck: what === 'destroy' ? 'base' : 'ship', name: { rescue: 'Rescue the hostage', destroy: 'Destroy the facility', capture: 'Capture the target' }[what], where: (what === 'destroy' ? 'the facility on ' : 'the capital ship at ') + at.n, legs: [{ ...at, t: 'Board', kind: 'board', waves: 1 }] }); }
   else {
     let [a, b] = LANES[d2 - 1]; if (near(p, P[b]) && b !== 'gate-veranthos') [a, b] = [b, a]; const path = G.W.route(a, b), n = 1, at = f => path[Math.round((path.length - 1) * f)], esc = what.startsWith('Escort'); j.kind = esc ? 'escort' : 'raid'; j.where = P[a].n + ' to ' + P[b].n;

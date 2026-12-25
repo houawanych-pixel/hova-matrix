@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.21', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.22', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms));
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0; const pics = {};
 const pic = id => { if (!pics[id]) { const i = pics[id] = new Image(); i.onload = draw; i.src = base + id + '.webp' + V; } return pics[id]; };
@@ -80,7 +80,7 @@ function act(a) {
   if (a === 'stock') { R.stock(G); panel('Packed.'); return; }
   if (a === 'home') walk(R.key(G.home));
   else if (a === 'fire' || a === 'bomb' || a === 'rocket') {
-    r = R.fire(G, a === 'fire' ? 'laser' : a); const n = r.e.n; panel((r.roll ? 'You rolled a ' + r.roll + '. ' : a === 'rocket' ? 'Direct hit! ' : '') + r.dmg + ' damage. ' + (r.more ? 'One down, ' + r.more + ' to go.' : r.dead ? n + ' is down.' + keyTalk(r) + (r.piece ? ' They had the ' + r.piece + ' piece for the safe.' : '') + (r.drop ? ' You find two rockets.' : '') : G.over ? n + ' got you. No pay.' : n + ' has ' + r.left + ' life left' + (r.hurt ? ' and hits you back. You lose ' + (r.hurt > 1 ? r.hurt + ' lives.' : 'a life.') : '.')));
+    r = R.fire(G, a === 'fire' ? 'laser' : a); const n = r.e.n; panel((r.roll ? 'You rolled a ' + r.roll + '. ' : a === 'rocket' ? 'Direct hit! ' : '') + r.dmg + ' damage. ' + (r.more ? 'One down, ' + r.more + ' to go.' : r.dead ? (r.captured ? 'You’ve got Lord Kraeg! Take him back to the green door.' : n + ' is down.') + keyTalk(r) + (r.piece ? ' They had the ' + r.piece + ' piece for the safe.' : '') + (r.drop ? ' You find two rockets.' : '') : G.over ? n + ' got you. No pay.' : n + ' has ' + r.left + ' life left' + (r.hurt ? ' and hits you back. You lose ' + (r.hurt > 1 ? r.hurt + ' lives.' : 'a life.') : '.')));
   }
   else if (a === 'sneak') { r = R.sneak(G); panel('You rolled a ' + r.roll + '. ' + (r.ok ? 'You slip past them.' : 'They’ve seen you! ' + r.e.n + ', ' + r.e.life + ' life.')); }
   else if (a === 'flee') { r = R.flee(G); at = [...G.at]; if (!G.over) near(); panel(G.over ? r.e.n + ' got you. No pay.' : 'You back out' + (r.n ? ' and lose ' + (r.n > 1 ? r.n + ' lives' : 'a life') : '') + '. ' + r.e.n + ' is still in there.'); }

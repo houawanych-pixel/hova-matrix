@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const R = window.CHASE, D = R.D, H = R.H, S = window.SOLARA, $ = i => document.getElementById(i), W = { map: D.terrain(S.places) }, map = R.terrain(W.map), still = matchMedia('(prefers-reduced-motion: reduce)'), wait = ms => new Promise(k => setTimeout(k, still.matches ? 15 : ms));
-const COL = ['#60b8ff', '#ff6058'], NAME = ['Blue', 'Red'], SIDE = ['unity', 'imperium'], pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), d6 = n => crypto.getRandomValues(new Uint32Array(1))[0] % n + 1, V = '?v=0.21';
+const COL = ['#60b8ff', '#ff6058'], NAME = ['Blue', 'Red'], SIDE = ['unity', 'imperium'], pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), d6 = n => crypto.getRandomValues(new Uint32Array(1))[0] % n + 1, V = '?v=0.22';
 let G, two = false, busy = false, id = 0, sel = null, glide = null; const pics = {};
 const human = i => two || i === 0, who = i => !two && i === 0 ? 'You' : NAME[i], verb = (i, a, b) => who(i) + ' ' + (who(i) === 'You' ? a : b), kind = s => R.MARKS[s.mark].n + ' ' + s.kind;
 $('m0').innerHTML = $('m1').innerHTML = ['ship', 'mech'].flatMap(k => R.MARKS.map((m, i) => '<option value="' + k + i + '">' + m.n + ' ' + k + '</option>')).join('');
