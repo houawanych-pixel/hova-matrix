@@ -2079,15 +2079,35 @@ const SFX = (() => {
       nextT += spb; step++;
     }
   }
+  /* recorded music (Mureka) for duels: three duelling songs taken at random, and a comeback song when your duelist is nearly out of LP */
+  const SONGS = { duel: ['duel-fire', 'duel-mind-games', 'duel-legends'], comeback: ['comeback'] };
+  const tape = {}; let tapeOn = null;
+  function fade(a, to, end) { clearInterval(a._f); a._f = setInterval(() => { const v = a.volume + Math.sign(to - a.volume) * 0.04; if (Math.abs(to - a.volume) <= 0.04) { a.volume = to; clearInterval(a._f); if (end) a.pause(); } else a.volume = v; }, 60); }
+  function playTape(name) {
+    if (tapeOn) { fade(tapeOn, 0, true); tapeOn = null; }
+    const list = SONGS[name]; if (!list) return false;
+    const f = 'art/music/' + list[Math.random() * list.length | 0] + '-' + (1 + (Math.random() * 2 | 0)) + '.mp3';
+    const a = tape[f] || (tape[f] = Object.assign(new Audio(f), { loop: true, volume: 0 }));
+    if (a.error) return false;
+    a.currentTime = 0; tapeOn = a; a.play().then(() => { if (tapeOn === a) fade(a, 0.45); }).catch(() => { if (tapeOn === a) tapeOn = null; });
+    return true;
+  }
+  document.addEventListener('visibilitychange', () => { if (!tapeOn) return; if (document.hidden) tapeOn.pause(); else tapeOn.play().catch(() => {}); });
+  function mood() {
+    if (!G || G.mode !== 'battle' || !G.battle) return 'map';
+    const B = G.battle, mine = B.order.map(id => G.heroes[id]).filter(h => h && h.lp > 0 && (G.viewerTeam && CONFIG.hiddenInfo ? h.team === G.viewerTeam : humanControls(h)));
+    return mine.some(h => h.lp <= Math.min(2000, h.maxLp * 0.25)) ? 'comeback' : 'duel';
+  }
   function music(name) {
     if (!S.music || !S.on) name = null;
     if (name === track) return; track = name;
+    if (playTape(name)) { clearInterval(musicTimer); musicTimer = null; return; }
     if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
     if (!name) return; const a = ctx(); if (!a) return; if (a.state === 'suspended') a.resume();
     step = 0; nextT = a.currentTime + 0.1; musicTimer = setInterval(schedule, 60); schedule();
   }
-  function toggle(k) { S[k] = !S[k]; save(); if (!S.on || !S.music) music(null); else if (G) music(G.mode === 'battle' ? 'duel' : 'map'); }
-  return { play, music, toggle, S, sample, loop, stopLoop };
+  function toggle(k) { S[k] = !S[k]; save(); if (!S.on || !S.music) music(null); else if (G) music(mood()); }
+  return { play, music, mood, toggle, S, sample, loop, stopLoop, get track() { return track; }, get tape() { return tapeOn; } };
 })();
 document.addEventListener('pointerdown', e => { if (e.target.closest('button')) SFX.play('click'); }, true);
 
@@ -2974,7 +2994,7 @@ function resetSettings() { CONFIG = Object.assign({}, CONFIG_DEFAULT); try { loc
   wrap('startHeroTurn', () => { if (G && G.mode === 'world') SFX.play('turn'); });
   wrap('tapCell', null, () => {});
   wrap('burst', (uid, kind) => { if (kind === 'summon') SFX.play('summon'); else if (kind === 'summon big') SFX.play('bigsummon'); else if (kind === 'hit') SFX.play('hit'); });
-  wrap('render', null, () => { if (!G) return; if (G.over && !G._overSnd) { G._overSnd = true; SFX.music(null); SFX.play(G.viewerTeam && G.over !== G.viewerTeam ? 'lose' : 'win'); return; } if (!G.over && !document.getElementById('title')) SFX.music(G.mode === 'battle' ? 'duel' : 'map'); });
+  wrap('render', null, () => { if (!G) return; if (G.over && !G._overSnd) { G._overSnd = true; SFX.music(null); SFX.play(G.viewerTeam && G.over !== G.viewerTeam ? 'lose' : 'win'); return; } if (!G.over && !document.getElementById('title')) SFX.music(SFX.mood()); });
   // v2.3 recorded sounds: sky-platform wind, mount calls at turn start, crystal shatter on a win
   const ANIMAL = { kaya: 'stegosaurus', tala: 'sabertooth', celestine: 'unicorn', leonis: 'star_lion', luna: 'moth', helios: 'qilin', ren: 'crane', aquila: 'eagle', kestrel: 'eagle', cassian: 'eagle', raptora: 'raptor', ossa: 'triceratops', fenna: 'wolf', tarek: 'wolf', coral: 'turtle', hazel: 'squirrel', dario: 'horse', aerin: 'pegasus' };
   wrap('startHeroTurn', null, () => { if (!G || G.mode !== 'world' || map().three) return; const h = cur(), a = h && h.def && ANIMAL[h.def.char]; if (a && !G.autoAll) SFX.sample('corealm_animal_' + a, 0.35); });

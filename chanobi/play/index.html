@@ -24,7 +24,8 @@ h1{margin:0;font-weight:800;font-size:clamp(44px,9vmin,96px);line-height:.92;tex
 <body>
 <canvas id="canvas">This browser cannot show the game.</canvas>
 <div id="load"><h1>Chanobi</h1><p id="msg">Loading the castle. About 35 MB the first time.</p><div id="bar"><i id="fill"></i></div></div>
-<div id="top"><a href="../">Hova Matrix</a><button id="full" type="button">Full screen</button></div>
+<div id="top"><a href="../">Hova Matrix</a><button id="full" type="button">Full screen</button><button id="music" type="button">Music on</button></div>
+<script src="music.js"></script>
 <script src="index.js?v=2"></script>
 <script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":40517408,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
@@ -45,7 +46,7 @@ document.addEventListener('fullscreenchange', () => { full.textContent = documen
 for (const t of ['gesturestart', 'gesturechange', 'contextmenu']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
 const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
 if (missing.length) say('This browser is missing something the game needs: ' + missing.join(', '));
-else engine.startGame({ onProgress: (now, all) => { if (all > 0) $('fill').style.transform = `scaleX(${now / all})`; } })
+else Promise.all([engine.preloadFile('override.cfg', 'override.cfg'), engine.preloadFile('tune.gd', 'tune.gd')]).catch(() => {}).then(() => engine.startGame({ onProgress: (now, all) => { if (all > 0) $('fill').style.transform = `scaleX(${now / all})`; } }))
 	.then(() => { $('load').remove(); })
 	.catch(e => say('The game could not start: ' + (e.message || e)));
 </script>
