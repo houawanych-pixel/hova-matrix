@@ -21,6 +21,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.11: his mission board and weapons catalog in every ship game. Bounty cards redrawn with his markers. `tools/upscale.py` sharpens the marker art four times.
 - v0.12: catalog dice in the mech fight. Pick Mark One, Two or Three.
 - v0.13: 40 room cards, the search pile and a playable boarding page. v0.13.1: a button back to the green door.
+- v0.14: boarding missions inside Play Solara. Each pilot plays one boarding turn on their own turn, so one can be in a ship, one on the ground and one flying.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
@@ -28,13 +29,14 @@ The tabletop version of Homelancer, separate from the digital game.
 - **Waves**: ten ships, a hit takes out five and costs five missiles, two rolls a turn, hits carry over, one wave a turn. A miss costs life. Blow up and you lose the mission and the pay.
 - **Bosses, duels**: weapon dice from his weapons catalog. Bounties are two ambushes, then the boss, then capture. Escorts have one or two ambushes.
 - **Mech fight** (`fight/engine.js`): four actions a turn. Pulse cannon on the left arm, laser cannon on the right, missile in the core (Super Missile from Mark Two), all with catalog dice. The shield soaks first, the rest hits the picked part, cover halves the total. If one mech can reach the other with the string, both can.
+- **Boarding in Play Solara**: rescue and capture are on a capital ship at the rolled destination, destroy is the facility on New Terra. `rooms/view.js` draws the rooms for both pages. First pass: pay on getting out; die and you restart at Liberty Hub.
 - **Duels**: one mine stops one missile; a boost dodges, one, two or three by mark; fire as many missiles at once as the ship has fitted.
 - **Ships**: Mark One is levels 1 to 4, Two 5 to 8, Three 9 to 12. They fly 8, 12 and 16 quarter-inch squares a turn, 4 more on a trade route. Nukes need level 8. One pilot token for everything.
 - **First pass, not yet approved**: shield and hull 20/40, 30/60, 40/80 by mark; a miss costs 15; kits give 20; mech shield 20/30/40, core 40/60/80, arms and legs 20/30/40 by mark, 5 shield back a turn; boss life 30, 50, 80, 120 and guns 2d6, 3d6, 3d8, 4d8; missiles and mines come ten for the catalog price; missiles in a duel do 3d6 and cover halves it; a finished mission at your rank or higher ranks you up; Mark Two 7,000 and Mark Three 12,000 (the digital game's prices); one re-roll of a mission; range 12; first to bring in Lord Kraeg wins; blow up a pilot carrying a bounty and you take it.
 - Super Missiles and nukes are in. The three upgraded mines are not used yet.
 
 ## Still to build (owner, Dec 24, 2026)
-- Boarding missions from the mission board inside Play Solara. New Terra and Haven on the grid. Isometric ship, mech and weapon cards with status. Other star systems.
+- Boarding on the fixed maps (owner: fixed ship and fixed facility are the normal way, the room cards are the randomizer). A digital card game demo that is also the printed card game (owner, inspired by the Resident Evil card game). New Terra and Haven on the grid. Isometric ship, mech and weapon cards with status. Other star systems.
 
 ## Room cards (`rooms/`, `tools/rooms/`)
 - Forty 4 x 6 cards, 24 x 16 quarter-inch squares, a two-square door in the middle of an edge, so any two doors join. `layouts.py`, `cards_ship.py`, `cards_base.py` hold every room; `render.py` builds them in Blender (`pip install bpy`) from the game’s own props and floor plates (`tex/`: its `assets/kit/walls` pictures, sharpened with `tools/upscale.py`, plus a rock floor); `compose.py` adds squares, door colours and names; `export.py` writes `rooms/cards.js`; `itemcards.py` draws the search pile, rewards and rules card.
