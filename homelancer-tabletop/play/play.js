@@ -68,7 +68,7 @@ function options(p) {
       const { thru: b, around: a } = X.routes(G, t), n = to ? name(to) : g.n === 'the trade lane' ? 'the ambush' : g.n, id = to || '', deep = b && ['nebula', 'rocks'].includes(b.zone) && !p.clear && !W.cloud.has(D.key(p.c, p.r)) && !W.rocks.has(D.key(p.c, p.r));
       if (a) go.push(['thru:' + id, 'Go through to ' + n + ', ' + pl(b.turns, 'turn') + ' if you’re lucky'], ['safe:' + id, 'Go around to ' + n + ', ' + pl(a.turns, 'turn') + ', safe']); else if (b) go.push(['thru:' + id, 'Fly to ' + n + ', ' + pl(b.turns, 'turn') + (deep ? ', through the ' + X.ZONE[b.zone].n : p.clear ? '' : b.zone === 'lane' ? ', safe on the lane' : b.zone === 'open' ? ', pirates on a 6' : '')]);
     } else if (sel) go.push(['go', 'Fly here']);
-    if (go.length) { const first = !l.length || sel || p.course; if (first) l.forEach(q => { q[2] = 'w'; }); l[first ? 'unshift' : 'push'](...go.map((q, i) => [...q, (first && !i ? 'p ' : '') + 'w'])); }
+    if (go.length) { const first = !l.length || sel || p.course || p.job || p.hold.length; if (first) l.forEach(q => { q[2] = 'w'; }); l[first ? 'unshift' : 'push'](...go.map((q, i) => [...q, (first && !i ? 'p ' : '') + 'w'])); }
   }
   if (p.job && p.rolled === 1 && !p.flown && !p.acted) l.push(['again', 'Drop it and roll once more', 'w']);
   for (const i of X.targets(G)) { const n = Math.min(p.tubes, p.missiles); l.push(['hit:' + i, 'Fire ' + (n ? pl(n, 'missile') + ' and cannon' : 'cannon') + ' at ' + G.P[i].name, 'w']); }

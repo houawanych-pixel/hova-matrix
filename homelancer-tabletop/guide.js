@@ -1,0 +1,52 @@
+// What Aurora knows about the Homelancer Tabletop. The guide herself is ../aurora/aurora.js, shared by any game.
+(() => {
+'use strict';
+const TEST = true;                                                              // set to false for launch: no more code talk or problem reports, she's only the guide
+if (!window.AURORA) return; const $ = s => document.querySelector(s), here = document.currentScript.src.replace(/guide\.js.*$/, ''), VER = ($('.ver') || {}).textContent || '?', play = !!(window.PLAY && window.PLAY.X), clean = t => t.replace(/\s+/g, ' ').trim();
+const ABOUT = `Homelancer Tabletop is the board game version of Hova's game Homelancer, played on this page or printed. Every card is 4 by 6 inches and every map is on quarter-inch squares.
+Pages. The board shows the Solara system. Play Solara is the full game for one to four players. Boarding is a ship or facility mission by itself. There are also pages for the mech fight, ships and mechs in space, New Terra, Haven, the capital ship decks, the cards and the printable files.
+Who made it. The game is Hova's. Aurora comes from his My Echo Vision.`;
+const PERSONA = 'In Homelancer you are part human, part machine: the pilot rescued you, and you stay with them as companion and assistant. You are warm, calm and loyal, with a little humor.';
+const li = () => [...document.querySelectorAll('details li')].map(e => clean(e.textContent)).join('\n');
+const text = () => [...document.querySelectorAll('main .txt, main .in, main .intro, details')].map(e => clean(e.textContent)).join('\n').slice(0, 7000);
+const FILES = ['sound.js', 'solara.js', 'bounty/rules.js', 'duel/rules.js', 'rooms/rules.js', 'rooms/view.js', 'new-terra/terra.js', 'play/game.js', 'play/space.js', 'play/play.js', 'guide.js'];
+const base = { id: 'homelancer-tabletop', game: 'Homelancer Tabletop', version: VER, test: TEST, persona: PERSONA, say: '#say', files: (play ? FILES : [...document.scripts].map(s => s.src).filter(s => s.startsWith(here)).map(s => s.slice(here.length).replace(/\?.*/, ''))).map(f => here + f + '?' + VER) };
+if (!play) { window.AURORA.start({ ...base, spot: [1, .1], hello: 'Hi, I’m Aurora. Ask me anything about the game.', facts: () => ABOUT + '\n' + text(), state: () => 'on the page called ' + document.title + '. ' + clean(($('#say') || {}).textContent || '') }); return; }
+
+/* ---------- Play Solara ---------- */
+const P = window.PLAY, X = P.X, { H, D, R } = X, S = window.SOLARA, RANK = H.RANKS, MARK = ['Mark One', 'Mark Two', 'Mark Three'], ARM = ['Laser', 'Gunnar Rifle', 'Rail Rifle'], me = () => X.me(P.G), n = v => v.toLocaleString('en-US');
+const has = k => $('#acts [data-a' + k + ']'), item = i => R.ITEM[i] || R.NAME[i] || i;
+const spot = p => { const d = X.dock(P.G, p); if (d) return 'docked at ' + (X.side(p).n[d] || P.G.W.pos[d].n); const k = D.key(p.c, p.r); return P.G.W.rocks.has(k) ? 'in an asteroid field' : P.G.W.cloud.has(k) ? 'in a nebula cloud' : P.G.W.lane.has(k) ? 'on a trade lane' : 'in open space'; };
+function aboard(p) { const g = p.run, f = g.fight, o = f && R.odds(g); return 'Aboard, in the ' + R.spot(g).name + '. HP ' + g.life * 10 + ' of ' + g.max * 10 + '. Carrying: ' + (g.items.map(item).join(', ') || 'nothing') + '. ' + (f ? 'Fighting ' + f.e.n + ', who has ' + f.e.life + ' life. Needs a ' + o.need + ' or more to drop it. ' : g.acted ? 'Already moved this turn. ' : '') + (g.goal ? 'Has what they came for and must get back to the green door. ' : 'Still has to reach the goal. ') + (R.locked(g).length ? 'Locked doors in view: ' + R.locked(g).map(d => d.lock === 'B' ? 'one that opens when the boss is down' : R.NAME[d.lock]).join(', ') + '. ' : ''); }
+function state() {
+  const G = P.G; if (!G) return 'on the start screen, choosing pilots.'; const p = me(), l = X.leg(p), q = H.full(p);
+  return 'Round ' + G.round + '. It is ' + p.name + '’s turn, ' + (p.human ? 'a person' : 'the computer') + '. ' + p.name + ' flies for ' + p.side + ', ' + RANK[p.rank] + ' rank, ' + n(p.credits) + ' credits, ' + p.points + ' points. ' + MARK[p.mark] + ' ship, shield ' + p.shield + ' of ' + q.shield + ', hull ' + p.hull + ' of ' + q.hull + ', ' + H.gunName(p.gun) + ', ' + p.missiles + ' missiles, ' + p.nukes + ' nukes, ' + p.boosts + ' boosts. Pilot: ' + MARK[p.suit] + ' armor, ' + ARM[p.arm] + '. ' + MARK[p.mech] + ' mech. '
+    + (p.run ? aboard(p) : 'The ship is ' + spot(p) + '. ') + (p.job ? 'Mission: ' + p.job.name + ', ' + RANK[p.job.rank] + ' rank, pays ' + n(p.job.pay || 0) + '. ' + (l && l.n ? 'Next stop: ' + l.n + '. ' : '') : 'No mission. ') + (p.hold.length ? 'Bringing in ' + p.hold.map(j => j.name).join(' and ') + '. ' : '') + (p.foe ? 'Pirates are attacking, ' + p.foe.left + ' ships left. ' : '')
+    + 'Has to catch: ' + X.side(p).prey.map(k => X.BIG[k].n + (G.big[k] ? ' (already caught)' : G.known[k] ? ' (hiding in ' + X.HIDES[k][G.hide[k]].n + ')' : ' (nobody knows where)')).join(' and ') + '. Buttons now: ' + ([...document.querySelectorAll('#acts button, #r-acts button, #shop button')].filter(b => b.offsetParent && !b.disabled).map(b => b.textContent).join('; ') || 'none') + '. The game just said: ' + $('#say').textContent
+    + ' Other pilots: ' + G.P.filter(o => o !== p).map(o => o.name + ', ' + o.side + ', ' + RANK[o.rank] + ' rank, ' + o.points + ' points').join('; ') + '.';
+}
+// what to do right now, from where the player stands. The tutorial and "What do I do next?" both use it.
+function coach() {
+  const G = P.G, main = '#acts .p', FLY = '#acts [data-a^="thru:"]', room = '#r-acts .main'; if (!G) return { id: 'start', text: 'Pick a pilot for each seat, and who’s a person or the computer. Then start the game.', sel: '#start' }; if (G.over !== null) return null; if (P.ask) return $('#acts').textContent.includes('mine') ? { id: 'mines', text: 'Somebody’s shooting at you! Each mine you drop stops one missile. The yellow button drops enough to stop them all.', sel: main } : { id: 'dodge', text: 'Their shots got through. Spend a boost and you take no damage, or save it and take the hit.', sel: main }; if (P.busy || P.A.busy) return undefined; const p = me(); if (!p.human) return undefined;
+  if (p.run) { const g = p.run;
+    if (g.fight) return { id: 'foe', text: 'Somebody’s in here. The button tells you what you need to roll. Your laser never runs out. If it looks bad, back out.', sel: room };
+    if (R.docked(g) && !g.stocked && g.ship.length && R.hands(g) > 0) return { id: 'pack', text: 'Take gear from your ship before you go in. Better armor lets you carry more.', sel: room };
+    if (g.acted) return { id: 'rest', text: 'That was your move for this turn. End your turn, and you’ll go on from here next time.', sel: '[data-a=end]' };
+    if (g.goal) return { id: 'out', text: 'You’ve got what you came for! Go back to the green door to get paid.', sel: room };
+    if (R.lootable(g)) return { id: 'search', text: 'There’s something in this room. Take a look before you move on.', sel: room };
+    return { id: 'room', text: 'Tap a dark room to walk in, or use the button. Find the key cards to open the color doors.', sel: room }; }
+  if (has('=enter')) return { id: 'enter', text: 'This is the place. Go in when you’re ready. Going inside is slower, but it pays more.', sel: main };
+  if (p.foe && !p.acted) return { id: 'pirates', text: 'Pirates! You get three rolls, and a 4 or more is a hit. Two hits win. A miss costs you 10 life. Or use a boost to get away.', sel: main };
+  if (p.fight) return { id: 'roll', text: 'You’re here. Now it’s one roll. The button tells you what you need. If you miss, you lose 20 life and can try again next turn.', sel: main };
+  if (X.canRoll(G)) return p.points && p.credits >= 500 && $('#shop button:not(:disabled)') && !sold ? { id: 'shop', text: 'You got paid. Spend it here on repairs and better gear, or save up. Then take your next mission.', sel: '#shop button:not(:disabled)' } : { id: 'board', text: 'You need a mission. Pick a kind, and the dice choose which one and where. Finish one at your rank and you rank up.', sel: main };
+  if (has('^="safe:"')) return { id: 'route', text: 'There’s a cloud or an asteroid field in the way. Going through is quicker but risky. Going around takes a turn longer, and it’s safe.', sel: '#acts [data-a^="safe:"]' };
+  if (has('^="thru:"') && (p.job || p.hold.length)) { const l = X.leg(p), done = !l || l.t === 'Deliver'; return done ? { id: 'home', text: p.hold.length ? 'You’ve got them! Fly home to your own base to get paid.' : 'Good work. Now fly there to finish the job and get paid.', sel: FLY } : { id: 'fly', text: 'Your mission is marked on the board. Fly there. Trade lanes are fast and safe.', sel: FLY }; }
+  if (has('=dig')) return { id: 'dig', text: 'You can roll to see what’s out here: minerals, gold, or pirates.', sel: '[data-a=dig]' };
+  if (!p.job && !p.hold.length && has('^="thru:"')) return { id: 'base', text: 'You have no mission. Fly back to your own base to get one.', sel: FLY };
+  return { id: 'end', text: 'That’s all for this turn. End your turn, and the others go.', sel: '[data-a=end]' };
+}
+let sold = false; const paid = () => { const G = P.G; if (!G) { sold = false; return null; } const p = me(); if (p.human && p.points && p.job && !P.busy) { sold = true; return 'That’s how it goes: mission, fly, roll, get paid, get stronger. When you’re S rank with Mark Three gear, go after the other two leaders. Tap me any time.'; } return null; };
+function extra() { const G = P.G; if (!G) return ['Game: not started']; const p = me(), g = p.run, o = k => JSON.stringify(k); return ['Pilot data: ' + o({ ...p, run: g ? 'yes' : null }).slice(0, 1400), ...(g ? ['Aboard: ' + o({ deck: g.deck, job: g.job, tier: g.tier, at: g.at, room: R.here(g).id, life: g.life, acted: g.acted, goal: g.goal, fight: g.fight, items: g.items, over: g.over, fixed: g.fixed }).slice(0, 900)] : [])]; }
+window.AURORA.start({ ...base, spot: [1, .09], welcome: 'Hi, I’m Aurora. Want me to teach you to play?', hello: 'Hi, I’m Aurora. Ask me anything about the game.', facts: () => ABOUT + '\n' + li(), state, coach, finish: paid, extra, save: () => localStorage.getItem('hl-tabletop-solara'), ask: ['How do I win?', 'How do I get stronger?'],
+  places: Object.fromEntries(S.places.filter(p => P.B && window.PLAY.X.world && p.n).map(p => [p.id, p.n])), show: id => { const w = P.G && P.G.W.pos[id]; if (w && !$('#board').hidden) P.B.look(w.c, w.r, 22); } });
+})();
