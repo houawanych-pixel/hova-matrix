@@ -29,3 +29,5 @@ Merchandise checkout, donations, social channels, permission contact delivery, m
 All local page links, assets and anchors checked. JavaScript syntax checked. Beta launch pages returned their expected titles. Browser interaction and mobile visual review remain pending; gameplay has not been playtested in this website pass.
 
 Evertail lives in `evertail/`: source in `evertail/src`, built game in `evertail/play`, checklist in `evertail/CHECKLIST.md`.
+
+Cobra Remission lives in `cobra-remission/`: the page, and the game itself in `cobra-remission/play` (plain JavaScript and three.js, no build step). Crouch clips: Mesh2Motion, CC0.

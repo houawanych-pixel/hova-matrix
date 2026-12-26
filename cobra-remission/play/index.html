@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="description" content="Cobra Remission is a stealth action game with six missions around the world.">
+<title>Cobra Remission</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}[hidden]{display:none!important}
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{height:100%;overflow:hidden}
+body{background:#0b0f12;color:#edf1ee;font:500 17px/1.3 "Saira Condensed","Arial Narrow",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#g{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#goal,#say{background:#0b0f12cc;padding:6px 12px;border-radius:4px;width:fit-content;max-width:46vw}
+#hp{width:150px;height:8px;background:#ffffff26;border-radius:4px;margin-top:6px;overflow:hidden}#hp i{display:block;height:100%;background:#7fd6a4}
+#cards{display:flex;gap:4px;margin-top:6px}#cards b{width:22px;height:14px;border-radius:2px;border:1px solid #ffffff88}
+#map{position:absolute;right:max(14px,env(safe-area-inset-right));top:62px;width:132px;height:132px;background:#0b0f12b0;border-radius:4px}
+#cams{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:6px}
+button{font:inherit;font-weight:700;color:#edf1ee;background:#1a2227e6;border:1px solid #50606a;border-radius:4px;min-height:44px;padding:0 12px;cursor:pointer;pointer-events:auto}
+button[aria-pressed=true]{background:#e4572e;color:#120603;border-color:#e4572e}button:focus-visible{outline:3px solid #fff}
+#stick{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;border:2px solid #ffffff55;background:#0b0f1255;pointer-events:auto}
+#nub{position:absolute;left:36px;top:36px;width:50px;height:50px;border-radius:50%;background:#edf1eebb}
+#pad{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:end}
+#fire{width:92px;height:92px;border-radius:50%;background:#e4572e;color:#120603;border:0;font-size:20px}#wep{min-width:104px;line-height:1.1}#wep small{display:block;font-weight:500}
+#hands{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));display:flex;gap:8px}#act{background:#edf1ee;color:#120603}
+#alarm{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:#0b0f12cc;padding:6px 14px;border-radius:4px;font-weight:700}#say{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);max-width:70vw;text-align:center}
+#boss{position:absolute;left:50%;top:104px;transform:translateX(-50%);width:min(340px,40vw);text-align:center;font-weight:700}#boss i{display:block;height:9px;background:#e4572e;border-radius:4px}
+#x{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #edf1eecc;border-radius:50%}
+#hit{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px #e4572e;opacity:0}
+#zoom{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);min-width:60px;background:#0b0f12cc}#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.45fr);align-items:end;gap:24px;padding:16px max(24px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:linear-gradient(90deg,#0b0f12f2 30%,#0b0f12b8);overflow:auto}#menu[hidden],#intro[hidden]{display:none}
+#mt{display:grid;gap:10px}#menu h1{font-size:clamp(40px,11vh,84px);line-height:.95;margin:0}#menu p{max-width:44ch;margin:0}#job{font-size:20px;min-height:2.6em}#msg{color:#a9b4b8;font-size:15px}#ms{display:flex;flex-wrap:wrap;gap:8px}#go{background:#e4572e;color:#120603;border:0;font-size:21px;min-height:54px;padding:0 28px;justify-self:start}#go:disabled{opacity:.6}
+#world{width:100%;height:auto;align-self:center;cursor:pointer}@media(max-height:480px) and (orientation:landscape){#menu{grid-template-columns:minmax(380px,1fr) minmax(0,1fr)}#ms button{padding:0 8px}}@media(max-height:480px){#menu{padding-bottom:max(12px,env(safe-area-inset-bottom))}#mt{gap:7px}#menu h1{font-size:34px}#job{font-size:17px;min-height:0}#ms{gap:6px}#ms button{min-height:44px;padding:0 9px;font-size:15px}#go{min-height:46px}#msg{font-size:14px}}@media(orientation:portrait){#menu{grid-template-columns:minmax(0,1fr);align-content:end}#world{order:-1}}
+#intro{position:fixed;inset:0;background:#0a1118}#i_g{position:fixed;inset:0;width:100%;height:100%;display:block}#i_hud{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:start;gap:10px;pointer-events:none}#i_goal{background:#0b0f12cc;padding:6px 12px;border-radius:4px;max-width:46vw}.icams{display:flex;gap:6px}
+#i_stick{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;border:2px solid #ffffff55;background:#0b0f1255}#i_nub{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#edf1eebb}#i_act{position:fixed;right:calc(22px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));min-width:104px;min-height:64px;font-size:20px;background:#e4572e;color:#120603;border:0}
+#i_seen{position:fixed;left:50%;top:66px;transform:translateX(-50%);width:min(280px,46vw);text-align:center;font-weight:700;background:#0b0f12cc;padding:6px 12px 10px;border-radius:4px}#i_seen i{display:block;height:8px;background:#ffffff22;border-radius:4px;overflow:hidden}#i_seen b{display:block;height:100%;width:0}#i_fade{position:fixed;inset:0;background:#05080c;opacity:0;pointer-events:none;transition:opacity .35s}
+</style>
+</head><body>
+<canvas id="g"></canvas><div id="hit"></div>
+<div id="hud" hidden><div id="goal"></div><div id="hp"><i></i></div><div id="cards"></div><canvas id="map" width="264" height="264"></canvas>
+<div id="cams"><button id="c0" aria-pressed="true">Set</button><button id="c1" aria-pressed="false">Chase</button><button id="c2" aria-pressed="false">First</button></div>
+<div id="alarm" hidden></div><div id="boss" hidden>Boss mech<i></i></div><div id="say" hidden></div><div id="x" hidden></div>
+<div id="stick"><div id="nub"></div></div><div id="hands"><button id="grab" hidden></button><button id="act" hidden></button><button id="low" hidden></button></div><div id="pad"><button id="wep"></button><button id="fire">Fire</button></div></div>
+<div id="intro" hidden><canvas id="i_g"></canvas><div id="i_hud"><div id="i_goal">Loading the snow base</div><div class="icams"><button id="i_c0" aria-pressed="true">Set</button><button id="i_c1" aria-pressed="false">Chase</button><button id="i_c2" aria-pressed="false">First</button><button id="i_skip">Skip</button></div></div><div id="i_seen" hidden><span id="i_seent"></span><i><b id="i_bar"></b></i></div><div id="i_stick" hidden><div id="i_nub"></div></div><button id="i_act" hidden>Ride up</button><div id="i_fade"></div></div>
+<button id="zoom" hidden aria-label="Reset zoom" onclick="HVZ.set(1)">1x</button>
+<div id="menu"><div id="mt"><h1>Cobra Remission</h1><p id="job"></p><div id="ms"></div><button id="go" disabled>Loading</button><p id="msg">Find the key cards, beat both mechs, set the charges and get out. Pinch to zoom. <a href="../../" style="color:inherit">Hova Matrix</a></p></div><canvas id="world" width="1080" height="426"></canvas></div>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
+<script src="zoom.js?v=1.0"></script>
+<script src="gen.js?v=1.0"></script>
+<script src="land.js?v=1.0"></script>
+<script src="stages.js?v=1.0"></script>
+<script src="intro.js?v=1.0"></script>
+<script src="world.js?v=1.0"></script>
+<script src="game.js?v=1.0"></script>
