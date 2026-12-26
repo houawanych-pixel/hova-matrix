@@ -14,7 +14,7 @@ Expected address after publishing: https://houawanych-pixel.github.io/hova-matri
 
 ## Included
 
-12 pages, project branches, early beta launch links, themed world sections, horizontal galleries, image enlargement, shop category filters and a local permission-request draft.
+11 pages, project branches, early beta launch links, themed world sections, horizontal galleries, image enlargement, shop category filters and a local permission-request draft.
 
 There is one Chronicle Clash game, at https://chronicleclashgame.com/play/. The older test versions are no longer linked. Concept artwork is not current gameplay footage.
 
