@@ -933,7 +933,8 @@ function startRoam() {
   const playerTeam = G.viewerTeam || 'dawn';
   if (ROAM) { ROAM.stop(); ROAM = null; }
   const g0 = G;
-  import('./roam/roam.js').then(m => m.start({ units, playerTeam, hold: () => document.getElementById('title') || (G && G.sheet) ? 'hide' : G && G.duelResult ? 'wait' : '', alive: id => !!(G === g0 && hero(id) && hero(id).alive),
+  import('./roam/roam.js').then(m => m.start({ units, playerTeam, info: id => { const h = hero(id); return h ? { deck: h.def && DECKS[h.def.deckId] ? DECKS[h.def.deckId].label.split(' (')[0] : '', lp: h.lp, flees: h.flees || 0 } : {}; },
+    hold: () => document.getElementById('title') || (G && G.sheet) ? 'hide' : G && G.duelResult ? 'wait' : '', alive: id => !!(G === g0 && hero(id) && hero(id).alive),
     onClash: (a, d) => { if (G !== g0 || G.over) return; G.roamLast = { a, d }; beginEngage(hero(a), hero(d)); } })).then(r => { if (G === g0) ROAM = r; else r.stop(); })
     .catch(e => { console.error(e); log('Free roam could not load: ' + e.message); });
 }
@@ -2399,7 +2400,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.3</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.4</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();

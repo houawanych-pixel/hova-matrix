@@ -2,6 +2,7 @@
    Built on Evertail's engine (core.js: actors, clips, ground look). */
 import { A, THREE, V3, TAU, clamp, lerp, damp, ss, angD, noise, fbm, rng, glb, tex, Actor, loadClips, seeThrough, toLambert, fade, Mason } from './core.js';
 import { decorGeo } from './decor.js';
+import { aurora } from './aurora.js';
 
 const W = 100, D = 100, R = 2, GX = W * R + 1, GZ = D * R + 1, CX = W / 2, CZ = D / 2;
 const HAVE = new Set('baal barnaby bjorn bram brine carmilla coral dario elowen farid fenna gizmo granite hazel helios hexa hrolf indira ironbeard isolde ixa kade kestrel kheper luna marina mei morel moss nana nyx ossa ossian poseus rhea rosa samira tarek tembo thalion tomo wren'.split(' '));
@@ -175,7 +176,7 @@ export async function start(o) {
   const block = (u, on) => { if (on && ['idle', 'run'].includes(u.st)) { act(u, 'block'); u.bk0 = T; u.A.play('Block', { fade: .06 }); } else if (!on && u.st === 'block') { act(u, 'idle'); } };
   const kingNear = u => { const t = u.team === 'dawn' ? 'dusk' : 'dawn', [x, z] = BASE[t]; return kings[t] && o.alive(kings[t].id) && Math.hypot(x - u.x, z - u.z) < 3.2 ? { x, z, id: kings[t].id } : null; };
   let paused = false, T = 0, OV = null;
-  const clash = (a, dId, why) => { paused = true; msg(why || 'DUEL!'); host.querySelector('canvas').style.filter = 'brightness(1.6)'; setTimeout(() => { host.style.display = 'none'; host.querySelector('canvas').style.filter = ''; o.onClash(a.id, dId); }, 650); };
+  const clash = (a, dId, why) => { paused = true; AU && AU.log(`${a.name} starts a duel with ${dId} (${why})`); msg(why || 'DUEL!'); host.querySelector('canvas').style.filter = 'brightness(1.6)'; setTimeout(() => { host.style.display = 'none'; host.querySelector('canvas').style.filter = ''; o.onClash(a.id, dId); }, 650); };
   function strike(u) { // the blade comes down: dodge, parry, block or hit
     const M = MOVES[u.mv], kg = kingNear(u); const tg = units.filter(e => live(e) && e.team !== u.team).find(e => { const dx = e.x - u.x, dz = e.z - u.z; return Math.hypot(dx, dz) < M.reach && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; });
     if (!tg) { if (kg && Math.abs(angD(u.a, Math.atan2(kg.x - u.x, kg.z - u.z))) < 1.4) clash(u, kg.id, 'CRYSTAL ATTACK!'); return; }
@@ -208,6 +209,9 @@ export async function start(o) {
     return [Math.sin(a) * .85, Math.cos(a) * .85];
   }
   /* loop */
+  let auP = false; const AU = aurora({ scene, host, me: () => me, busy: () => paused, pause: v => { auP = v; last = performance.now(); }, mute: () => !!(o.muted && o.muted()),
+    state: () => { const i = o.info ? o.info(me.id) : {}, foes = units.filter(e => live(e) && e.team !== me.team).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)), f = foes[0], dir = f ? ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][((Math.round(Math.atan2(f.x - me.x, -(f.z - me.z)) * 180 / Math.PI / 45) % 8) + 8) % 8] : '';
+      return `PLAYER NOW: playing ${me.name} on the ${me.team === 'dawn' ? 'Blue' : 'Red'} team, deck ${i.deck || 'unknown'}, ${i.lp ?? '?'} LP, ${3 - (i.flees || 0)} flees left. Position x ${me.x.toFixed(0)} z ${me.z.toFixed(0)}, doing ${me.st}. Nearest enemy: ${f ? `${f.name}${f.wander ? ' (wanderer)' : ''}, ${Math.hypot(f.x - me.x, f.z - me.z).toFixed(0)} m to the ${dir}` : 'none'}. Allies alive: ${units.filter(u => u.team === me.team && live(u)).map(u => u.name).join(', ')}.`; } });
   const camT = new V3(me.x, 0, me.z); let last = performance.now(), raf;
   function step(dt) {
     T += dt; fade.uT.value = T;
@@ -235,8 +239,9 @@ export async function start(o) {
     zoomT -= dt; if (zoomT < 0) zoom = damp(zoom, 1, 3, dt); const pit = .95, dist = (innerWidth < innerHeight ? 30 : 24) * zoom; cam.position.set(camT.x, camT.y + Math.sin(pit) * dist, camT.z + Math.cos(pit) * dist); cam.lookAt(camT.x, camT.y + .6, camT.z); if (OV) { cam.position.set(OV[0], OV[2], OV[1] + OV[2] * .35); cam.lookAt(OV[0], 0, OV[1]); scene.fog.far = 400; if (cam.far < 400) { cam.far = 400; cam.updateProjectionMatrix(); } }
     fade.uH.value.set(me.x, hAt(me.x, me.z) + 1, me.z).applyMatrix4(cam.matrixWorldInverse);
     sun.position.set(camT.x + 10, camT.y + 22, camT.z + 6); sun.target.position.copy(camT);
+    AU.update(dt, cam, hAt);
   }
-  function frame(now) { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; const held = o.hold && o.hold(); host.style.visibility = held === 'hide' ? 'hidden' : ''; if (held === 'hide') return; if (!paused && !held) step(dt); R3.render(scene, cam); }
+  function frame(now) { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; const held = o.hold && o.hold(); host.style.visibility = held === 'hide' ? 'hidden' : ''; if (held === 'hide') return; if (!paused && !held && !auP) step(dt); R3.render(scene, cam); }
   raf = requestAnimationFrame(frame);
   host.querySelector('[data-k=swap]').addEventListener('click', () => { const mine = units.filter(u => u.team === me.team && live(u)); if (mine.length < 2) return; me = mine[(mine.indexOf(me) + 1) % mine.length]; msg('Now playing ' + me.name); });
   setTimeout(() => msg('Find the enemy and SLASH!'), 600);
@@ -247,7 +252,7 @@ export async function start(o) {
       const [a, d] = [units.find(u => u.id === info.a), units.find(u => u.id === info.d)]; if (a && d) { const k = Math.atan2(a.x - d.x, a.z - d.z); a.kx = Math.sin(k) * 6; a.kz = Math.cos(k) * 6; d.kx = -a.kx; d.kz = -a.kz; a.cd = d.cd = 2.5; }
       if (!live(me)) { const n = units.find(u => u.team === me.team && live(u)); if (n) { me = n; msg('Now playing ' + me.name); } }
     },
-    debug: { ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
+    debug: { aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
     stop() { cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); R3.dispose(); host.remove(); css.remove(); }
   };
 }
