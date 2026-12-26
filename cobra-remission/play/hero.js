@@ -28,3 +28,32 @@ z.m={update(dt){hitT-=dt;if(aim>0)aim-=dt;if(one&&(oneT-=dt)<=0)one='';if(full&&
  // legs twist as he runs: turn the waist back so the gun stays on target
  if(aw>.02){for(let n=0;n<2;n++){const[y,p]=look();turn('Waist',ax.set(0,1,0),(ref[0]-y)*aw);z.w.updateMatrixWorld(true);ax.set(1,0,0).applyQuaternion(z.w.getWorldQuaternion(q1));turn('Waist',ax,-(ref[1]-p)*aw);z.w.updateMatrixWorld(true)}}}};
 z.st=()=>({leg:L.now,top:U.now,full,gun:guns.findIndex(g=>g.visible)});z.b=b;z.reset();return z};
+
+// Guards: a carbine in the hands, legs and upper body on separate clips so they can aim while they move.
+window.HVGuard=(T,z,clips)=>{
+const LEG=/^(BoneRoot|Hip|Pelvis|[LR]_(Thigh|Calf|Foot|Toe|Knee))/,mx=z.m,b={};z.w.traverse(o=>{if(o.isBone)b[o.name]=o});mx.stopAllAction();
+const part=leg=>{const A={};for(const c of clips){const q=c.clone();q.tracks=q.tracks.filter(t=>LEG.test(t.name)==leg);q.name+=leg?'_l':'_u';const k=c.name.replace(/^idle_guard$/,'stand');A[k]=mx.clipAction(q);if(/^(punch|hit_|fall|dive)/.test(k)){A[k].setLoop(T.LoopOnce);A[k].clampWhenFinished=true}}
+ return{A,now:'',play(k,r=1,f=.18){if(!A[k])k='stand';if(this.now!=k){A[this.now]?.fadeOut(f);A[k].reset().fadeIn(f).play();this.now=k}A[k].timeScale=r}}};
+const L=part(true),U=part(false);let aim=0,want=0,one='',oneT=0;
+const steel=new T.MeshStandardMaterial({color:0x15181b,roughness:.5,metalness:.55}),poly=new T.MeshStandardMaterial({color:0x08090a,roughness:.9});
+const plate=(o,w,m)=>{const s=new T.Shape(o.map(p=>new T.Vector2(...p))),g=new T.ExtrudeGeometry(s,{depth:w-.006,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:2});g.translate(0,0,-(w-.006)/2);g.rotateY(-Math.PI/2);return new T.Mesh(g,m)};
+const tube=(p,m,y)=>{const g=new T.LatheGeometry(p.map(q=>new T.Vector2(q[1],q[0])),14);g.rotateX(Math.PI/2);g.translate(0,y,0);return new T.Mesh(g,m)};
+const gun=new T.Group();gun.add(
+ plate([[-.1,.03],[-.1,.075],[-.02,.09],[.2,.09],[.22,.075],[.22,.03],[.1,.022]],.04,steel),// receiver
+ plate([[-.1,.07],[-.34,.075],[-.36,.06],[-.36,-.03],[-.33,-.04],[-.27,.0],[-.1,.03]],.034,poly),// stock
+ plate([[-.03,.03],[.01,.03],[-.005,-.03],[-.02,-.095],[-.06,-.1],[-.066,-.088],[-.045,-.02]],.03,poly),// grip
+ plate([[.06,.025],[.12,.025],[.135,-.11],[.15,-.17],[.105,-.18],[.085,-.12]],.026,steel),// magazine
+ plate([[.2,.028],[.46,.034],[.47,.045],[.47,.08],[.46,.088],[.2,.088]],.046,poly),// handguard
+ plate([[.0,.09],[.02,.118],[.16,.118],[.17,.09]],.02,steel),// sight rail
+ tube([[.46,.004],[.46,.013],[.6,.013],[.6,.019],[.66,.019],[.66,.008]],steel,.06));
+z.A.fire.reset().play();z.A.fire.time=.3;mx.update(0);z.w.updateMatrixWorld(true);const wp=(n,v=new T.Vector3())=>v.setFromMatrixPosition(b[n].matrixWorld),inv=new T.Matrix4().copy(b.R_Hand.matrixWorld).invert(),at=wp('R_Hand').lerp(wp('R_Mid1'),.8).add(new T.Vector3(0,.035,.0));
+// point it where the hands point in the firing pose
+gun.applyMatrix4(new T.Matrix4().makeTranslation(at.x,at.y,at.z).premultiply(inv));b.R_Hand.add(gun);mx.stopAllAction();
+z.play=(k,r=1)=>{if(!L.A[k])k='stand';if(one){L.play(/^(hit_|fall|dive)/.test(one)?one:k,r);U.play(one,1,.1)}else{const still=k=='stand'||k=='idle';L.play(aim>.5&&still?'fire':k,aim>.5&&still?.6:r);U.play(aim>.5?'fire':k,aim>.5?.6:r)}z.now=k};
+z.aim=v=>{want=v?1:0};z.once=(k,t)=>{if(one==k&&oneT>0)return;one=k;oneT=t||U.A[k].getClip().duration;U.now=''};
+const q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),ax=new T.Vector3(),v1=new T.Vector3();
+const dir=()=>{z.w.updateMatrixWorld(true);v1.set(0,0,1).transformDirection(gun.matrixWorld).applyQuaternion(z.w.getWorldQuaternion(q1).invert());return[Math.atan2(v1.x,v1.z),Math.asin(Math.max(-1,Math.min(1,v1.y)))]};
+const turn=(bn,axis,a)=>{b[bn].getWorldQuaternion(q1);q2.setFromAxisAngle(axis,a);b[bn].parent.getWorldQuaternion(q3).invert();b[bn].quaternion.copy(q3.multiply(q2).multiply(q1))};
+z.m={update(dt){aim+=(want-aim)*Math.min(1,dt*10);if(one&&(oneT-=dt)<=0)one='';mx.update(dt);
+ // legs lean and twist as he runs: bring the waist back so the muzzle stays level and on target
+ if(aim>.5&&!one&&U.now=='fire'&&L.now!='fire')for(let n=0;n<2;n++){const[y,p]=dir();turn('Waist',ax.set(0,1,0).applyQuaternion(z.w.getWorldQuaternion(q1)),-y);z.w.updateMatrixWorld(true);ax.set(1,0,0).applyQuaternion(z.w.getWorldQuaternion(q1));turn('Waist',ax,p)}}};z.gun=gun;z.st=()=>({leg:L.now,top:U.now});z.play('stand');return z};
