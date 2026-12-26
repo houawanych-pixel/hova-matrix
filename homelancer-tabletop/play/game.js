@@ -16,9 +16,10 @@ function world(S) {
   const map = D.terrain(S.places), pos = {}, lane = new Set(); S.places.forEach(p => { pos[p.id] = { c: Math.floor((p.x - 1) * D.Q), r: Math.floor((p.y - 1) * D.Q), n: p.n }; });
   for (const [a, b] of S.lanes) { const p = pos[a], q = pos[b], n = Math.max(Math.abs(p.c - q.c), Math.abs(p.r - q.r)); for (let i = 0; i <= n; i++) lane.add(D.key(Math.round(p.c + (q.c - p.c) * i / n), Math.round(p.r + (q.r - p.r) * i / n))); }
   const rocks = new Set(); for (const p of S.places) if (p.rocks) for (let c = 0; c < D.N; c++) for (let r = 0; r < D.N; r++) if (Math.hypot((p.x - 1) * D.Q - c - .5, (p.y - 1) * D.Q - r - .5) < p.r * D.Q) rocks.add(D.key(c, r));   // asteroids slow you down (owner)
+  const cloud = new Set([...map.cover].filter(k => !rocks.has(k)));
   const line = (p, q) => { const n = Math.max(Math.abs(p.c - q.c), Math.abs(p.r - q.r)); return Array.from({ length: n + 1 }, (_, i) => ({ c: Math.round(p.c + (q.c - p.c) * i / n), r: Math.round(p.r + (q.r - p.r) * i / n) })); };
   const route = (a, b) => { const from = { [a]: null }, q = [a]; while (q.length) { const x = q.shift(); if (x === b) break; for (const [m, n] of S.lanes) for (const [u, v] of [[m, n], [n, m]]) if (u === x && !(v in from)) { from[v] = x; q.push(v); } } if (!(b in from)) return line(pos[a], pos[b]); const ids = []; for (let x = b; x; x = from[x]) ids.unshift(x); return ids.slice(1).flatMap((x, i) => line(pos[ids[i]], pos[x])); };
-  const stops = S.places.filter(p => p.p <= 4 && p.g !== 3 && p.id !== 'solara-star').map(p => p.id); return { map, pos, lane, route, rocks, line, stops };
+  const stops = S.places.filter(p => p.p <= 4 && p.g !== 3 && p.id !== 'solara-star').map(p => p.id); return { map, pos, lane, route, rocks, cloud, line, stops };
 }
 function fresh(p) { Object.assign(p, { ...H.LIFE[p.mark], supers: 0, missiles: 30, mines: D.MARKS[p.mark].mines, boosts: D.MARKS[p.mark].boosts, tubes: D.MARKS[p.mark].tubes, repair: 1, shieldfix: 1, nukes: 0 }); }
 const pilot = (W, name, human) => { const p = { name, human, rank: 0, mark: 0, level: 4, credits: 0, gun: { type: 'pulse', tier: 0 }, c: W.pos['liberty-hub'].c, r: W.pos['liberty-hub'].r, job: null, leg: null, at: 0, stage: 0, left: 10, rolls: 0, used: 0, done: null, hold: [], run: null }; fresh(p); return p; };
@@ -41,7 +42,7 @@ function attempt(G, d, x) {
 function mend(p) { Object.assign(p, H.LIFE[p.mark]); p.boosts = D.MARKS[p.mark].boosts; }
 const dent = p => H.LIFE[p.mark].shield + H.LIFE[p.mark].hull - p.shield - p.hull;           // docking doesn't heal you any more: a repair costs 50 a point (owner: it was pointless to fight a pilot who flies home and heals for nothing)
 // Boarding: each pilot has their own rooms on the table (p.run) and plays one boarding turn on each of their turns. Everyone else carries on where they are.
-function begin(G) { const p = me(G); p.flown = p.acted = p.rolled = 0; if (p.run) { R.end(p.run); return; } arrive(G, p); if (dock(G, p)) p.boosts = D.MARKS[p.mark].boosts; }
+function begin(G) { const p = me(G); p.flown = p.acted = p.rolled = 0; if (p.run) { R.end(p.run); return; } if (p.foe) return; arrive(G, p); if (dock(G, p)) p.boosts = D.MARKS[p.mark].boosts; }
 function arrive(G, p) {                                                                      // at the waypoint: you're aboard, or it's time to roll
   if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, Math.min(2, j.rank), G.random ? null : R.setmap(MAPS, j.deck)); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? quick(p) ? 1 : H.ROLLS : 0;
 }
@@ -51,16 +52,16 @@ function boarded(G) {                                                           
 }
 function end(G) { if (G.over !== null) return; G.turn = (G.turn + 1) % G.P.length; if (!G.turn) G.round++; begin(G); }
 // Trade lanes slide you along. In the digital game you fly free at about 3,000 m/s and ride a lane at 10,000, so three lane squares count as one.
-const step3 = (W, k, q) => W.lane.has(k) && W.lane.has(q) ? 1 : W.rocks.has(q) ? LANE * 2 : LANE;   // in thirds of a square: a lane is quick, asteroids are slow
-function ways(W, c0, r0, max) {                                                              // cheapest way to every square, counted in thirds of a square
+const step3 = (W, k, q) => W.lane.has(k) && W.lane.has(q) ? 1 : LANE;                           // in thirds of a square: a lane is quick
+function ways(W, c0, r0, max, f = step3) {                                                              // cheapest way to every square, counted in thirds of a square
   const N = D.N, at = new Map([[D.key(c0, r0), { d: 0, from: null }]]), rows = [[[c0, r0]]];
   for (let d = 0; d < rows.length; d++) for (const [c, r] of rows[d] || []) {
     const k = D.key(c, r); if (at.get(k).d !== d) continue; const on = W.lane.has(k);
-    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const x = c + i, y = r + j, q = D.key(x, y), n = d + step3(W, k, q); if ((!i && !j) || x < 0 || y < 0 || x >= N || y >= N || W.map.solid.has(q) || n > max || (at.has(q) && at.get(q).d <= n)) continue; at.set(q, { d: n, from: k }); (rows[n] = rows[n] || []).push([x, y]); }
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const x = c + i, y = r + j, q = D.key(x, y), n = d + f(W, k, q); if ((!i && !j) || x < 0 || y < 0 || x >= N || y >= N || W.map.solid.has(q) || n > max || (at.has(q) && at.get(q).d <= n)) continue; at.set(q, { d: n, from: k }); (rows[n] = rows[n] || []).push([x, y]); }
   }
   return at;
 }
-const free = (G, p) => G.over === null && !p.flown && !p.fight && !p.acted && !p.run;
+const free = (G, p) => G.over === null && !p.flown && !p.fight && !p.acted && !p.run && !p.foe;
 function reach(G) { const p = me(G), out = new Map(); if (!free(G, p)) return out; for (const [k, v] of ways(G.W, p.c, p.r, D.MARKS[p.mark].move * LANE)) if (v.d) out.set(k, Math.ceil(v.d / LANE)); return out; }
 const cells = k => { const [c, r] = k.split(',').map(Number); return { c, r }; }, cost = (W, o) => o.slice(1).reduce((n, q, i) => n + (W.map.solid.has(q) ? 999 : step3(W, o[i], q)), 0), ray = (W, a, b) => W.line(cells(a), cells(b)).map(q => D.key(q.c, q.r));
 function path(G, k) {                                                                        // the squares it passes, first to last. Straight there if you can make it, no zigzags
@@ -72,11 +73,42 @@ function track(G, o) {                                                          
   const W = G.W, turns = new Set(Object.values(W.pos).map(q => D.key(q.c, q.r))), n = o.length - 1, dir = i => { const a = cells(o[i]), b = cells(o[i + 1]); return (b.c - a.c) + ',' + (b.r - a.r); }, on = i => W.lane.has(o[i]) && W.lane.has(o[i + 1]); if (n < 2) return o; const out = [o[0]]; let s = 0;
   for (let i = 1; i < n; i++) if (on(i) !== on(i - 1) || on(i) && turns.has(o[i])) { out.push(o[i]); s = i; } else if (!on(i) && ray(W, o[s], o[i + 1]).some((q, j) => { const a = cells(q), b = cells(o[s + j] || q); return D.cheb(a, b) > 1; })) { out.push(o[i]); s = i; } out.push(o[n]); return out;
 }
-function turnsTo(G, id) { const p = me(G), t = G.W.pos[id], b = home2(G, t), k = D.key(p.c, p.r); return b.has(k) ? Math.max(1, Math.ceil((b.get(k).d - LANE) / (D.MARKS[p.mark].move * LANE))) : 0; }
-const home2 = (G, t) => { const id = 'd' + t.c + ',' + t.r; return G.W[id] || (G.W[id] = ways(G.W, t.c, t.r, 9999)); };
-function fly(G, k) {
-  const p = me(G); if (!reach(G).has(k)) return null; [p.c, p.r] = k.split(',').map(Number); p.flown = true; const e = { at: k, dock: dock(G, p) };
-  if (e.dock) p.boosts = D.MARKS[p.mark].boosts; if (p.course && near(p, G.W.pos[p.course])) p.course = null; while (leg(p) && !leg(p).waves && near(p, leg(p))) step(p, e); hand(G, p, e); if (waiting(G, p)) { e.found = true; arrive(G, p); } return e;
+// Flying somewhere far, two ways (owner, Dec 25, 2026): straight through, which is quick if nothing happens, or around the clouds and rocks, which takes longer.
+const risky = (W, q) => !W.lane.has(q) && (W.cloud.has(q) || W.rocks.has(q)), wary = (W, k, q) => step3(W, k, q) + (risky(W, q) ? 60 : 0), sum3 = (W, o, f) => o.slice(1).reduce((n, q, i) => n + (W.map.solid.has(q) ? 999 : f(W, o[i], q)), 0);
+const field = (G, t, avoid) => { const id = (avoid ? 'a' : 'd') + t.c + ',' + t.r; return G.W[id] || (G.W[id] = ways(G.W, t.c, t.r, 9999, avoid ? wary : step3)); };
+function smooth(W, o, f) {
+  const out = [o[0]], put = l => out.push(...l.slice(1)), pull = l => { if (l.length < 3) { put(l); return; } const s = ray(W, l[0], l[l.length - 1]); if (sum3(W, s, f) <= sum3(W, l, f)) put(s); else { const m = l.length >> 1; pull(l.slice(0, m + 1)); pull(l.slice(m)); } };
+  for (let i = 0; i < o.length - 1;) { const on = j => W.lane.has(o[j]) && W.lane.has(o[j + 1]), v = on(i); let j = i + 1; while (j < o.length - 1 && on(j) === v) j++; if (v) put(o.slice(i, j + 1)); else pull(o.slice(i, j + 1)); i = j; } return out;
+}
+// Going through clouds or rocks, roll 1D6 (owner): 1 or 2 you're clear, 3 or 4 asteroids slow you down and cost you the turn, 5 or 6 pirates. Once through the trouble, you get the rest of the way.
+// In open space only a 6 is trouble: pirates. Trade lanes and going around are safe.
+const ZONE = { lane: { n: 'trade lane', on: 0 }, open: { n: 'open space', on: 1 }, rocks: { n: 'asteroids', on: 4 }, nebula: { n: 'nebula', on: 4 } }, trouble = (z, n) => z === 'lane' ? null : z === 'open' ? n === 6 ? 'pirates' : null : n < 3 ? null : n < 5 ? 'rocks' : 'pirates';
+function zone(W, o) { const q = o.slice(1).filter(k => !W.lane.has(k)); return q.some(k => W.cloud.has(k)) ? 'nebula' : q.some(k => W.rocks.has(k)) ? 'rocks' : q.length > 2 ? 'open' : 'lane'; }
+function course(G, t, avoid) {                                                              // the whole way there, how many turns it takes, and how far you get now
+  const W = G.W, p = me(G), max = D.MARKS[p.mark].move * LANE, f = avoid ? wary : step3, at = field(G, t, avoid), k = D.key(p.c, p.r); if (D.cheb(p, t) <= 1 || !at.has(k)) return null;
+  let o = []; for (let q = k; q; q = at.get(q).from) { o.push(q); if (D.cheb(cells(q), t) <= 1) break; } const end = o[o.length - 1], len = l => Math.ceil(sum3(W, l, step3) / max); if (!avoid) { const s = ray(W, k, end); if (len(s) <= len(o)) o = s; } o = smooth(W, o, f);
+  let n = 0, i = 1; while (i < o.length && n + step3(W, o[i - 1], o[i]) <= max) { n += step3(W, o[i - 1], o[i]); i++; } const now = o.slice(0, i); return { cells: now, k: now[now.length - 1], turns: len(o), zone: zone(W, now), all: zone(W, o), avoid };
+}
+function routes(G, t) {                                                                       // both ways. Around always takes longer: that's the price of being safe
+  const thru = course(G, t), W = G.W; if (!thru) return { thru: null, around: null }; const bad = ['nebula', 'rocks'].includes(thru.all) && !me(G).clear; if (!bad) return { thru, around: null };
+  const a = course(G, t, true); if (['nebula', 'rocks'].includes(a.all)) return { thru, around: null };          // it's in there: no way around
+  if (a.turns <= thru.turns) { a.turns = thru.turns + 1; const all = sum3(W, a.cells, step3) , cap = Math.max(LANE, Math.floor(all * (a.turns - 1) / a.turns)); let n = 0, i = 1; while (i < a.cells.length && n + step3(W, a.cells[i - 1], a.cells[i]) <= cap) { n += step3(W, a.cells[i - 1], a.cells[i]); i++; } if (i > 1) { a.cells = a.cells.slice(0, i); a.k = a.cells[i - 1]; } }
+  return { thru, around: a };
+}
+function fly(G, k, way, safe, d = n => 1 + Math.floor(Math.random() * n)) {                  // way: the squares from course(), or nothing for a short hop
+  const p = me(G); if (!free(G, p)) return null; const W = G.W, o = way || (reach(G).has(k) ? path(G, k) : []); if (o.length < 2) return null; const e = {}, l = leg(p), z = safe || p.clear || risky(W, o[0]) ? 'lane' : zone(W, o), spot = q => l && near(cells(q), l) || DOCKS.some(x => near(cells(q), W.pos[x])); p.flown = true; p.clear = false;
+  if (z !== 'lane') {
+    e.die = d(6); const t = trouble(z, e.die); if (t) { const bad = o.slice(1).filter(q => !spot(q) && !W.lane.has(q) && (z === 'open' || risky(W, q))), q = bad[bad.length >> 1]; if (q) {
+      [p.c, p.r] = q.split(',').map(Number); p.clear = true; e.at = q; e.cells = o.slice(0, o.indexOf(q) + 1); e.foe = t; if (t === 'pirates') p.foe = { left: H.WAVE, z }; return e; } }
+  }
+  e.cells = o; e.at = o[o.length - 1]; [p.c, p.r] = e.at.split(',').map(Number); e.dock = dock(G, p);
+  if (e.dock) p.boosts = D.MARKS[p.mark].boosts; if (p.course && near(p, W.pos[p.course])) p.course = null; while (leg(p) && !leg(p).waves && near(p, leg(p))) step(p, e); hand(G, p, e); if (waiting(G, p)) { e.found = true; arrive(G, p); } return e;
+}
+const LOOT = 500, HURT = 10, SHOOT = 4;
+function face(G, d, how) {                                                                   // a pirate wave, ten ships: roll twice, each hit takes out half. Two hits and you win; one hit counts next turn (owner)
+  const p = me(G), f = p.foe; if (!f || p.acted) return null; if (how === 'boost') { if (p.boosts < 1) return null; p.boosts--; p.foe = null; return { boost: true, foe: f }; }
+  const e = { dice: [], foe: f, lost: 0 }; p.acted = true; for (let i = 0; i < 2 && f.left > 0; i++) { const n = d(6); e.dice.push(n); if (n >= SHOOT) f.left -= H.HIT; else e.lost += HURT; }
+  const a = Math.min(p.shield, e.lost); p.shield -= a; p.hull = Math.max(0, p.hull - e.lost + a); e.left = f.left; if (!p.hull) { lost(G, p); e.lostShip = true; } else if (f.left <= 0) { p.foe = null; e.win = true; e.loot = LOOT; p.credits += LOOT; } return e;
 }
 function step(p, e) {                                                                        // this part of the mission is done
   const j = p.job; p.at++; p.stage = 0; p.left = H.WAVE; if (leg(p)) { p.leg = leg(p); return; } p.job = p.leg = null; if (j.id === 'kraeg') { p.hold.push(j); e.got = j; } else if (j.kind === 'board') e.pay = [...(e.pay || []), j]; else if (j.kind === 'escort') { e.pay = [...(e.pay || []), j]; e.cargo = true; } else { p.hold.push(j); e.got = j; }
@@ -105,7 +137,7 @@ function settle(G, p, e) {                                                      
 const inFight = f => (G, ...a) => { const p = me(G); return p.fight ? settle(G, p, f(p, ...a)) : null; };
 const shoot = inFight(H.roll), blast = inFight(H.shot), nuke = inFight(H.nuke);
 function kit(G, k, d) { const p = me(G); if (p.run) return null; if (p.fight) return settle(G, p, H.use(p, k, d)); const at = k === 'repair' ? 'hull' : 'shield', top = H.LIFE[p.mark][at]; if (p.acted || !p[k] || p[at] >= top) return null; p[k]--; p[at] = Math.min(top, p[at] + H.KIT); p.acted = true; return { kit: k }; }
-function lost(G, p) { const h = G.W.pos['liberty-hub']; p.job = p.leg = p.run = p.course = null; p.hold = []; p.done = null; p.fight = false; p.rolls = 0; p.c = h.c; p.r = h.r; fresh(p); }
+function lost(G, p) { const h = G.W.pos['liberty-hub']; p.job = p.leg = p.run = p.course = p.foe = null; p.clear = false; p.hold = []; p.done = null; p.fight = false; p.rolls = 0; p.c = h.c; p.r = h.r; fresh(p); }
 // ---- shop
 function price(G, w) {
   const p = me(G), m = D.MARKS[p.mark]; if (w === 'mark') return p.mark < 2 ? { n: 1, cost: UPGRADE[p.mark + 1] } : { n: 0, cost: 0 };
@@ -119,7 +151,7 @@ function buy(G, w) {
   else { const m0 = D.MARKS[p.mark]; p.mark++; p.level = LEVEL[p.mark]; const m = D.MARKS[p.mark]; p.mines += m.mines - m0.mines; p.tubes = m.tubes; mend(p); } return true;
 }
 // ---- pilot against pilot: a duel game around the two of them, for one volley
-function targets(G) { const p = me(G); if (G.over !== null || p.acted || p.fight || p.run || dock(G, p)) return []; return G.P.map((q, i) => i).filter(i => i !== G.turn && !dock(G, G.P[i]) && !waiting(G, G.P[i]) && D.cheb(p, G.P[i]) <= D.RANGE); }
+function targets(G) { const p = me(G); if (G.over !== null || p.acted || p.fight || p.run || p.foe || dock(G, p)) return []; return G.P.map((q, i) => i).filter(i => i !== G.turn && !dock(G, G.P[i]) && !waiting(G, G.P[i]) && D.cheb(p, G.P[i]) <= D.RANGE); }
 function attack(G, i, n) { if (!targets(G).includes(i)) return null; const g = D.game(G.W.map, me(G), G.P[i]), s = D.fire(g, n); if (!s) return null; me(G).acted = me(G).flown = true; return { g, s, i }; }
 function strike(G, v, boost) { D.finish(v.g, v.s, boost); if (v.g.over !== null) { const a = me(G), b = G.P[v.i]; v.took = b.hold.slice(); a.hold.push(...v.took); lost(G, b); v.kill = true; } return v; }
 // ---- the computer pilot
@@ -131,16 +163,13 @@ function wants(G) {
 }
 function think(G) {
   const p = me(G); if (p.run) return { do: 'aboard' };
+  if (p.foe) { if (p.acted) return { do: 'end' }; if (p.boosts && (p.hold.length || p.shield + p.hull <= 40)) return { do: 'face', how: 'boost' }; if (p.shield + p.hull <= 2 * HURT) { if (p.shieldfix && p.shield < H.LIFE[p.mark].shield) return { do: 'kit', k: 'shieldfix' }; if (p.repair && p.hull < H.LIFE[p.mark].hull) return { do: 'kit', k: 'repair' }; } return { do: 'face', how: 'fight' }; }
   if (p.fight && quick(p)) { if (p.shield + p.hull <= MISS) { if (p.shieldfix && p.shield < H.LIFE[p.mark].shield) return { do: 'kit', k: 'shieldfix' }; if (p.repair && p.hull < H.LIFE[p.mark].hull) return { do: 'kit', k: 'repair' }; } return { do: 'try', x: need(p) > 4 && p.nukes ? 'nuke' : need(p) > 3 && p.supers ? 'super' : '' }; }
   if (p.fight) { const b = H.boss(p), low = p.hull + p.shield <= (b ? H.BOSS[p.job.rank].gun[0] * H.BOSS[p.job.rank].gun[1] * .8 : 20); if (low && !(b && p.left < 9)) { if (p.shieldfix && p.shield < H.LIFE[p.mark].shield) return { do: 'kit', k: 'shieldfix' }; if (p.repair && p.hull < H.LIFE[p.mark].hull) return { do: 'kit', k: 'repair' }; } if (p.nukes && p.rolls === H.ROLLS && p.left > (b ? 25 : 5)) return { do: 'nuke' }; return b ? { do: 'shot', big: p.supers > 0 && p.left > 12 } : { do: 'roll' }; }
   if (p.job && p.rolled && !p.flown && (p.job.rank > p.rank + (p.rank === 0 && p.mark && p.job.kind !== 'board' ? 1 : 0) || (p.job.rank < p.rank && p.rolled < 2))) return { do: 'drop' }; if (p.acted) return { do: 'end' };
   if (dock(G, p)) { const w = wants(G); if (w) return { do: 'buy', w }; if (canRoll(G) && !p.hold.length) return { do: 'mission', b: p.rank === 3 && p.mark >= 1 ? 'hunt' : !p.rolled && p.rank < 3 && Math.random() < .25 ? 'board' : p.rank < 2 && p.credits < 1500 ? 'lane' : 'bounty' }; }
   const t = targets(G).filter(i => G.P[i].hold.length || G.P[i].hull < 30); if (t.length && !p.hold.length && p.missiles > 12 && p.hull > 25) return { do: 'attack', i: t[0], n: Math.min(p.tubes, p.missiles) };
-  if (!p.flown) { const g = way(G), k = g && best(G, g); if (k) return { do: 'fly', k }; } return { do: 'end' };
-}
-function best(G, t) {                                                                         // the square this turn that leaves the least still to fly
-  const p = me(G); if (D.cheb(p, t) <= 1) return null; const back = home2(G, t); let b = null;
-  for (const [k, d] of reach(G)) { const w = (back.has(k) ? back.get(k).d : 999) * 100 + d; if (!b || w < b.w) b = { w, k }; } return b && b.k;
+  if (!p.flown) { const g = way(G), q = g ? routes(G, g) : {}, c = q.around && (p.hold.length || p.shield + p.hull <= 40) ? q.around : q.thru; if (c) return { do: 'fly', k: c.k, cells: c.cells, safe: c === q.around }; } return { do: 'end' };
 }
 // ---- keep a game for later: everything but the board itself, which never changes
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
@@ -150,6 +179,6 @@ function unpack(W, s) {
   for (const p of G.P) if (p.run) { const r = p.run, own = r.cards; r.rnd = Math.random; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARD[src], id, src }; } }
   return G;
 }
-const api = { H, D, R, pack, unpack, boarded, quick, need, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, turnsTo, dent, FIX, ways, fly, canRoll, mission, hunt, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, best };
+const api = { H, D, R, pack, unpack, boarded, quick, need, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, canRoll, mission, hunt, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
 if (node) module.exports = api; else root.GAME = api;
 })(this);

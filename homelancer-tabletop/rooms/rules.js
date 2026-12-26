@@ -47,7 +47,7 @@ function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null) {
   if (map) { G.fixed = true; for (const [id, x, y, r] of map) lay(G, id, { x, y, r }); G.placed.sort((a, b) => (G.cards[b.id].kind === 'start') - (G.cards[a.id].kind === 'start')); }
   else {
     const lab = all.find(c => c.id.endsWith('30')).id, g = mix(c => c.guard && c.id !== lab), last = tier + 2, end = k => last === k ? is(job).id : letter + GATE[KEYS[k]], med = all.find(c => c.kitroom).id; G.dice = true; G.last = last; G.soldiers = new Map();
-    G.keys.push('Y'); const L = [[], [is('loot').id, g.pop(), end(1)], [is('safe').id, g.pop(), end(2)]]; if (last > 2) L.push([med, place === 'base' || rnd() < .5 ? lab : g.pop(), end(3)]); if (last > 3) L.push(job === 'kraeg' ? [is('boss').id] : [is('boss').id, is(job).id]);
+    G.extra = mix(c => !c.guard && !c.kitroom); G.keys.push('Y'); const L = [[], [is('loot').id, g.pop(), end(1)], [is('safe').id, g.pop(), end(2)]]; if (last > 2) L.push([med, place === 'base' || rnd() < .5 ? lab : g.pop(), end(3)]); if (last > 3) L.push(job === 'kraeg' ? [is('boss').id] : [is('boss').id, is(job).id]);
     G.layers = L.map((c, k) => ({ halls: c.length ? HALLS[k] : 0, cards: shuffle(c, rnd) })); lay(G, is('start').id, { x: 0, y: 0, r: 0, L: 1 });
   }
   G.state[is('start').id].seen = true; const s = doorsOf(is('start'), G.placed[0]).find(d => d.key === 'start'), o = OUT[s.s]; G.home = [s.x - (o[0] > 0 ? 1 : 0) + (o[0] ? 0 : -1), s.y - (o[1] > 0 ? 1 : 0) + (o[1] ? 0 : -1)]; G.at = [...G.home]; return G;
@@ -97,7 +97,9 @@ function works(G, id, p, k) {                                                   
 }
 function draw(G, d) {                                                            // open a door: roll a hall, or turn that color's cards until one fits. Halls are free; a room is your action.
   const l = G.layers[d.L], a = G.placed[0].id[0]; G.cross = a + '22';
-  if (l.halls) { for (let i = 0; i < 40; i++) { const roll = die(G), src = a + HALL[roll], f = fits(G, src, d).filter(p => works(G, src, p, d.L)); if (f.length) { const id = src + '#' + (++G.n); G.cards[id] = { ...G.cards[src], id, src }; l.halls--; const eye = die(G), n = WATCH[d.L][eye]; if (n) G.soldiers.set(id, n); return { id, f, d, roll, eye, n }; } } l.halls = 0; }
+  if (l.halls) {
+    if (G.extra.length && G.rnd() < .4) { const id = G.extra[0], f = fits(G, id, d).filter(p => works(G, id, p, d.L)); if (f.length) { G.extra.shift(); l.halls--; const eye = die(G), n = WATCH[d.L][eye]; if (n) G.soldiers.set(id, n); return { id, f, d, roll: 0, eye, n, hall: true }; } }   // the digital game mixes the shelved rooms in with the halls (owner: he likes walking through them)
+    for (let i = 0; i < 40; i++) { const roll = die(G), src = a + HALL[roll], f = fits(G, src, d).filter(p => works(G, src, p, d.L)); if (f.length) { const id = src + '#' + (++G.n); G.cards[id] = { ...G.cards[src], id, src }; l.halls--; const eye = die(G), n = WATCH[d.L][eye]; if (n) G.soldiers.set(id, n); return { id, f, d, roll, eye, n }; } } l.halls = 0; }
   const tried = []; let hit = null; while (l.cards.length) { const id = l.cards.shift(), f = fits(G, id, d).filter(p => works(G, id, p, d.L)); if (f.length) { hit = { id, f, d }; break; } tried.push(id); }
   l.cards.push(...tried); G.acted = true; if (!hit) G.jam.add(key([d.x, d.y])); return hit;
 }

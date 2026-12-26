@@ -4,9 +4,9 @@
 <title>Play Solara | Homelancer Tabletop</title>
 <meta name="description" content="Fly the Solara board, take missions, fight and get paid. First to bring in Lord Kraeg wins.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../tabletop.css?v=0.25"><link rel="stylesheet" href="play.css?v=0.25">
+<link rel="stylesheet" href="../tabletop.css?v=0.26"><link rel="stylesheet" href="play.css?v=0.26">
 </head><body>
-<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Play Solara</h1><span class="ver">v0.25</span></header>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Play Solara</h1><span class="ver">v0.26</span></header>
 <main class="table">
 <section class="boardwrap" aria-label="Solara board"><canvas id="board" role="img" aria-label="The Solara board on quarter-inch squares"></canvas><canvas id="rooms" hidden role="img" aria-label="Room cards laid door to door"></canvas>
   <div class="tools"><button id="mine">Find me</button><button id="whole">Whole map</button><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></section>
@@ -17,7 +17,9 @@
   <div id="game" hidden><h2 id="turn"></h2><p id="say" role="status"></p><div id="fight"></div><div id="aboard" hidden><div id="r-acts"></div><div id="foe"></div></div><div id="acts"></div><div id="kit" hidden><h3>Life</h3><div id="life"></div><h3>Key cards</h3><div id="keys"></div><div id="items"></div><p id="left"></p></div><div id="shop"></div><h3>Pilots</h3><div id="pilots"></div><button id="new" class="wide">New game</button></div>
   <details><summary>How to play</summary><ul>
     <li><b>Missions.</b> At a Unity station, pick a board and roll twice: once for the mission, once for where it is. You can drop it and roll once more.</li>
-    <li><b>Flying.</b> Hop from place to place: tap one and fly. The button says how many turns it takes, and you keep your course. Bigger ships fly farther each turn. <b>Trade lanes</b> shoot you across, three times as fast. <b>Asteroid fields</b> slow you to half speed. You can roll the turn you arrive.</li>
+    <li><b>Flying.</b> Hop from place to place: tap one and fly. Bigger ships fly farther each turn. <b>Trade lanes</b> are three times as fast, and safe. In <b>open space</b>, roll 1D6 each turn: on a 6, pirates jump you.</li>
+    <li><b>Through or around.</b> Nebula clouds and asteroid fields are dangerous. Going around always takes a turn longer, but it’s safe. Going through is quicker, but roll 1D6: on 1 or 2 you’re clear, on 3 or 4 asteroids hold you up for the turn, on 5 or 6 it’s pirates. After that you get the rest of the way through. Flying out of a cloud you’re already in is safe.</li>
+    <li><b>Pirates.</b> Ten ships. Roll twice a turn: each 4 or more takes out half of them, each miss costs you 10 life. Two hits and you win 500 credits. One hit, and the other half is still there next turn. Or spend a boost to get away.</li>
     <li><b>Everyday missions are one roll.</b> Take it, fly to the waypoint, roll once, come back, get paid. At your own rank you need a 4 or more. Each rank above you is one harder, each rank below one easier. A miss costs 20 life, and you can roll again next turn. A Super Missile adds 1, a nuke adds 2.</li>
     <li><b>Battleships and facilities are the dungeons.</b> Roll a boarding mission, fly there, and go in. You play one turn aboard on each of your turns, so everyone else keeps going. <a href="../rooms/">Boarding rules</a></li>
     <li><b>Lord Kraeg</b> is on his own capital ship. Board it, fight all the way down to purple, beat him, and bring him to a Unity station to win.</li>
@@ -28,5 +30,5 @@
     <li><b>Blown up?</b> You lose the mission and restart at Liberty Hub.</li></ul></details>
 </div></aside>
 </main>
-<script src="../sound.js?v=0.25"></script><script src="../markers/markers.js?v=0.25"></script><script src="../solara.js?v=0.25"></script><script src="../bounty/rules.js?v=0.25"></script><script src="../duel/rules.js?v=0.25"></script><script src="../rooms/cards.js?v=0.25"></script><script src="../rooms/maps.js?v=0.25"></script><script src="../rooms/rules.js?v=0.25"></script><script src="../rooms/view.js?v=0.25"></script><script src="game.js?v=0.25"></script><script src="space.js?v=0.25"></script><script src="play.js?v=0.25"></script>
+<script src="../sound.js?v=0.26"></script><script src="../markers/markers.js?v=0.26"></script><script src="../solara.js?v=0.26"></script><script src="../bounty/rules.js?v=0.26"></script><script src="../duel/rules.js?v=0.26"></script><script src="../rooms/cards.js?v=0.26"></script><script src="../rooms/maps.js?v=0.26"></script><script src="../rooms/rules.js?v=0.26"></script><script src="../rooms/view.js?v=0.26"></script><script src="game.js?v=0.26"></script><script src="space.js?v=0.26"></script><script src="play.js?v=0.26"></script>
 </body></html>

@@ -42,6 +42,8 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.25: Play Solara saves itself on the device after every step, dungeon included. Come back and tap Continue. One saved game at a time.
 
+- v0.26 (owner, by voice): travel has risk. Go through a nebula or asteroid field, or go around. Around is one turn longer and safe. Through: roll 1D6, 1 or 2 clear, 3 or 4 asteroids hold you up a turn, 5 or 6 pirates. Pirates: two rolls, each hit takes out half, one hit carries to next turn. The mess hall, galley and the other shelved rooms are back in the digital dungeons, mixed in with the halls; the printed deck stays as it was. First pass, not yet approved: a hit is 4 or more, a miss costs 10 life, beating the pirates pays 500 credits, a boost gets you away, and in open space pirates come on a 6. This replaces half-speed asteroid fields. New printed card: TRAVEL (HL-REF-02).
+
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
 - **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.

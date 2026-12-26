@@ -70,7 +70,7 @@ def howto():
     def col(x,w,rows,y=225):
         for h,t in rows: T(d,x,y,h,B(35),CY); y=P(d,x,y+46,t,w,28,INK,36)+20
         return y
-    a=col(53,510,(('Your turn','Fly one hop, then roll or fight, then pass.'),('Flying','Hop from place to place. No square counting: use a string or a finger. Trade lanes are three times as fast. Asteroid fields are half speed.'),('Everyday missions','Roll 1D6 when you get there. A miss costs 20 life. Super Missile: add 1. Nuke, level 8 ships and up: add 2.'),('Dungeons','Battleships and facilities are played room by room. See the boarding rules.')))
+    a=col(53,510,(('Your turn','Fly one hop, then roll or fight, then pass.'),('Flying','Hop from place to place. No square counting: use a string or a finger. Trade lanes are three times as fast. Clouds and asteroids are dangerous: see the TRAVEL card.'),('Everyday missions','Roll 1D6 when you get there. A miss costs 20 life. Super Missile: add 1. Nuke, level 8 ships and up: add 2.'),('Dungeons','Battleships and facilities are played room by room. See the boarding rules.')))
     b=col(645,510,(('Other pilots','In range, fire your missiles and your cannon. Each missile does 3D6. Clouds and rocks halve the damage.'),('Mines','One mine stops one missile. It can’t stop the cannon.'),('Boosts','A boost dodges the whole volley. Docking refills them.'),('Repairs','Only at a station, and they cost 50 credits a point. A kit gives 20 anywhere.'),('You blow up','Lose the mission and what you carry. Start again at Liberty Hub.')))
     x=1240; T(d,x,225,'The roll you need',B(35),CY); y=283
     for i,(m,v) in enumerate((('Two ranks below you','2 or more'),('One rank below','3 or more'),('Your rank','4 or more'),('One rank above','5 or 6'),('Two ranks above','6 only'),('Three ranks above','Can’t roll'))):
@@ -81,10 +81,21 @@ def howto():
     y+=16; T(d,x,y,'By mark: One, Two, Three',B(35),CY); y+=52
     for n,v in(('A hop, in inches','2, 3, 4'),('Firing range, in inches','3, 3, 3'),('Missiles at once','2, 3, 4'),('Mines','10, 12, 14'),('Boosts','1, 2, 3')): T(d,x,y,n,M(28)); T(d,x+508,y-1,v,B(30),INK,'ra'); y+=42
     assert max(a,b,y)<1092,(a,b,y); T(d,1750,1118,'HOMELANCER',B(38),INK,'rs'); T(d,1750,1156,'homelancergame.com',M(25),CY,'rs'); T(d,53,1156,'HL-REF-01',M(25),MUT,'ls'); return save(im,'ship-fight')
+def travel():
+    im=base(CY,False); d=ImageDraw.Draw(im); T(d,50,40,'TRAVEL',B(84)); T(d,53,142,'Clouds and asteroids: go through and take the risk, or go around.',M(31),CY)
+    for x,h,t,c in((53,'Go around','Takes one turn longer. Safe, no roll.',(92,240,140)),(905,'Go through','The quick way. Roll 1D6 before you go in.',GOLD)):
+        d.rounded_rectangle([x*S,205*S,(x+812)*S,340*S],14*S,outline=c,width=4*S,fill=(17,36,62)); T(d,x+30,222,h,B(44),c); P(d,x+30,282,t,760,28,INK,36)
+    for i,(n,h,t,c) in enumerate((('1 or 2','Clear','Nothing happens. You fly the whole way.',(92,240,140)),('3 or 4','Asteroids','You have to weave through them. Stop halfway, your turn is over. Next turn you fly out free.',GOLD),('5 or 6','Pirates','Ten ships jump you. Stop halfway and fight, or spend a boost and get away.',(255,130,120)))):
+        x=53+i*568; d.rounded_rectangle([x*S,372*S,(x+528)*S,650*S],14*S,outline=c,width=4*S,fill=(12,26,46)); T(d,x+28,392,n,B(64),c); T(d,x+28,476,h,B(36)); P(d,x+28,524,t,476,27,INK,35)
+    T(d,53,690,'Fighting pirates',B(38),(255,130,120)); y=P(d,53,744,'Roll 1D6 twice. Each 4 or more takes out half of them. Each miss costs you 10 life. Two hits and you win 500 credits. One hit, and the other half is still there next turn.',780,33,INK,43)
+    T(d,53,y+22,'Ships left',M(29),MUT)
+    for i in range(2): X=250+i*300; d.rounded_rectangle([X*S,(y+8)*S,(X+270)*S,(y+76)*S],10*S,outline=(255,130,120),width=4*S,fill=(40,16,24)); T(d,X+135,y+42,('10','5')[i],B(38),INK,'mm')
+    T(d,905,690,'Everywhere else',B(38),CY); P(d,905,744,'Trade lanes are safe, no roll. In open space, roll 1D6 each turn you fly: only a 6 is trouble, and it’s pirates. Flying out of a cloud you are already in is safe.',780,33,INK,43)
+    T(d,1750,1118,'HOMELANCER',B(38),INK,'rs'); T(d,1750,1156,'homelancergame.com',M(25),CY,'rs'); T(d,53,1156,'HL-REF-02',M(25),MUT,'ls'); return save(im,'travel')
 C=[bounty(1,'Vexa Drak','Strike Pilot','C',[('You rolled 1','2,000'),('You rolled 2','4,000')],30,'2D6','Cold, ambitious and quick to strike first.','vexa'),
  bounty(2,'Garrik Rend','Veteran Pilot','B',[('You rolled 3','8,000'),('You rolled 4','15,000')],50,'3D6','Experienced, severe and hard to rattle.','garrik'),
  bounty(3,'Nyx Dar’Kesh','Assassin, Elite Pilot','A',[('You rolled 5','25,000')],80,'3D8','Patient, predatory and very clever.','nyx'),
- bounty(4,'Lord Kraeg','Faction Commander','S',[('You rolled 6','50,000')],120,'4D8','Calm, calculating and relentless.','kraeg'),howto()]
+ bounty(4,'Lord Kraeg','Faction Commander','S',[('You rolled 6','50,000')],120,'4D8','Calm, calculating and relentless.','kraeg'),howto(),travel()]
 C[0].save(OUT+'/bounty-hunt-cards-print.pdf',save_all=True,append_images=C[1:],resolution=300,quality=93)
 s=Image.new('RGB',(1840,1860),(20,22,28))
 for i,c in enumerate(C): s.paste(c.resize((900,600),Image.LANCZOS),(10+i%2*920,10+i//2*620))

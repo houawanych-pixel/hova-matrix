@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.25', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.26', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms));
 const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m);
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0; const pics = {};
@@ -62,7 +62,7 @@ function nextDoor() { if (G.fixed || G.acted) return null; const seen = R.reach(
 async function through(d) {                                                      // walk to a door, roll the hall or draw the room behind it, and step in
   const id = run, k = d.k || near1(R.reach(G), R.sides(d).map(R.key)); if (!k) return; if (k !== R.key(G.at)) { await walk(k); if (id !== run || G.fight || G.over || R.key(G.at) !== k) return; }
   const q = R.openable(G).find(e => e.x === d.x && e.y === d.y); if (!q) { panel(G.acted ? 'A new room is your one action. End your turn first.' : ''); return; } const r = R.draw(G, q); if (!r) { panel('Nothing fits here. This door is jammed.'); return; }
-  const say = r.roll ? 'You rolled a ' + r.roll + ' and a ' + r.eye + ': ' + name(r.id) + (r.n ? ', ' + (r.n > 1 ? r.n + ' guards.' : 'one guard.') : ', all clear.') : 'You drew the ' + name(r.id) + '.'; SFX(r.roll ? 'dice' : G.cards[r.id].kind === 'gate' ? 'gate' : 'door'); if (r.roll) SFX('door', .7); offer = { ...r, i: Math.floor(Math.random() * r.f.length) }; busy = true; near(); panel(say); await wait(r.roll ? 750 : 1100); if (id !== run) return;
+  const say = r.hall ? 'You find the ' + name(r.id) + '. Guard roll, ' + r.eye + (r.n ? ': ' + (r.n > 1 ? r.n + ' guards.' : 'one guard.') : ': all clear.') : r.roll ? 'You rolled a ' + r.roll + ' and a ' + r.eye + ': ' + name(r.id) + (r.n ? ', ' + (r.n > 1 ? r.n + ' guards.' : 'one guard.') : ', all clear.') : 'You drew the ' + name(r.id) + '.'; SFX(r.roll || r.hall ? 'dice' : G.cards[r.id].kind === 'gate' ? 'gate' : 'door'); if (r.roll || r.hall) SFX('door', .7); offer = { ...r, i: Math.floor(Math.random() * r.f.length) }; busy = true; near(); panel(say); await wait(r.roll ? 750 : 1100); if (id !== run) return;
   R.settle(G, offer, offer.i); offer = null; busy = false; const e = R.doors(G).find(e => e.id === r.id && e.x === d.x && e.y === d.y), t = near1(R.reach(G), R.sides(e).map(R.key)), c = G.cards[r.id], lock = Object.values(c.doors).find(x => R.KEYS.includes(x)); if (t) await walk(t, say + (lock && c.kind === 'gate' ? G.keys.includes(lock) ? ' You have the key.' : ' You need the ' + R.NAME[lock] + ' key card.' : '')); else panel(say + ' You need the ' + R.NAME[e.lock] + ' key card.');
 }
 const COLOR = ['First', 'Yellow', 'Orange', 'Red', 'Purple'], deckTalk = () => { const k = (G.placed.find(p => p === R.here(G)) || {}).L || 0, l = G.layers[k], q = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'); return COLOR[k] + ' deck: ' + (l.halls ? q(l.halls, 'hall') + ' to roll, then ' : '') + q(l.cards.length, 'room card') + '.'; };
