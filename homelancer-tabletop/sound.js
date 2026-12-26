@@ -1,8 +1,8 @@
 // Music and sound for the tabletop. Songs are Hova's own (Mureka); sounds come from the Homelancer library. Each song has two takes: 1 plays, then 2.
 (() => {
 'use strict';
-const at = document.currentScript.src.replace(/sound\.js.*$/, 'sound/'), V = '?v=0.30', get = k => { try { return localStorage.getItem('hl-tt-' + k) !== '0'; } catch (e) { return true; } }, put = (k, v) => { try { localStorage.setItem('hl-tt-' + k, v ? '1' : '0'); } catch (e) { /* private window */ } };
-const SONGS = { station: ['space-station-1', 'space-station-2'], space: ['spaceways-1', 'spaceways-2'], dungeon: ['dungeon-1', 'dungeon-2'], bio: ['bio-lab-1', 'bio-lab-2'], boss: ['rift-gate-2'] }, take = {};
+const at = document.currentScript.src.replace(/sound\.js.*$/, 'sound/'), V = '?v=0.31', get = k => { try { return localStorage.getItem('hl-tt-' + k) !== '0'; } catch (e) { return true; } }, put = (k, v) => { try { localStorage.setItem('hl-tt-' + k, v ? '1' : '0'); } catch (e) { /* private window */ } };
+const SONGS = { station: ['space-station-1', 'space-station-2'], haven: ['haven-station-1', 'haven-station-2'], freeport: ['freeport-1', 'freeport-2'], space: ['spaceways-1', 'spaceways-2'], dungeon: ['dungeon-1', 'dungeon-2'], bio: ['bio-lab-1', 'bio-lab-2'], boss: ['rift-gate-2'] }, take = {};
 let music = get('music'), fx = get('sound'), mood = null, el = null, live = false, ac = null; const buf = {}, log = [];
 function song(m) {                                                              // change the song when the place changes
   if (m === mood && el) return; mood = m; if (!live || !music) return; if (el) { fade(el); el = null; } if (!m) return; const L = SONGS[m], n = take[m] || 0; take[m] = (n + 1) % L.length;

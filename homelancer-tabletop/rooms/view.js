@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.30', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.31', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms));
 const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m);
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0; const pics = {};
@@ -30,7 +30,7 @@ function near() { if (!G) return; const b = span([R.cardAt(G, ...at), ...(offer 
 // ---- panel
 const ACT = { search: 'Search this room', medbay: 'Take the care kit', armory: 'Take the rocket launcher', safe: 'Open the safe', goal: { capture: 'Capture the target', rescue: 'Free the hostage', destroy: 'Set the charge' } };
 function panel(msg, die) {
-  if (msg !== undefined) $('say').innerHTML = msg; song(G.over ? null : G.fight && G.fight.boss ? 'boss' : R.here(G).id.endsWith('30') ? 'bio' : 'dungeon');
+  if (msg !== undefined) $('say').innerHTML = msg; el.acts.classList.toggle('duo', !!G.peace); song(G.over ? null : G.peace ? opt.mood && opt.mood() || 'station' : G.fight && G.fight.boss ? 'boss' : R.here(G).id.endsWith('30') ? 'bio' : 'dungeon');
   const c = R.spot(G); $('room').textContent = G.over === 'win' ? 'Mission done' : G.over ? 'You’re down' : name(c.id); const A = [], b = (k, t, m, off) => A.push('<button data-a="' + k + '"' + (m ? ' class="main"' : '') + (off ? ' disabled' : '') + '>' + t + '</button>');
   if (!busy && !watch && !G.over) {
     if (G.fight) {
@@ -42,7 +42,7 @@ function panel(msg, die) {
       if (R.docked(G) && !G.stocked && G.ship.length) b('stock', 'Pack everything from your ship', 1); const fl = [...new Set(G.state[R.here(G).id].floor)]; for (const i of fl) b('take:' + i, R.room(G, i) ? 'Pick up: ' + R.ITEM[i] : R.ITEM[i] + ' is here. Your pack is full, tap a card to leave it', R.room(G, i), !R.room(G, i));
       if (G.goal && R.reach(G).has(R.key(G.home))) b('home', 'Go back to the green door', 1);
       const l = R.lootable(G); if (l) { if (l.t === 'safe' && !l.ok) b('x', 'Safe: you still need the ' + l.need.join(' and the ') + ' piece', 0, 1); else b('loot', l.t === 'goal' ? ACT.goal[G.job] : ACT[l.t], 1); }
-      if (!G.goal) { for (const p of ahead()) b('to:' + p.id, 'Go to the ' + name(p.id) + (G.state[p.id].guards ? ', guarded' : ''), 1); const d = nextDoor(); if (d) b('next', G.layers[d.L].halls ? 'Next door: roll a hall' : 'Next door: draw a room', 1); }
+      if (!G.goal) { for (const p of ahead()) b('to:' + p.id, (G.peace ? '' : 'Go to the ') + name(p.id) + (G.state[p.id].guards ? ', guarded' : ''), !G.peace); const d = nextDoor(); if (d) b('next', G.layers[d.L].halls ? 'Next door: roll a hall' : 'Next door: draw a room', 1); }
       for (const d of R.locked(G)) { b('x', d.lock === 'B' ? 'The boss has to go down first' : cap(R.NAME[d.lock]) + ' door. You need the ' + R.NAME[d.lock] + ' key card', 0, 1); if (d.lock !== 'B' && G.items.includes('charge') && !G.acted) b('charge', 'Blow the door with the Breaching Charge'); }
       if (R.noDoors(G) && !G.acted && !G.goal) b('lift', 'Take the lift to a new room', 1); if (G.acted && !opt.turns) b('end', 'Next turn', !A.some(s => s.includes('main')));
     }
@@ -53,11 +53,12 @@ function panel(msg, die) {
   const live = !G.over && !busy && !watch, dock = live && R.docked(G), full = live && !G.fight && G.state[R.here(G).id].floor.length > 0;
   const cards = (L, w, on) => [...new Set(L)].map(i => { const n = L.filter(k => k === i).length; return '<button class="cd" data-w="' + w + '" data-i="' + i + '"' + (on(i) ? '' : ' disabled') + ' aria-label="' + R.ITEM[i] + ', ' + n + '"><img src="' + base + 'c-' + i + '.webp' + V + '" width="750" height="500" alt="">' + (n > 1 ? '<b>x' + n + '</b>' : '') + '</button>'; }).join('');
   $('items').innerHTML = '<p class="cap">Your pack, ' + R.used(G) + ' of ' + R.SLOTS + ' slots' + (dock ? '. Tap to put back' : full ? '. Tap to leave a card here' : '') + '</p>' + cards(G.items, 'pack', i => dock || full || i === 'care' && live && G.life < G.max) + (dock ? '<p class="cap">In your ship. Tap to take' + (G.noship ? '. It pulls away when you go in' : '') + '</p>' + cards(G.ship, 'ship', i => R.room(G, i)) : '') + (G.credits ? '<p class="cap">' + G.credits.toLocaleString() + ' credits found</p>' : '');
-  $('left').textContent = R.JOBS[G.job] + ' for ' + G.pay.toLocaleString() + ' credits. ' + (opt.turns ? '' : 'Turn ' + G.turns + ', ') + (G.fixed ? 'Set map.' : deckTalk()); if (opt.change) opt.change(G); draw();
+  $('left').textContent = G.peace ? '' : R.JOBS[G.job] + ' for ' + G.pay.toLocaleString() + ' credits. ' + (opt.turns ? '' : 'Turn ' + G.turns + ', ') + (G.fixed ? 'Set map.' : deckTalk()); if (opt.change) opt.change(G); draw();
 }
 const near1 = (seen, ks) => ks.filter(k => seen.has(k)).sort((a, b) => seen.get(a).d - seen.get(b).d)[0];
 const inside = (seen, p) => near1(seen, [...seen.keys()].filter(k => R.cardAt(G, ...k.split(',').map(Number)) === p));
-function ahead() { const seen = R.reach(G), me = R.here(G); return G.placed.filter(p => { const s = G.state[p.id], c = G.cards[p.id]; return p !== me && (!s.seen || s.guards || c.kind === G.job || c.kind === 'loot' && !s.done || c.kind === 'safe' && !s.done && R.SHAPES.every(k => G.items.includes(k))) && inside(seen, p); }).slice(0, 3); }
+const TALK = { missions: 'Pick a board and roll your mission.', supplies: 'Missiles, mines and kits.', weapons: 'New cannons. They take your old one in trade.', ship: 'Repairs, and bigger ships.', mech: 'Mechs of every size, lined up in their bays.', med: 'Clean beds and quiet machines.', lounge: 'Pilots swap stories at the bar.', market: 'Four stalls, all shouting prices.', security: 'Two cells, both empty today.', customs: 'They wave your crates through.', hangar: 'Fighters sit on their pads, fuelled up.' };
+function ahead() { if (G.peace) return G.placed.filter(p => p !== R.here(G) && !G.cards[p.id].tile); const seen = R.reach(G), me = R.here(G); return G.placed.filter(p => { const s = G.state[p.id], c = G.cards[p.id]; return p !== me && (!s.seen || s.guards || c.kind === G.job || c.kind === 'loot' && !s.done || c.kind === 'safe' && !s.done && R.SHAPES.every(k => G.items.includes(k))) && inside(seen, p); }).slice(0, 3); }
 function nextDoor() { if (G.fixed || G.acted) return null; const seen = R.reach(G); let b = null; for (const d of R.doors(G)) if (!d.to && !d.shut && R.pass(G, d)) { const k = near1(seen, R.sides(d).map(R.key)); if (k && (!b || seen.get(k).d < b.n)) b = { d, k, n: seen.get(k).d }; } return b && Object.assign(b.d, { k: b.k }); }
 async function through(d) {                                                      // walk to a door, roll the hall or draw the room behind it, and step in
   const id = run, k = d.k || near1(R.reach(G), R.sides(d).map(R.key)); if (!k) return; if (k !== R.key(G.at)) { await walk(k); if (id !== run || G.fight || G.over || R.key(G.at) !== k) return; }
@@ -71,7 +72,7 @@ const keyTalk = r => r.key === 'P' ? (r.boss ? ' The boss drops' : ' They drop')
 async function walk(k, say = '') {
   const id = run, p = R.go(G, k); if (!p) return; busy = true; panel(); for (const q of p.length > 40 ? p.filter((_, i) => i % Math.ceil(p.length / 40) === 0 || i === p.length - 1) : p) { at = q; draw(); await wait(28); if (id !== run) return; }
   busy = false; at = [...G.at]; const fresh = !G.state[R.here(G).id].seen, e = R.enter(G), c = R.spot(G); if (fresh) near(); if (e && e.t === 'win') SFX('win'); else if (e && e.t === 'fight') SFX(e.e.beast ? 'alien-roar' : e.e.mech ? 'mech' : 'alarm');
-  panel(e && e.t === 'win' ? 'You got out. You earn ' + (G.pay + G.credits).toLocaleString() + ' credits.' : e && e.t === 'fight' ? (say ? say + ' ' : '') + foeTalk(e) + (e.e.beast ? ' It got out of the tank.' : '') : fresh && c.kind === G.job ? 'This is it.' : fresh && c.kind === 'safe' ? 'There’s a safe in here. It takes the triangle and the circle pieces.' : G.goal ? 'Get back to the green door.' : say);
+  panel(e && e.t === 'win' ? 'You got out. You earn ' + (G.pay + G.credits).toLocaleString() + ' credits.' : e && e.t === 'fight' ? (say ? say + ' ' : '') + foeTalk(e) + (e.e.beast ? ' It got out of the tank.' : '') : fresh && c.kind === G.job ? 'This is it.' : fresh && c.kind === 'safe' ? 'There’s a safe in here. It takes the triangle and the circle pieces.' : G.peace ? (c.tile ? '' : name(c.id) + '. ' + (TALK[c.svc] || 'Your ship is right outside.')) : G.goal ? 'Get back to the green door.' : say); if (G.peace) near();
 }
 function act(a) {
   if (busy || !G) return; let r;

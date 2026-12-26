@@ -10,8 +10,10 @@ f=lambda n,s: ImageFont.truetype(F+n+'.otf',int(s*S))
 def shape(d,k,x,y,r,col):
     if k=='triangle': d.polygon([(x,y-r),(x+r*.95,y+r*.75),(x-r*.95,y+r*.75)],fill=col)
     else: d.ellipse([x-r*.9,y-r*.9,x+r*.9,y+r*.9],fill=col)
+SVC={'missions':'ROLL MISSIONS','supplies':'MISSILES, MINES, KITS','weapons':'CANNONS','ship':'REPAIRS, NEW SHIPS'}
 def tags(c):
-    t=list(TAG[c['kind']])
+    t=[('YOUR SHIP',KC['start'])] if c['deck'] in('station','freeport') and c['kind']=='start' else list(TAG[c['kind']])
+    if c.get('svc') in SVC: t.append((SVC[c['svc']],(255,212,64)))
     if c.get('mech'): t.append(('MECH',(120,200,255)))
     if c.get('guard'): t.append(('GUARDS',(255,92,84)))
     if c.get('kitroom'): t.append(('CARE KIT',(92,240,140)))
@@ -22,23 +24,25 @@ def card(c):
     for y in range(16):
         for x in range(24):
             if g[y][x]==' ': continue
-            if x+1<24 and g[y][x+1]!=' ': d.line([(x+1)*Q,y*Q+2,(x+1)*Q,(y+1)*Q-2],fill=(16,30,62,120) if c['deck']=='unity' else (255,255,255,62),width=2*S)
-            if y+1<16 and g[y+1][x]!=' ': d.line([x*Q+2,(y+1)*Q,(x+1)*Q-2,(y+1)*Q],fill=(16,30,62,120) if c['deck']=='unity' else (255,255,255,62),width=2*S)
+            if x+1<24 and g[y][x+1]!=' ': d.line([(x+1)*Q,y*Q+2,(x+1)*Q,(y+1)*Q-2],fill=(16,30,62,120) if c['deck'] in('unity','station','freeport') else (255,255,255,62),width=2*S)
+            if y+1<16 and g[y+1][x]!=' ': d.line([x*Q+2,(y+1)*Q,(x+1)*Q-2,(y+1)*Q],fill=(16,30,62,120) if c['deck'] in('unity','station','freeport') else (255,255,255,62),width=2*S)
     gl=Image.new('RGBA',im.size,(0,0,0,0)); e=ImageDraw.Draw(gl)
     for n,k in c['doors'].items():                                              # the door bar, half on this card
         x0,y0,x1,y1=L.DOORS[n]; w=.30; b={'N':(x0+.08,0,x1-.08,w),'S':(x0+.08,16-w,x1-.08,16),'W':(0,y0+.08,w,y1-.08),'E':(24-w,y0+.08,24,y1-.08)}[n]; R=[v*Q for v in b]; e.rectangle([R[0]-26,R[1]-26,R[2]+26,R[3]+26],fill=KC[k]+(150,)); d.rectangle(R,fill=KC[k]+(255,),outline=(10,12,18,255),width=3*S)
     im=Image.alpha_composite(im.convert('RGBA'),gl.resize((900,600)).filter(ImageFilter.GaussianBlur(9)).resize(im.size)); im=Image.alpha_composite(im,ov)
     # the name goes in the biggest clear spot outside the room
     H=box(.35,.35,23.65,15.65).difference(fl.buffer(.62,join_style=2)); t=tags(c); m=ImageDraw.Draw(im); best=None; T=lambda n,s: m.textlength(n,font=f('InterDisplay-Bold',s))/Q
-    for s in(74,66,58,52,46,40):
+    tight=box(.15,.12,23.85,15.88).difference(fl.buffer(.1,join_style=2))              # big rooms: a small name right along the edge
+    for s in(74,66,58,52,46,40,39,35,31):
+        if s==39: H=tight
         tw=lambda z: sum(m.textlength(a,font=f('Inter-Bold',z))/Q+.42 for a,_ in t)+.14*max(0,len(t)-1)+(1.5 if c['kind']=='safe' else 0); z=max(26,s*.46)
         opts=[(max(T(c['name'],s),tw(z)),s*1.0/75+(z*1.75/75+.1 if t else 0),0)]
         if t: opts.append((T(c['name'],s)+.35+tw(z),s*1.0/75,1))
         for w,h,o in opts:
             for yi in range(0,60):
                 for xi in range(0,92):
-                    x,y=.4+xi*.25,.4+yi*.25
-                    if x+w>23.6 or y+h>15.6: continue
+                    x,y=(.4+xi*.25,.4+yi*.25) if s>39 else (.2+xi*.25,.14+yi*.26)
+                    if x+w>23.8 or y+h>15.86: continue
                     if H.contains(box(x,y,x+w,y+h)):
                         v=(min(x,24-x-w)+min(y,16-y-h))
                         if best is None or v<best[0]: best=(v,x,y,s,z,o)

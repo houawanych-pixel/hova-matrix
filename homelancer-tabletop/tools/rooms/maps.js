@@ -10,9 +10,12 @@ const PLAN = {   // which rooms are where. Guards: ship 03 04 05 09 14, facility
   mine: ['F', BASE(1, ['03', '02', '12'], ['04', '05', '13'])], shaft: ['F', BASE(2, ['04', '06'], ['07', '05', '12'], ['11', '08'])], cold: ['F', BASE(3, ['03', '02'], ['11', '08', '13'], ['04', '09'], ['07', '05', '06'])],
   dome: ['F', BASE(1, ['11', '02', '14'], ['07', '08', '09'])], shaft2: ['F', BASE(2, ['03', '05'], ['04', '06', '13'], ['07', '02'])], relay: ['F', BASE(3, ['07', '09'], ['03', '06', '12'], ['11', '14'], ['04', '02', '08'])]
 };
-const deckOf = { S: 'ship', U: 'unity', O: 'orion', F: 'base' };
+// the stations: one color, no locks
+const ST = (h, ...r) => [null, { h: ['21', '23', '22', '21', '23'].slice(0, h), r }];
+Object.assign(PLAN, { 'liberty-hub': ['T', ST(5, '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12')], 'haven-station': ['T', ST(3, '02', '03', '05', '08', '12', '04', '07')], 'liberator-freeport': ['L', ST(4, '03', '04', '05', '06', '07', '08', '09', '10', '12')] });
+const deckOf = { T: 'station', L: 'freeport', S: 'ship', U: 'unity', O: 'orion', F: 'base' };
 function attempt(L, plan) {
-  const G = R.game(C, deckOf[L], 'rescue', 0, Math.random, 1), start = G.placed[0]; G.keys = ['Y', 'O', 'R', 'P']; G.fixed = false; G.layers = plan.map(z => ({ halls: 0, cards: z ? [...z.h, ...z.r, ...(z.g ? [z.g] : [])] : [] })); let n = 0;
+  const G = R.game(C, deckOf[L], 'visit', 0, Math.random, 1, deckOf[L].length > 6 ? [] : null), start = G.placed[0]; G.keys = ['Y', 'O', 'R', 'P']; G.fixed = false; G.layers = plan.map(z => ({ halls: 0, cards: z ? [...z.h, ...z.r, ...(z.g ? [z.g] : [])] : [] })); let n = 0;
   G.cross = L + '22';
   for (let k = 1; k < plan.length; k++) {
     const z = plan[k], end = z.r.filter(r => Object.keys(G.cards[L + r].doors).length < 2), mid = z.r.filter(r => !end.includes(r)), hall = shuf(z.h), room = shuf(mid), q = []; q.push(hall.shift()); while (hall.length || room.length) { if (room.length && (Math.random() < .55 || !hall.length)) q.push(room.shift()); else q.push(hall.shift()); } q.push(...shuf(end)); if (z.g) q.push(z.g);

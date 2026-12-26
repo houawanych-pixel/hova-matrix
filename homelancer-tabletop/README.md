@@ -52,6 +52,8 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.30: the Haven moon map (`haven/`, `tools/terra/haven.py`), cropped from Hova's own Haven card, sharpened, on quarter-inch squares. Two printable cards. No missions go there yet: its two facilities are Unity's, and the rival bases are hidden on his card.
 
+- v0.31 (owner, by voice): the three stations are built, each with its own set map: Liberty Hub, Haven Station and Liberator Freeport. Twelve new Unity rooms and ten Liberator ones (`tools/rooms/cards_station.py`), rendered from the game's own props; the room names are from the game's station decks. In Play Solara, dock and tap "Walk around". The Mission Center, Supplies, Weapons and Shipyard do business; the other rooms have no use yet. Everything can still be done from the ship, so nobody has to walk. Haven Station and Liberator Freeport have their own songs (Mureka, Dec 25, 2026, takes 1 and 2).
+
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
 - **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.
