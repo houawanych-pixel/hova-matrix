@@ -155,6 +155,12 @@ export async function start(o) {
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   host.querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); down(b.dataset.k); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { if (b.classList.contains('on')) { b.classList.remove('on'); up(b.dataset.k); } }); });
   { const st = host.querySelector('.rm-stick'), kn = st.firstChild; let id = null, cx, cy; st.addEventListener('pointerdown', e => { id = e.pointerId; const r = st.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; st.setPointerCapture(id); mv(e); }); const mv = e => { if (e.pointerId !== id) return; const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 50); inp.sx = dx / l * k; inp.sz = dy / l * k; kn.style.transform = `translate(${dx / l * k * 40}px,${dy / l * k * 40}px)`; }; st.addEventListener('pointermove', mv); const end = e => { if (e.pointerId !== id) return; id = null; inp.sx = inp.sz = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end); }
+  // pinch to zoom the map; it eases back to the normal view a moment after you let go
+  let zoom = 1, zoomT = 0; { const cv = host.querySelector('canvas'), P = new Map(); let d0 = 0, z0 = 1;
+    cv.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = zoom; } });
+    cv.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0) { const [a, b] = [...P.values()]; zoom = clamp(z0 * d0 / Math.hypot(a[0] - b[0], a[1] - b[1]), .45, 2.2); zoomT = 2.5; } });
+    const end = e => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * (1 + e.deltaY * .001), .45, 2.2); zoomT = 2.5; }, { passive: false }); }
   const msgEl = host.querySelector('.rm-msg'); let msgT; const msg = t => { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, 1400); };
   /* actions */
   const live = u => !u.gone && o.alive(u.id);
@@ -226,7 +232,7 @@ export async function start(o) {
     inp.k = {};
     // camera follows your fighter
     camT.x = damp(camT.x, me.x, 6, dt); camT.z = damp(camT.z, me.z, 6, dt); camT.y = damp(camT.y, hAt(me.x, me.z), 6, dt);
-    const pit = .95, dist = (innerWidth < innerHeight ? 30 : 24) * (o.zoom || 1); cam.position.set(camT.x, camT.y + Math.sin(pit) * dist, camT.z + Math.cos(pit) * dist); cam.lookAt(camT.x, camT.y + .6, camT.z); if (OV) { cam.position.set(OV[0], OV[2], OV[1] + OV[2] * .35); cam.lookAt(OV[0], 0, OV[1]); scene.fog.far = 400; if (cam.far < 400) { cam.far = 400; cam.updateProjectionMatrix(); } }
+    zoomT -= dt; if (zoomT < 0) zoom = damp(zoom, 1, 3, dt); const pit = .95, dist = (innerWidth < innerHeight ? 30 : 24) * zoom; cam.position.set(camT.x, camT.y + Math.sin(pit) * dist, camT.z + Math.cos(pit) * dist); cam.lookAt(camT.x, camT.y + .6, camT.z); if (OV) { cam.position.set(OV[0], OV[2], OV[1] + OV[2] * .35); cam.lookAt(OV[0], 0, OV[1]); scene.fog.far = 400; if (cam.far < 400) { cam.far = 400; cam.updateProjectionMatrix(); } }
     fade.uH.value.set(me.x, hAt(me.x, me.z) + 1, me.z).applyMatrix4(cam.matrixWorldInverse);
     sun.position.set(camT.x + 10, camT.y + 22, camT.z + 6); sun.target.position.copy(camT);
   }
