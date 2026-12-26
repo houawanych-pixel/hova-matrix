@@ -3,7 +3,7 @@ window.HVHero=(T,z,clips)=>{
 const LEG=/^(Hip|Pelvis|[LR]_(Thigh|Calf|Foot|Toe|Knee))/,mx=z.m,b={};z.w.traverse(o=>{if(o.isBone)b[o.name]=o});
 const part=leg=>{const A={};for(const c of clips){const q=c.clone();q.tracks=q.tracks.filter(t=>LEG.test(t.name)==leg);q.name+=leg?'_l':'_u';A[c.name]=mx.clipAction(q);if(/^(shoot|throw|hit|death|climb|use)$/.test(c.name)){A[c.name].setLoop(T.LoopOnce);A[c.name].clampWhenFinished=true}}
  return{A,now:'',play(k,r=1,f=.16,at=0){if(this.now!=k){this.A[this.now]?.fadeOut(f);const a=A[k].reset();a.time=at;a.fadeIn(f).play();this.now=k}A[k].timeScale=r}}};
-const L=part(true),U=part(false);let one='',oneT=0,oneR=1,full='',fullT=0,aim=0,aw=0,hitT=0,kind=0;
+const L=part(true),U=part(false);let one='',oneT=0,oneR=1,full='',fullT=0,aim=0,aw=0,hitT=0,kind=0,hugF=false;
 // ---- the gun: side outline pushed out to a bevelled solid, barrel along +z
 const steel=new T.MeshStandardMaterial({color:0x2a2f34,roughness:.42,metalness:.65}),grip=new T.MeshStandardMaterial({color:0x14171a,roughness:.85});
 const plate=(o,w,m,x=0)=>{const s=new T.Shape(o.map(p=>new T.Vector2(...p))),g=new T.ExtrudeGeometry(s,{depth:w-.006,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:2});g.translate(0,0,-(w-.006)/2+x);g.rotateY(-Math.PI/2);return new T.Mesh(g,m)};
@@ -17,13 +17,13 @@ for(const g of guns){g.applyMatrix4(new T.Matrix4().makeTranslation(at.x,at.y,at
 const v1=new T.Vector3(),v2=new T.Vector3(),q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),ax=new T.Vector3();
 const look=()=>{z.w.updateMatrixWorld(true);wp('R_Hand',v1).sub(wp('Spine02',v2)).applyQuaternion(z.w.getWorldQuaternion(q1).invert());return[Math.atan2(v1.x,v1.z),Math.atan2(v1.y,Math.hypot(v1.x,v1.z))]},ref=look();
 const turn=(bn,axis,a)=>{b[bn].getWorldQuaternion(q1);q2.setFromAxisAngle(axis,a);b[bn].parent.getWorldQuaternion(q3).invert();b[bn].quaternion.copy(q3.multiply(q2).multiply(q1))};
-z.A=null;z.play=(k,r=1)=>{if(full)return;const a=aim>0&&k!='push'&&k!='crawl',s=a&&k=='idle'?'ready':k;L.play(s,s=='ready'?1:r);if(one)U.play(one,oneR,.08);else U.play(a?'ready':k,a?1:r);z.now=k};
+z.A=null;z.hug=v=>{hugF=v};z.play=(k,r=1)=>{if(full)return;const a=(aim>0||hugF)&&k!='push'&&k!='crawl',s=a&&k=='idle'?'ready':k;L.play(s,s=='ready'?1:r);if(one)U.play(one,oneR,.08);else U.play(a?'ready':k,a?1:r);z.now=k};
 const once=(k,r,at0=0)=>{if(full)return;U.now=U.now==k?'':U.now;const c=U.A[k];one=k;oneR=r;oneT=(c.getClip().duration-at0)/r;c.stop();U.play(k,r,.08,at0)};
 z.fire=w=>{if(w<3){kind=w==2?1:0;const was=aim>0;aim=2.2;if(was&&w==0)once('shoot',1.3)}else if(w<5){aim=0;once('throw',1.7,.28)}};
 z.use=()=>once('use',1.15);z.flinch=()=>{if(hitT<=0&&one!='throw'){hitT=.7;once('hit',1)}};
 const whole=(k,r)=>{one='';aim=0;full=k;fullT=k=='death'?1e9:L.A[k].getClip().duration/r;L.now=U.now='';for(const a of[...Object.values(L.A),...Object.values(U.A)])if(a.isRunning())a.fadeOut(.12);L.play(k,r,.12);U.play(k,r,.12)};
 z.climb=()=>whole('climb',1.15);z.die=()=>{if(full!='death')whole('death',1.15)};
-z.reset=()=>{full=one='';aim=aw=0;mx.stopAllAction();L.now=U.now='';L.play('idle',1,0);U.play('idle',1,0)};z.lower=()=>{aim=0};
+z.reset=()=>{full=one='';aim=aw=0;hugF=false;mx.stopAllAction();L.now=U.now='';L.play('idle',1,0);U.play('idle',1,0)};z.lower=()=>{aim=0};
 z.m={update(dt){hitT-=dt;if(aim>0)aim-=dt;if(one&&(oneT-=dt)<=0)one='';if(full&&(fullT-=dt)<=0)full='';mx.update(dt);const on=!full&&(U.now=='ready'||U.now=='shoot');aw+=((on?1:0)-aw)*Math.min(1,dt*12);guns.forEach((g,i)=>g.visible=aw>.35&&i==kind);
  // legs twist as he runs: turn the waist back so the gun stays on target
  if(aw>.02){for(let n=0;n<2;n++){const[y,p]=look();turn('Waist',ax.set(0,1,0),(ref[0]-y)*aw);z.w.updateMatrixWorld(true);ax.set(1,0,0).applyQuaternion(z.w.getWorldQuaternion(q1));turn('Waist',ax,-(ref[1]-p)*aw);z.w.updateMatrixWorld(true)}}}};
