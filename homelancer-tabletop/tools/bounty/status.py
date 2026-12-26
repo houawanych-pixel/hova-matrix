@@ -15,11 +15,12 @@ def ranks(d,x,y,s=78):
 def pilot():
     im=base(BLU); put(im,A+'/pilot.png',540,670,760,960); d=panel(im,BLU); head(d,'PILOT','You keep your pilot. Ships and mechs can be swapped.',BLU)
     y=36; T(d,X,y,'Name',M(29),BLU); write(d,X,y+40,W); y+=124; T(d,X,y,'Rank',M(29),BLU); ranks(d,X,y+42); y+=140
-    T(d,X,y,'Life',M(29),BLU); boxes(d,X,y+42,4,(92,230,140),110,58); T(d,X+W,y+4,'Pilot at zero: you lose',M(24),MUT,'ra'); y+=122
-    T(d,X,y,'Care kits',M(29),BLU); boxes(d,X,y+42,2,INK,110,58); T(d,X+260,y+71,'Each gives back one life',M(26),MUT,'lm'); y+=122
+    T(d,X,y,'HP',M(29),BLU); boxes(d,X,y+42,6,(92,230,140),98,58,10,['10','20','30','40','50','60']); T(d,X+W,y+4,'40, plus 10 for each armor mark after the first',M(24),MUT,'ra'); y+=118
+    T(d,X,y,'Armor',M(29),BLU); boxes(d,X,y+42,3,INK,94,58,10,['1','2','3']); T(d,X+330,y,'Weapon',M(29),BLU); boxes(d,X+330,y+42,3,INK,94,58,10,['1','2','3']); y+=108; T(d,X,y,'Carry in 1, 2 or 3 things',M(23),MUT); T(d,X+330,y,'Laser, Gunnar, Rail Rifle',M(23),MUT); y+=42
+    T(d,X,y,'Care kits, 10 HP each',M(29),BLU); boxes(d,X,y+42,4,INK,94,54); y+=112
     T(d,X,y,'Key cards',M(29),BLU)
-    for i,(n,c) in enumerate((('Yellow',(255,212,64)),('Orange',(255,146,52)),('Red',(255,84,84)))): d.rounded_rectangle([(X+i*216)*S,(y+42)*S,(X+i*216+204)*S,(y+100)*S],9*S,outline=c,width=5*S,fill=(12,28,50)); T(d,X+i*216+102,y+71,n,B(29),c,'mm')
-    y+=122; T(d,X,y,'Credits',M(29),BLU); write(d,X,y+40,W); y+=124; T(d,X,y,'Allies with you',M(29),BLU); write(d,X,y+40,W); y+=112
+    for i,(n,c) in enumerate((('Yellow',(255,212,64)),('Orange',(255,146,52)),('Red',(255,84,84)),('Purple',(190,120,255)))): d.rounded_rectangle([(X+i*162)*S,(y+42)*S,(X+i*162+152)*S,(y+100)*S],9*S,outline=c,width=5*S,fill=(12,28,50)); T(d,X+i*162+76,y+71,n,B(27),c,'mm')
+    y+=122; T(d,X,y,'Credits',M(29),BLU); write(d,X,y+40,W); y+=112
     assert y<1078,y; foot(d,'HL-STA-01',BLU); return save(im,'status-pilot')
 def ship():
     im=base(BLU); put(im,A+'/unity_ship.png',540,640,960,760); d=panel(im,BLU); head(d,'SHIP','Your token stands for you, your ship and your mech.',BLU)
@@ -28,7 +29,7 @@ def ship():
         a=X+i*53+(i//4)*5; c=(BLU,(92,230,140),(255,212,64))[i//4]; d.rounded_rectangle([a*S,y*S,(a+46)*S,(y+50)*S],8*S,outline=c,width=4*S,fill=(12,28,50)); T(d,a+23,y+25,str(i+1),B(25),INK,'mm')
     for i,n in enumerate(('Mark One','Mark Two','Mark Three')): T(d,X+i*217,y+58,n,M(24),(BLU,(92,230,140),(255,212,64))[i])
     y+=100
-    for i,(n,v,c) in enumerate((('Shield','20, 30, 40',BLU),('Hull','40, 60, 80',ORG))): T(d,X+i*330,y,n,M(29),c); T(d,X+i*330+300,y+3,v,M(24),MUT,'ra'); write(d,X+i*330,y+38,300,64)
+    for i,(n,v,c) in enumerate((('Shield','20, 30, 40 + 10s',BLU),('Hull','40, 60, 80',ORG))): T(d,X+i*330,y,n,M(29),c); T(d,X+i*330+300,y+3,v,M(24),MUT,'ra'); write(d,X+i*330,y+38,300,64)
     y+=118
     y+=6; T(d,X,y,'Missiles, 30',M(29),BLU); boxes(d,X,y+40,6,(190,206,226),98,54,10,['5']*6); y+=112
     T(d,X,y,'Nukes, level 8+',M(29),BLU); boxes(d,X,y+40,5,(255,212,64),58,54,8); T(d,X+375,y,'Boosts, one a mark',M(26),BLU); boxes(d,X+375,y+40,3,INK,80,54,12,['1','2','3']); y+=112

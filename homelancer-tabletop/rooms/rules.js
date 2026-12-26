@@ -27,7 +27,7 @@ const ITEM = { launcher: 'Rocket Launcher', rocket: 'Rocket', stealth: 'Stealth 
 const BOARD = [['rescue', 0, 15000], ['rescue', 1, 25000], ['destroy', 1, 35000], ['destroy', 2, 60000], ['capture', 1, 50000], ['capture', 2, 100000]];
 const JOBS = { visit: 'Look around', capture: 'Capture the target', rescue: 'Rescue the hostage', destroy: 'Destroy it', kraeg: 'Capture Lord Kraeg', voss: 'Capture Commander Voss', rynn: 'Capture Admiral Rynn' };
 // the three big bosses (owner): each faction's leader. Two are on their own capital ships, one is down in a planet facility
-const CHIEF = { kraeg: 130, rynn: 110, voss: 130 };                                 // the leaders are the hardest fights in the game (owner); first-pass life
+const CHIEF = { kraeg: 270, rynn: 210, voss: 260 };                                 // the leaders are the hardest fights in the game (owner); first-pass life
 const LEADER = { kraeg: 'kraeg', voss: 'unity-boss', rynn: 'orion-boss' };
 const shuffle = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const dims = p => p.t ? [8, 8] : (p.r ?? p) % 2 ? [16, 24] : [24, 16];                        // p.t: a hall tile, two inches square
@@ -44,7 +44,9 @@ const hits = (a, b) => { const [w, h] = dims(a), [u, v] = dims(b); return a.x < 
 // You start in yellow. Three halls there, four in orange, five in red, six in purple (owner: it grows as it goes), then that color's rooms.
 // Two dice a hall: one for its shape, one for its guards. Yellow has one on a 5 or 6; orange on 4 and up, two on a 6; red on 3 and up, two on a 5, three on a 6 (owner).
 const HALLS = [0, 3, 4, 5, 6], HALL = [0, '23', '23', '21', '21', '22', '28'], WATCH = [[0, 0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 1, 1, 2], [0, 0, 0, 1, 1, 2, 3], [0, 0, 0, 1, 1, 2, 3]], SNEAK = 4, GATE = { Y: '25', O: '26', R: '27', P: '29' };
-function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null) {
+// Pilot gear (owner, Dec 25, 2026): armor by mark gives you more HP and lets you carry one, two or three things in from your ship. A life is 10 HP. Your own gun and your mech have marks too.
+function equip(G, k) { if (!k) return G; Object.assign(G, { life: LIFE + k.suit, max: LIFE + k.suit, carry: k.suit + 1, brought: 0, arm: ['laser', 'gun', 'rifle'][k.arm], mech: k.mech, plate: k.mech + 1 }); if (k.arm) G.ship = G.ship.map(i => i === 'gun' ? 'care' : i); return G; }
+function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null, kit = null) {
   const [place, who] = deck.split('-'), crewOf = who || (LETTER[deck] ? deck : undefined), all = cards.filter(c => c.deck === place), is = k => all.find(c => c.kind === k), mix = f => shuffle(all.filter(c => c.kind === 'room' && f(c)).map(c => c.id), rnd), letter = all[0].id[0];
   const G = { ace: shuffle(['vexa', 'garrik', 'nyx'], rnd)[0], cards: Object.fromEntries(all.map(c => [c.id, c])), deck, place: place === 'base' ? 'base' : 'ship', tier, job, gap, side: crewOf, noship: tier > 1, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), chief: LEADER[job] || Object.keys(FOES).find(k => FOES[k].boss === (crewOf || place)), layers: [], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [], n: 0 };
   if (map) {                                                                    // the set map (owner, Dec 25, 2026): every ship and facility is its own place. The same colors, keys and guards as the rolled game, but the halls and rooms stay put
@@ -57,7 +59,7 @@ function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null) {
     G.extra = mix(c => !c.guard && !c.kitroom); G.keys.push('Y'); const L = [[], [is('loot').id, g.pop(), end(1)], [is('safe').id, g.pop(), end(2)]]; if (last > 2) L.push([med, place === 'base' || rnd() < .5 ? lab : g.pop(), end(3)]); if (last > 3) L.push(LEADER[job] ? [is('boss').id] : [is('boss').id, is(job).id]);
     G.layers = L.map((c, k) => ({ halls: c.length ? HALLS[k] : 0, cards: shuffle(c, rnd) })); lay(G, is('start').id, { x: 0, y: 0, r: 0, L: 1 });
   }
-  G.state[is('start').id].seen = true; const s = doorsOf(is('start'), G.placed[0]).find(d => d.key === 'start'), o = OUT[s.s]; G.home = [s.x - (o[0] > 0 ? 1 : 0) + (o[0] ? 0 : -1), s.y - (o[1] > 0 ? 1 : 0) + (o[1] ? 0 : -1)]; G.at = [...G.home]; return G;
+  G.state[is('start').id].seen = true; const s = doorsOf(is('start'), G.placed[0]).find(d => d.key === 'start'), o = OUT[s.s]; G.home = [s.x - (o[0] > 0 ? 1 : 0) + (o[0] ? 0 : -1), s.y - (o[1] > 0 ? 1 : 0) + (o[1] ? 0 : -1)]; G.at = [...G.home]; return equip(G, kit);
 }
 const left = (G, k) => { const l = G.layers[k]; return l ? l.halls + l.cards.length : 0; };
 const die = G => 1 + Math.floor(G.rnd() * 6);
@@ -133,7 +135,7 @@ const spend = (G, i, n = 1) => { if (count(G, i) < n) return false; while (n--) 
 const gain = (G, i) => { if (room(G, i)) { G.items.push(i); return true; } G.state[here(G).id].floor.push(i); return false; };
 const foe = (G, k) => { const f = FOES[k]; return { ...f, k, life: (LEADER[G.job] === k ? CHIEF[G.job] : f.life) + G.gap * (f.mech ? 30 : 10) }; };
 const boss = G => foe(G, G.chief);
-const gun = G => ['rifle', 'gun'].find(w => G.items.includes(w)) || 'laser';
+const gun = G => ['rifle', 'gun'].find(w => G.items.includes(w) || G.arm === w) || 'laser', mechHit = (G, n) => n * MECH + (n ? (G.mech || 0) * 10 : 0);
 // who is in there (owner): soldiers are rank C, B or A by the color of the deck, and rank S is only for bosses. Roll: 1 to 3 is the lower rank, 4 to 6 the higher. Each color's own guard holds its key card.
 const CREW = { imperium: ['sergeant', 'officer', 'zealot', 'warlord'], unity: ['unity-trooper', 'unity-mira', 'unity-guard', 'unity-selene'], orion: ['orion-trooper', 'orion-ryan', 'orion-guard', 'orion-korvax'] }, RANKS = [[0, 1], [0, 1], [1, 2], [2, 2], [2, 2]], TROOPS = [[0, 1], [1, 2], [2, 2]];   // a facility gets tougher by door color; a ship's troops go by the mission, Low, Medium or High (owner)
 const ranksAt = (G, L) => G.place === 'base' ? RANKS[L] : TROOPS[Math.min(2, G.tier)];
@@ -142,7 +144,7 @@ function face(G, alarm) { const c = spot(G), s = G.state[c.id]; if (!s.foe && G.
     const w = G.side || 'imperium', pre = G.side ? G.side + '-' : ''; s.alarm = !!alarm; if (s.boss) s.foe = G.chief; else if (c.guard && !alarm && c.id.endsWith('30')) s.foe = 'bio'; else if (c.guard && !alarm && c.mech) s.foe = pre + 'mech' + (s.L < 2 ? 1 : s.L < 4 ? s.L : 3); else if (c.guard && !alarm && s.L) s.foe = s.L > 2 && w === 'imperium' && G.place === 'ship' ? G.ace : CREW[w][s.L > 2 ? 3 : ranksAt(G, s.L)[1]]; else { s.roll = die(G); s.foe = CREW[w][ranksAt(G, s.L)[s.roll > 3 ? 1 : 0]]; }
   } else if (!s.foe) { const pile = c.mech ? G.mechs : G.foot; s.foe = s.boss ? G.chief : pile.shift(); if (!s.boss) pile.push(s.foe); s.alarm = !!alarm; } G.fight = { id: c.id, boss: s.boss, alarm: s.alarm, roll: s.roll, n: s.guards, e: foe(G, s.foe) }; return { t: 'fight', boss: s.boss, e: G.fight.e, roll: s.roll, n: s.guards }; }
 function odds(G) {                                                               // what this fight takes
-  const f = G.fight; if (!f) return null; const e = f.e, w = e.mech ? 'mech' : gun(G), need = Math.max(1, Math.ceil(e.mech ? e.life / MECH : (e.life - GUNS[w].plus) / 10));
+  const f = G.fight; if (!f) return null; const e = f.e, w = e.mech ? 'mech' : gun(G), need = Math.max(1, Math.ceil(e.mech ? (e.life - mechHit(G, 1) + MECH) / MECH : (e.life - GUNS[w].plus) / 10));
   return { w, need, rocket: !e.mech && G.items.includes('launcher') && count(G, 'rocket') > 0, bomb: !e.mech && count(G, 'grenade') > 0, cost: f.boss || e.beast ? e.hit : 0 };
 }
 const S = f => f.life >= 50 && !f.mech && !f.boss;                               // rank S, not the last boss
@@ -153,9 +155,9 @@ function down(G) {
   return { key: got, piece, drop, boss: f.boss, captured: f.boss && !!LEADER[G.job] };
 }
 function fire(G, how = 'laser') {                                                // laser: roll it. Still standing? It hits you back. Rockets and grenades always hit, and it can't answer
-  const o = odds(G); if (!o || how !== 'laser' && !o[how]) return null; const f = G.fight, e = f.e, r = { t: 'fire', how, w: o.w, e, roll: 0, hurt: 0 }; if (how === 'laser') { r.roll = die(G); r.dmg = e.mech ? r.roll * MECH : r.roll * 10 + GUNS[o.w].plus; } else { spend(G, how === 'bomb' ? 'grenade' : 'rocket'); r.dmg = how === 'bomb' ? BOMB : ROCKET; }
+  const o = odds(G); if (!o || how !== 'laser' && !o[how]) return null; const f = G.fight, e = f.e, r = { t: 'fire', how, w: o.w, e, roll: 0, hurt: 0 }; if (how === 'laser') { r.roll = die(G); r.dmg = e.mech ? mechHit(G, r.roll) : r.roll * 10 + GUNS[o.w].plus; } else { spend(G, how === 'bomb' ? 'grenade' : 'rocket'); r.dmg = how === 'bomb' ? BOMB : ROCKET; }
   e.life = Math.max(0, e.life - r.dmg); r.left = e.life; if (!e.life) return Object.assign(r, { dead: true }, down(G));
-  if (how === 'laser') { r.hurt = e.hit; G.life = Math.max(0, G.life - e.hit); if (!G.life) { G.over = 'lost'; G.fight = null; } } return r;
+  if (how === 'laser') { r.block = e.mech ? Math.min(e.hit, G.plate || 0) : 0; if (r.block) G.plate -= r.block; r.hurt = e.hit - r.block; G.life = Math.max(0, G.life - r.hurt); if (!G.life) { G.over = 'lost'; G.fight = null; } } return r;
 }
 const back = G => { G.at = [...G.back]; G.fight = null; };
 const canSneak = G => !!G.fight && G.dice && G.soldiers.has(G.fight.id) && !G.fight.alarm && !G.state[G.fight.id].spotted;
@@ -171,8 +173,9 @@ function enter(G) {                                                             
 }
 // ---- your pack and your ship
 const docked = G => !G.over && !G.fight && spot(G).kind === 'start' && (!G.noship || !G.left);
-function load(G, i) { const k = G.ship.indexOf(i); if (!docked(G) || k < 0 || !room(G, i)) return false; G.ship.splice(k, 1); G.items.push(i); return true; }
-function store(G, i) { if (!docked(G) || !spend(G, i)) return false; G.ship.push(i); return true; }
+const hands = G => G.carry ? G.carry - G.brought : 99;                              // how many more things you can bring in
+function load(G, i) { const k = G.ship.indexOf(i); if (!docked(G) || k < 0 || !room(G, i) || hands(G) < 1) return false; if (G.carry) G.brought++; G.ship.splice(k, 1); G.items.push(i); return true; }
+function store(G, i) { if (!docked(G) || !spend(G, i)) return false; if (G.carry) G.brought = Math.max(0, G.brought - 1); G.ship.push(i); return true; }
 function leave(G, i) { if (G.fight || G.over || !spend(G, i)) return false; G.state[here(G).id].floor.push(i); return true; }
 function take(G, i) { const f = G.state[here(G).id].floor, k = f.indexOf(i); if (G.fight || G.over || k < 0 || !room(G, i)) return false; f.splice(k, 1); G.items.push(i); return true; }
 function stock(G) {                                                              // take the lot, best things first
@@ -215,6 +218,6 @@ function plan(G) {
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { setmap, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, leave, take, stock, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { setmap, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, hands, leave, take, stock, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);
