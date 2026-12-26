@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.32', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.33', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms));
 const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m);
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0; const pics = {};
@@ -14,6 +14,7 @@ function paint() {
   raf = 0; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#05080f'; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = 'high';
   if (!G) { if (!opt.idle) return; const i = pic(opt.idle()), w = Math.min(W - 24, (H - 24) * 1.5); if (i.complete && i.naturalWidth) cx.drawImage(i, (W - w) / 2, (H - w / 1.5) / 2, w, w / 1.5); return; }
   for (const p of G.placed) put(p, G.fixed && !G.state[p.id].seen ? .5 : 1);
+  if (G.fixed) for (const d of R.doors(G)) if (!d.to && d.key !== 'start') { const e = d.s % 2, w = e ? .8 : 2.6, h = e ? 2.6 : .8, x = ox + (d.x - (d.s === 1 ? w : d.s === 3 ? 0 : w / 2)) * z, y = oy + (d.y - (d.s === 2 ? h : d.s === 0 ? 0 : h / 2)) * z; cx.fillStyle = '#39424f'; cx.fillRect(x, y, w * z, h * z); cx.strokeStyle = '#0a0e15'; cx.lineWidth = Math.max(1, z * .12); cx.strokeRect(x, y, w * z, h * z); }   // on a set map a doorway to nowhere is a wall
   if (offer) { const p = { id: offer.id, ...offer.f[offer.i] }, [w, h] = R.dims(p); put(p, 1); cx.strokeStyle = '#ffd440'; cx.lineWidth = 4; cx.strokeRect(ox + p.x * z, oy + p.y * z, w * z, h * z); }
   if (!busy && !watch && !offer && !G.fight && !G.over) {
     const seen = R.reach(G), on = new Set([...seen.keys()].map(k => R.cardAt(G, ...k.split(',').map(Number)))), me = R.here(G); cx.strokeStyle = 'rgba(95,215,255,.85)'; cx.lineWidth = 2.5; for (const p of on) if (p !== me) { const [w, h] = R.dims(p); cx.strokeRect(ox + p.x * z + 2, oy + p.y * z + 2, w * z - 4, h * z - 4); }
@@ -71,7 +72,7 @@ const foeTalk = e => (e.roll ? 'You rolled a ' + e.roll + '. ' : '') + (e.e.mech
 const keyTalk = r => r.key === 'P' ? (r.boss ? ' The boss drops' : ' They drop') + ' the purple key card. Your target is behind the purple door.' : r.key ? ' They drop the ' + R.NAME[r.key] + ' key card.' : '';
 async function walk(k, say = '') {
   const id = run, p = R.go(G, k); if (!p) return; busy = true; panel(); for (const q of p.length > 40 ? p.filter((_, i) => i % Math.ceil(p.length / 40) === 0 || i === p.length - 1) : p) { at = q; draw(); await wait(28); if (id !== run) return; }
-  busy = false; at = [...G.at]; const fresh = !G.state[R.here(G).id].seen, e = R.enter(G), c = R.spot(G); if (fresh) near(); if (e && e.t === 'win') SFX('win'); else if (e && e.t === 'fight') SFX(e.e.beast ? 'alien-roar' : e.e.mech ? 'mech' : 'alarm');
+  busy = false; at = [...G.at]; const fresh = !G.state[R.here(G).id].seen; if (fresh && !G.bossDown && !G.purple && G.state[R.here(G).id].L === 4) { G.purple = true; SFX('alarm', .4); say = 'You’re through the purple door. The boss is close.'; } const e = R.enter(G), c = R.spot(G); if (fresh) near(); if (e && e.t === 'win') SFX('win'); else if (e && e.t === 'fight') SFX(e.e.beast ? 'alien-roar' : e.e.mech ? 'mech' : 'alarm');
   panel(e && e.t === 'win' ? 'You got out. You earn ' + (G.pay + G.credits).toLocaleString() + ' credits.' : e && e.t === 'fight' ? (say ? say + ' ' : '') + foeTalk(e) + (e.e.beast ? ' It got out of the tank.' : '') : fresh && c.kind === G.job ? 'This is it.' : fresh && c.kind === 'safe' ? 'There’s a safe in here. It takes the triangle and the circle pieces.' : G.peace ? (c.tile ? '' : name(c.id) + '. ' + (TALK[c.svc] || 'Your ship is right outside.')) : G.goal ? 'Get back to the green door.' : say); if (G.peace) near();
 }
 function act(a) {

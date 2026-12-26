@@ -27,6 +27,7 @@ const ITEM = { launcher: 'Rocket Launcher', rocket: 'Rocket', stealth: 'Stealth 
 const BOARD = [['rescue', 0, 15000], ['rescue', 1, 25000], ['destroy', 1, 35000], ['destroy', 2, 60000], ['capture', 1, 50000], ['capture', 2, 100000]];
 const JOBS = { visit: 'Look around', capture: 'Capture the target', rescue: 'Rescue the hostage', destroy: 'Destroy it', kraeg: 'Capture Lord Kraeg', voss: 'Capture Commander Voss', rynn: 'Capture Admiral Rynn' };
 // the three big bosses (owner): each faction's leader. Two are on their own capital ships, one is down in a planet facility
+const CHIEF = 110;                                                              // the leaders are the hardest fights in the game (owner); 110 life is a first pass
 const LEADER = { kraeg: 'kraeg', voss: 'unity-boss', rynn: 'orion-boss' };
 const shuffle = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const dims = p => p.t ? [8, 8] : (p.r ?? p) % 2 ? [16, 24] : [24, 16];                        // p.t: a hall tile, two inches square
@@ -74,12 +75,21 @@ function doors(G) {                                                             
 const can = (G, k) => !k || (k === 'B' ? !!G.bossDown : G.keys.includes(k));
 const pass = (G, d) => can(G, d.lock) || !!G.opened && G.opened.has(key([d.x, d.y]));
 const sides = d => { const o = OUT[d.s]; return o[0] ? [[d.x - (o[0] > 0 ? 1 : 0), d.y - 1], [d.x - (o[0] > 0 ? 1 : 0), d.y]] : [[d.x - 1, d.y - (o[1] > 0 ? 1 : 0)], [d.x, d.y - (o[1] > 0 ? 1 : 0)]]; };        // the two squares just inside a door
+// One-way drops (owner, Dec 25, 2026): the pieces lie like dominoes. If a doorway opens onto the wall of a piece that's already there, you can go in that way, like dropping through a vent, but you can't go back out.
+// Only when you roll the halls: the set maps are built so every doorway joins up (owner). Never past a color: you can't drop into a deeper color, a color door, a target or a boss room.
+function drops(G) {
+  const out = []; if (G.fixed || G.peace) return out; for (const d of doors(G)) {
+    if (d.to || KEYS.includes(d.key) || d.key === 'start' || G.cards[d.id].kind === 'gate') continue; const o = OUT[d.s], m = cardAt(G, d.x + (o[0] < 0 ? -1 : 0), d.y + (o[1] < 0 ? -1 : 0)); if (!m || m.id === d.id) continue; const c = G.cards[m.id]; if (c.kind === 'gate' || c.kind === 'boss' || JOBS[c.kind] || (m.L || 0) > d.L) continue;
+    const [w, h] = dims(m); let b = null; for (let x = m.x; x < m.x + w; x++) for (let y = m.y; y < m.y + h; y++) if (sq(G, x, y) === '.') { const n = Math.hypot(x + .5 - d.x, y + .5 - d.y); if (!b || n < b.n) b = { n, x, y }; } if (b) out.push({ id: d.id, to: m.id, x: d.x, y: d.y, s: d.s, from: sides(d), land: [b.x, b.y] });
+  } return out;
+}
 function reach(G, from = G.at, max = 1e9, free = false) {
   const gates = new Map(); for (const d of doors(G)) if (d.to) for (const c of sides(d)) gates.set(key(c), { o: OUT[d.s], open: can(G, d.lock) || G.opened && G.opened.has(key([d.x, d.y])) });
-  const seen = new Map([[key(from), { d: 0, from: null }]]), Q = [from];
+  const fall = new Map(); for (const d of drops(G)) for (const c of d.from) fall.set(key(c), d); const seen = new Map([[key(from), { d: 0, from: null }]]), Q = [from];
   for (const [x, y] of Q) {
     const n = seen.get(key([x, y])).d; if (n >= max) continue; const here = cardAt(G, x, y); if (!free && n > 0 && (!G.state[here.id].seen || G.state[here.id].guards)) continue;        // you stop as soon as you step into a new room, or one with an enemy in it
     for (const l of G.lifts) for (const [a, b] of [l, [l[1], l[0]]]) if (key(a) === key([x, y]) && !seen.has(key(b))) { seen.set(key(b), { d: n + 1, from: key(a) }); Q.push(b); }
+    const v = fall.get(key([x, y])); if (v && !seen.has(key(v.land))) { seen.set(key(v.land), { d: n + 1, from: key([x, y]) }); Q.push(v.land); }
     for (const o of OUT) { const k = [x + o[0], y + o[1]], s = key(k); if (seen.has(s) || sq(G, ...k) !== '.') continue; if (cardAt(G, ...k) !== here) { const g = gates.get(key([x, y])); if (!g || !g.open || g.o[0] !== o[0] || g.o[1] !== o[1]) continue; if (G.fixed && G.acted && !G.state[cardAt(G, ...k).id].seen && !G.cards[cardAt(G, ...k).id].tile) continue; } seen.set(s, { d: n + 1, from: key([x, y]) }); Q.push(k); }
   }
   return seen;
@@ -121,7 +131,7 @@ const spot = G => { const p = here(G); return p && G.cards[p.id]; };
 const count = (G, i) => G.items.filter(k => k === i).length, used = G => G.items.reduce((n, k) => n + (SLOT[k] ?? 1), 0), room = (G, i) => used(G) + (SLOT[i] ?? 1) <= SLOTS;
 const spend = (G, i, n = 1) => { if (count(G, i) < n) return false; while (n--) G.items.splice(G.items.indexOf(i), 1); return true; };
 const gain = (G, i) => { if (room(G, i)) { G.items.push(i); return true; } G.state[here(G).id].floor.push(i); return false; };
-const foe = (G, k) => { const f = FOES[k]; return { ...f, k, life: (LEADER[G.job] === k ? 100 : f.life) + G.gap * (f.mech ? 30 : 10) }; };
+const foe = (G, k) => { const f = FOES[k]; return { ...f, k, life: (LEADER[G.job] === k ? CHIEF : f.life) + G.gap * (f.mech ? 30 : 10) }; };
 const boss = G => foe(G, G.chief);
 const gun = G => ['rifle', 'gun'].find(w => G.items.includes(w)) || 'laser';
 // who is in there (owner): soldiers are rank C, B or A by the color of the deck, and rank S is only for bosses. Roll: 1 to 3 is the lower rank, 4 to 6 the higher. Each color's own guard holds its key card.
@@ -198,13 +208,13 @@ function plan(G) {
   if (G.goal) aims.push([G.home, 0]); else {
     for (const d of D) { if (!d.to && !d.shut && pass(G, d)) sides(d).forEach(s => aims.push([s, 6])); if (d.to && (!G.state[d.to].seen || G.state[d.to].guards) && can(G, d.lock)) { const e = D.find(q => q.id === d.to && q.x === d.x && q.y === d.y); sides(e).forEach(s => aims.push([s, G.fixed && G.state[d.to].guards && !G.state[d.to].boss && G.keys.length > 2 ? 40 : 0])); } }
     for (const p of G.placed) { const q = G.cards[p.id], s = G.state[p.id]; if (!s.guards && (q.kind === G.job || q.kind === 'loot' && !s.done || (q.kind === 'room' || q.src && q.src.endsWith('28')) && !s.searched || q.kind === 'safe' && !s.done && SHAPES.every(k => G.items.includes(k)))) D.filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, q.kind === G.job ? -50 : 0]))); }
-    for (const l of G.lifts) if (!G.state[cardAt(G, ...l[1]).id].seen) aims.push([l[1], 0]);
+    for (const l of G.lifts) if (!G.state[cardAt(G, ...l[1]).id].seen) aims.push([l[1], 0]); for (const v of drops(G)) if (!G.state[v.to].seen || G.state[v.to].guards) aims.push([v.land, 4]);
   }
   if (!G.goal && G.acted && aims.some(a => key(a[0]) === key(G.at))) return { do: 'end' };
   const pick = () => { let b = null; for (const [s, w] of aims) { const n = far.get(key(s)); if (n && n.d && (!b || n.d + w < b.v)) b = { v: n.d + w, k: key(s) }; } return b; }; const best = pick();
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { setmap, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, leave, take, stock, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { setmap, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, leave, take, stock, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);
