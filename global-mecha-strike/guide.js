@@ -2,7 +2,7 @@
 // What's going on in the battle comes from play/aurora.gd as window.GMS.
 (() => {
 'use strict';
-const TEST = true, VER = 'v2.5';                                                // TEST: set to false for launch, then she's only the guide
+const TEST = true, VER = 'v2.6';                                                // TEST: set to false for launch, then she's only the guide
 if (!window.AURORA) return; const now = () => window.GMS || { screen: 'loading', buttons: [] }, tell = q => (window.GMS_DO = window.GMS_DO || []).push(q), an = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), cap = t => t.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
 const FACTS = `Global Mecha Strike. You lead smart squads and mechs that turn into ships against the Imperium. This is Hova's game, set in the world of Homelancer, and an early test build. To win you must blow up the enemy reactor; clearing part of the enemy only opens it.
 Winning an Assault. Blow up the reactor inside the enemy base at the far end of the map. First destroy the two shield generators next to it, and clear a quarter of the enemy. Then a squad plants the charge, which takes about four seconds, and it blows twelve seconds later. Get clear before it does.
@@ -38,7 +38,7 @@ function state() {
 }
 /* ---------- the light on the game's own buttons ---------- */
 const spot = document.createElement('i'); spot.id = 'gms-spot'; spot.style.cssText = 'position:fixed;z-index:2;pointer-events:none;display:none;border-radius:10px'; document.body.append(spot);
-const button = t => now().buttons.find(b => !b.off && b.t.toUpperCase().startsWith(t)); let lit = null;
+const button = t => (now().buttons || []).find(b => !b.off && b.t.toUpperCase().startsWith(t)); let lit = null;
 function aim() { const b = lit && button(lit); spot.style.display = b ? 'block' : 'none'; if (b) { const [x, y, w, h] = b.r; Object.assign(spot.style, { left: x * innerWidth + 'px', top: y * innerHeight + 'px', width: w * innerWidth + 'px', height: h * innerHeight + 'px' }); } } setInterval(aim, 200);
 /* ---------- the next step: the tutorial, and "What do I do next?" ---------- */
 let did = {}, battle = '', last = null, since = 0, seen = {}, teaching = false;                    // the same tip comes up twice a battle at most

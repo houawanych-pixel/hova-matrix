@@ -8,7 +8,7 @@
    ===================================================================== */
 (() => {
 'use strict';
-const BRAIN = 'https://echo-brain.houawan-ych.workers.dev/v1/chat/completions', MODEL = 'openai/gpt-oss-120b', HOME = document.currentScript.src.replace(/aurora\.js.*$/, ''), V = '?v=1.5', T0 = performance.now(), LOG = [], ERR = [];
+const BRAIN = 'https://echo-brain.houawan-ych.workers.dev/v1/chat/completions', MODEL = 'openai/gpt-oss-120b', HOME = document.currentScript.src.replace(/aurora\.js.*$/, ''), V = '?v=1.6', T0 = performance.now(), LOG = [], ERR = [];
 const at = () => ((performance.now() - T0) / 1000).toFixed(0) + 's', $ = s => document.querySelector(s), mem = { get(k) { try { return localStorage.getItem('aurora-' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('aurora-' + k, v); } catch (e) { /* private window */ } } };
 let C = null, ui = null;
 /* ---------- what happened lately, and anything that broke ---------- */
@@ -113,7 +113,7 @@ function build() {
     q = q.trim(); if (!q || busy) return; stopMic(); hush(); line('yours', q); if (bug && C.test) { bug = false; await makeReport(q); return; } if (C.test && /code ?block/i.test(q) && !WRONG.test(q)) { trouble(); return; } busy = true; look(); let a, off = false; chat.push({ role: 'user', content: q });
     const code = C.test && /\b(code|coded|coding|programm?ed|script|function|javascript)\b/i.test(q) && !/code ?block/i.test(q);   // questions about the code go straight to the code
     if (code) a = 'Let me look at the code. This can take up to a minute.'; else try { a = await brain([{ role: 'system', content: system(q) }, ...chat.slice(-8)]); } catch (e) { off = true; a = lookup(q); }
-    const show = (a.match(/\[SHOW:([\w-]+)\]/) || [])[1], isBug = C.test && WRONG.test(q) && /\[BUG\]/.test(a); a = tidy(a.replace(/\[(SHOW:[\w-]*|BUG)\]/g, '')) || 'Okay.'; busy = false; look();
+    const show = (a.match(/\[SHOW:([\w-]+)\]/) || [])[1], isBug = C.test && WRONG.test(q) && /\[BUG\]/.test(a); a = tidy(a.replace(/\[(SHOW:[\w-]*|BUG)\]/g, '')) || (show && C.places && Object.hasOwn(C.places, show) ? 'Here it is: ' + C.places[show] + '.' : 'Okay.'); busy = false; look();
     if (off) chat.pop(); else chat.push({ role: 'assistant', content: a }); if (isBug) { line('hers', a); await makeReport(q); return; }
     if (code) { const w = line('hers', a); busy = true; look(); try { const o = await inspect(q, true); a = o ? tidy(o.a) : 'I couldn’t find that part of the code.'; } catch (e) { a = 'I can’t reach my full memory right now. Try again in a minute.'; } busy = false; look(); w.remove(); chat[chat.length - 1].content = a; }
     if (show && C.places && Object.hasOwn(C.places, show)) { line('hers', a); close(); hint(a, [['Thanks', () => hide()]]); speak(a); call(() => C.show(show)); return; } say(a);
