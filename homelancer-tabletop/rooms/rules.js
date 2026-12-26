@@ -27,7 +27,7 @@ const ITEM = { launcher: 'Rocket Launcher', rocket: 'Rocket', stealth: 'Stealth 
 const BOARD = [['rescue', 0, 15000], ['rescue', 1, 25000], ['destroy', 1, 35000], ['destroy', 2, 60000], ['capture', 1, 50000], ['capture', 2, 100000]];
 const JOBS = { visit: 'Look around', capture: 'Capture the target', rescue: 'Rescue the hostage', destroy: 'Destroy it', kraeg: 'Capture Lord Kraeg', voss: 'Capture Commander Voss', rynn: 'Capture Admiral Rynn' };
 // the three big bosses (owner): each faction's leader. Two are on their own capital ships, one is down in a planet facility
-const CHIEF = 110;                                                              // the leaders are the hardest fights in the game (owner); 110 life is a first pass
+const CHIEF = { kraeg: 130, rynn: 110, voss: 130 };                                 // the leaders are the hardest fights in the game (owner); first-pass life
 const LEADER = { kraeg: 'kraeg', voss: 'unity-boss', rynn: 'orion-boss' };
 const shuffle = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const dims = p => p.t ? [8, 8] : (p.r ?? p) % 2 ? [16, 24] : [24, 16];                        // p.t: a hall tile, two inches square
@@ -131,7 +131,7 @@ const spot = G => { const p = here(G); return p && G.cards[p.id]; };
 const count = (G, i) => G.items.filter(k => k === i).length, used = G => G.items.reduce((n, k) => n + (SLOT[k] ?? 1), 0), room = (G, i) => used(G) + (SLOT[i] ?? 1) <= SLOTS;
 const spend = (G, i, n = 1) => { if (count(G, i) < n) return false; while (n--) G.items.splice(G.items.indexOf(i), 1); return true; };
 const gain = (G, i) => { if (room(G, i)) { G.items.push(i); return true; } G.state[here(G).id].floor.push(i); return false; };
-const foe = (G, k) => { const f = FOES[k]; return { ...f, k, life: (LEADER[G.job] === k ? CHIEF : f.life) + G.gap * (f.mech ? 30 : 10) }; };
+const foe = (G, k) => { const f = FOES[k]; return { ...f, k, life: (LEADER[G.job] === k ? CHIEF[G.job] : f.life) + G.gap * (f.mech ? 30 : 10) }; };
 const boss = G => foe(G, G.chief);
 const gun = G => ['rifle', 'gun'].find(w => G.items.includes(w)) || 'laser';
 // who is in there (owner): soldiers are rank C, B or A by the color of the deck, and rank S is only for bosses. Roll: 1 to 3 is the lower rank, 4 to 6 the higher. Each color's own guard holds its key card.

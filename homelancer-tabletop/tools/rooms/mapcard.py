@@ -11,6 +11,14 @@ def make(name,let,title,col,sub='Set map: every hall and room in its place'):
     for i,x,y,r,L in m:
         c=C[let+i[:2]]; w,h=dim(i,r); a=Image.open(f'{SITE}/rooms/{c["id"]}.webp').convert('RGB'); s=(8,8) if c.get('tile') else (24,16); a=a.resize((round(s[0]*k),round(s[1]*k)),Image.LANCZOS).rotate(-90*r,expand=True).point(lambda v:int(v*.8)); X,Y=ox+(x-x0)*k,oy+(y-y0)*k; im.paste(a.resize((round(w*k),round(h*k))),(round(X),round(Y))); d.rectangle([X+1,Y+1,X+w*k-2,Y+h*k-2],outline=(110,200,255) if let in 'TL' else Z[L],width=4)
         if not c.get('tile'): lab.append((c,X+w*k/2,Y+h*k/2,w*k))
+    ds=[]
+    for i,x,y,r,L in m:                                                        # a doorway to nowhere is a wall
+        c=C[let+i[:2]]; w0,h0=(8,8) if c.get('tile') else (24,16)
+        for k2,key in c['doors'].items():
+            a,b=dict(N=(w0/2,0),S=(w0/2,h0),W=(0,h0/2),E=(w0,h0/2))[k2]; q=[(a,b),(h0-b,a),(w0-a,h0-b),(b,w0-a)][r]; ds.append((x+q[0],y+q[1],('NESW'.index(k2)+r)%4,key))
+    for a,b,s,key in ds:
+        if key!='start' and sum(1 for e in ds if e[:2]==(a,b))==1:
+            w,h=((2.6,.9),(.9,2.6))[s%2]; X=ox+(a-(w if s==1 else 0 if s==3 else w/2)-x0)*k; Y=oy+(b-(h if s==2 else 0 if s==0 else h/2)-y0)*k; d.rectangle([X,Y,X+w*k,Y+h*k],fill=(62,72,86),outline=(10,14,21),width=2)
     for c,X,Y,w in lab:
         t=c['name'].split(); ls=[c['name']] if d.textlength(c['name'],font=f('Inter-Bold',23))<w-10 or len(t)<2 else [t[0],' '.join(t[1:])]; g='START' if c['kind']=='start' else 'BOSS' if c['kind']=='boss' else 'GUARD' if c.get('guard') else 'TARGET' if c['kind'] in('rescue','destroy','capture') else ''
         n=len(ls)+(1 if g else 0); y=Y-(n-1)*13
