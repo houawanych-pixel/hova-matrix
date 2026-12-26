@@ -8,7 +8,7 @@ window.SOLARA = {
     {id:'liberator-freeport',n:'Liberator Freeport',g:0,x:8.6,y:7.2,r:.32,p:2,c:'#5fd6a4',k:'Liberator station, ally',art:'freeport',d:'Unity’s allies run a fuel depot, a mech shop and a clinic for pilots passing through.'},
     {id:'haven-station',n:'Haven Station',g:0,x:2.4,y:8.2,r:.32,p:2,c:'#5fb4ff',k:'Unity station, trade',art:'haven-station',d:'Unity’s west corner station by Haven: ice haulers, a repair dock and a quiet bar for new pilots.'},
     {id:'new-terra',n:'New Terra',g:1,x:7.6,y:3.4,r:.3,p:1,c:'#6fc7a0',k:'Large world, 3 x 3 surface map',art:'new-terra',t:'body',d:'Temperate colony world. Orbital landing field at Port Meridian.',
-      s:[['Port Meridian','Unity, capital city'],['Iron Foundry','Elyza air dock, rival']]},
+      s:[['Port Meridian','Unity, capital city'],['Iron Foundry','Elyza air dock, rival']],go:['new-terra/','Open the New Terra map']},
     {id:'haven',n:'Haven',g:1,x:2.62,y:8.96,r:.17,p:3,c:'#aad2eb',k:'Small ice world, 1 surface map',art:'haven',t:'body',d:'Ice world. Mining camps and a quiet harbour for new pilots.',
       s:[['Unity Sky Port','Unity sky dock'],['Elyza Air Dock','Elyza sky dock']]},
     {id:'solara-star',n:'Solara Star',g:1,x:4,y:4,r:.3,p:2,c:'#ffe0a0',k:'Star',art:'star',t:'body',d:'The star at the centre of the system. New Terra and Haven each keep their own orbit around it.',rule:'You can fly in, but the heat drains your shield and then your hull. A Heat Shield stops it.'},

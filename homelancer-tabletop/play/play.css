@@ -1,3 +1,4 @@
+#planet{flex:1;min-height:0}
 [hidden]{display:none!important}.txt h2{text-transform:none;font-size:22px}.txt #say{min-height:1.5em;margin-top:3px}.mut{color:var(--mut)}
 #seats{display:grid;gap:8px;margin:14px 0}#seats label{display:grid;grid-template-columns:52px 1.25fr 1fr;gap:8px;align-items:center;font:600 16px HL,sans-serif}#seats i,#pilots i{width:14px;height:14px;border-radius:4px;background:var(--k)}select{font:600 16px HL,sans-serif;color:var(--ink);background:#0c1f38;border:1px solid var(--line);border-radius:8px;min-height:46px;padding:0 8px;width:100%}
 button:disabled{opacity:.42;cursor:default}.go,.wide,#acts button,#shop button{min-height:50px;border-radius:8px;border:1px solid var(--line);background:#0c1f38;font-size:16px;padding:6px 10px}.go,#acts .p{width:100%;background:#ffd440!important;color:#141008;border-color:transparent!important}.wide{width:100%;margin-top:14px}
