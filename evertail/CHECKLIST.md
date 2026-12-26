@@ -59,3 +59,7 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Hidden village somewhere, and other villages
 - [x] Items gate progress, like A Link to the Past (hookshot and so on)
 - [x] More characters and animals as enemies; a mech-sized giant guardian boss
+
+## Version 2.1 (Hova, Dec 26)
+- [x] Aurora chat: Close button moved to her side (left) and kept above everything, so it can always be tapped
+- [x] Aurora sees what is really in the cave, mine, shrine or castle room and names the right place; she can lead you out
