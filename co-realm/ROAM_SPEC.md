@@ -51,4 +51,4 @@
 - Wild animals (wolf, boar, tiger, bear attack; horse, elephant calm), fought in real time; bites cost LP.
 - Worn-out animal: CLIMB ON and tap SLASH to tame, then RIDE (SLASH rams; ramming a dueler starts a duel). Spin attack a worn-out one for meat.
 - Campfires (villages + stone ring): COOK meat for +1500 LP. Bushes can be cut. LP bar on screen.
-- Still to do: apple trees, climbing animal.
+- v3.6: apple trees (slash the trunk, apple falls, +500 LP, 3 per tree, regrow). Still to do: climbing animal.
