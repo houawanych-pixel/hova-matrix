@@ -44,7 +44,7 @@ const dent = p => H.LIFE[p.mark].shield + H.LIFE[p.mark].hull - p.shield - p.hul
 // Boarding: each pilot has their own rooms on the table (p.run) and plays one boarding turn on each of their turns. Everyone else carries on where they are.
 function begin(G) { const p = me(G); p.flown = p.acted = p.rolled = 0; if (p.run) { R.end(p.run); return; } if (p.foe) return; arrive(G, p); if (dock(G, p)) p.boosts = D.MARKS[p.mark].boosts; }
 function arrive(G, p) {                                                                      // at the waypoint: you're aboard, or it's time to roll
-  if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, Math.min(2, j.rank), G.random ? null : R.setmap(MAPS, j.deck)); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? quick(p) ? 1 : H.ROLLS : 0;
+  if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, Math.min(2, j.rank), G.random ? null : R.setmap(MAPS, j.deck, j.rank)); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? quick(p) ? 1 : H.ROLLS : 0;
 }
 function boarded(G) {                                                                        // out of the ship, or down
   const p = me(G), r = p.run; if (!r || !r.over) return null; const e = {}; p.flown = p.acted = true; if (r.over === 'lost') { lost(G, p); p.flown = p.acted = true; e.lostShip = true; return e; }

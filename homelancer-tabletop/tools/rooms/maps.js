@@ -1,38 +1,41 @@
-// Finds the set layout for a deck: all twenty cards joined door to door, keys in order, compact, with as many joined doors as it can.
-// node tools/rooms/maps.js <seconds a deck>   writes rooms/maps.js
-const R = require('../../rooms/rules.js'), C = require('../../rooms/cards.js'), fs = require('fs'), secs = +process.argv[2] || 60;
-const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
-const D8 = {}, sh = (c, r) => D8[c.id + r] || (D8[c.id + r] = R.doorsOf(c, { x: 0, y: 0, r }));
-const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-function tryit(cards) {
-  const start = cards.find(c => c.kind === 'start'), P = [], open = [];
-  const lay = (c, x, y, r) => { const [w, h] = R.dims(r); P.push({ id: c.id, x, y, r, w, h, c }); for (const d of sh(c, r)) if (d.key !== 'start') { const X = x + d.x, Y = y + d.y, m = open.findIndex(o => o.x === X && o.y === Y); if (m >= 0) open.splice(m, 1); else open.push({ x: X, y: Y, s: d.s }); } };
-  lay(start, 0, 0, 0); let left = shuf(cards.filter(c => c !== start)); left.sort((a, b) => Object.keys(b.doors).length - Object.keys(a.doors).length + (Math.random() - .5) * 2.2);
-  while (left.length) {
-    let best = null; const c = left[0];
-    for (const o of open) for (let r = 0; r < 4; r++) for (const e of sh(c, r)) {
-      if (e.key === 'start' || e.s !== (o.s + 2) % 4) continue; const [w, h] = R.dims(r), p = { x: o.x - e.x, y: o.y - e.y, w, h }; if (P.some(q => hit(p, q))) continue;
-      let j = 0; for (const d of sh(c, r)) if (d.key !== 'start' && open.some(q => q.x === p.x + d.x && q.y === p.y + d.y && q.s === (d.s + 2) % 4)) j++;
-      const x0 = Math.min(p.x, ...P.map(q => q.x)), x1 = Math.max(p.x + w, ...P.map(q => q.x + q.w)), y0 = Math.min(p.y, ...P.map(q => q.y)), y1 = Math.max(p.y + h, ...P.map(q => q.y + q.h));
-      const v = j * 900 - (x1 - x0) * (y1 - y0) * .5 - Math.abs((x1 - x0) - (y1 - y0)) * 6 + Math.random() * 1200; if (!best || v > best.v) best = { v, ...p, r };
+// Makes the set maps: one for each capital ship and each facility. Four colors like the rolled game (yellow, orange, red, purple), but every hall and room has its place.
+// node tools/rooms/maps.js <seconds a map> [only these, by name]   writes rooms/maps.js
+global.window = global; const R = require('../../rooms/rules.js'), C = require('../../rooms/cards.js'), fs = require('fs'), secs = +process.argv[2] || 60, only = (process.argv[3] || '').split(',').filter(Boolean);
+const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), T = n => ['21', '23', '22', '21', '23', '22'].slice(0, n);
+// numbers are the cards: 15 armory, 16 safe, 17 boss, 18 to 20 the three targets, 25 26 27 29 the color doors, 30 the Bio Lab. Halls are 21 T, 22 cross, 23 straight, 28 dead end
+const SHIP = (a, b, c, d) => [null, { h: T(3), r: ['15', ...a], g: '26' }, { h: T(3), r: ['16', '18', ...b], g: '27' }, { h: T(4), r: ['10', '19', '30', ...c], g: '29' }, { h: T(2), r: ['17', '20', ...d] }];
+const BASE = (l, a, b, c = [], d = []) => { const Z = [null, { h: T(3), r: ['15', ...a] }, { h: T(l > 1 ? 3 : 2), r: ['16', ...b] }, { h: T(l > 2 ? 4 : 3), r: ['10', '30', ...c] }, { h: T(2), r: ['17', ...d] }].slice(0, l + 2); Z.forEach((z, i) => { if (z && i < l + 1) z.g = ['', '26', '27', '29'][i]; }); Z[l + 1].r.push('18', '19', '20'); return Z; };
+const PLAN = {   // which rooms are where. Guards: ship 03 04 05 09 14, facility 03 04 07 11, Bio Lab 30
+  ship: ['S', SHIP(['04', '02'], ['09', '13', '08'], ['14', '07', '12'], ['03', '11', '06'])], unity: ['U', SHIP(['05', '08'], ['03', '02', '12'], ['09', '11', '13'], ['14', '07', '06'])], orion: ['O', SHIP(['05', '06'], ['14', '07', '02'], ['04', '08', '12'], ['09', '13', '11'])],
+  mine: ['F', BASE(1, ['03', '02', '12'], ['04', '05', '13'])], shaft: ['F', BASE(2, ['04', '06'], ['07', '05', '12'], ['11', '08'])], cold: ['F', BASE(3, ['03', '02'], ['11', '08', '13'], ['04', '09'], ['07', '05', '06'])],
+  dome: ['F', BASE(1, ['11', '02', '14'], ['07', '08', '09'])], shaft2: ['F', BASE(2, ['03', '05'], ['04', '06', '13'], ['07', '02'])], relay: ['F', BASE(3, ['07', '09'], ['03', '06', '12'], ['11', '14'], ['04', '02', '08'])]
+};
+const deckOf = { S: 'ship', U: 'unity', O: 'orion', F: 'base' };
+function attempt(L, plan) {
+  const G = R.game(C, deckOf[L], 'rescue', 0, Math.random, 1), start = G.placed[0]; G.keys = ['Y', 'O', 'R', 'P']; G.fixed = false; G.layers = plan.map(z => ({ halls: 0, cards: z ? [...z.h, ...z.r, ...(z.g ? [z.g] : [])] : [] })); let n = 0;
+  G.cross = L + '22';
+  for (let k = 1; k < plan.length; k++) {
+    const z = plan[k], end = z.r.filter(r => Object.keys(G.cards[L + r].doors).length < 2), mid = z.r.filter(r => !end.includes(r)), hall = shuf(z.h), room = shuf(mid), q = []; q.push(hall.shift()); while (hall.length || room.length) { if (room.length && (Math.random() < .55 || !hall.length)) q.push(room.shift()); else q.push(hall.shift()); } q.push(...shuf(end)); if (z.g) q.push(z.g);
+    G.layers[k].cards = q.map(i => L + i); while (q.length) {
+      const c = q.shift(); G.layers[k].cards = q.map(i => L + i); const tile = +c > 20 && +c < 30, src = L + c, id = tile && !['25', '26', '27', '29'].includes(c) ? src + '#' + (++n) : src; if (id !== src) G.cards[id] = { ...G.cards[src], id, src };
+      const D = R.doors(G), open = D.filter(d => d.L === k && !d.to && d.key !== 'start'); let b = null; const now = G.placed.map(p => [p, R.dims(p)]);
+      for (const d of open) for (const p of R.fits(G, id, d)) {
+        G.placed.push({ id, L: k, ...p }); const E = R.doors(G); G.placed.pop(); const mine = E.filter(e => e.id === id); let bad = false, j = 0; for (const e of mine) for (const f of E) if (f.id !== id && f.x === e.x && f.y === e.y) { if (f.L !== e.L) bad = true; else j++; } if (bad) continue;
+        const free = E.filter(e => (e.L === k && q.length || e.L === k + 1 && c === z.g) && !e.to && e.key !== 'start').length; if ((q.length || c === z.g) && !free) continue;
+        const [w, h] = R.dims(p), x0 = Math.min(p.x, ...now.map(([a]) => a.x)), y0 = Math.min(p.y, ...now.map(([a]) => a.y)), x1 = Math.max(p.x + w, ...now.map(([a, s]) => a.x + s[0])), y1 = Math.max(p.y + h, ...now.map(([a, s]) => a.y + s[1])); const v = j * 700 - (x1 - x0) * (y1 - y0) * .5 - Math.abs(x1 - x0 - y1 + y0) * 8 + free * 60 + Math.random() * 1300; if (!b || v > b.v) b = { v, p };
+      }
+      if (!b) return null; G.placed.push({ id, L: k, ...b.p }); G.state[id] = { guards: 0, floor: [], seen: true };
     }
-    if (!best) return null; lay(c, best.x, best.y, best.r); left.shift();
   }
-  return P;
+  return G;
 }
-function score(cards, P) {
-  const by = Object.fromEntries(cards.map(c => [c.id, c])), all = P.flatMap(p => R.doorsOf(by[p.id], p).map(d => ({ ...d, id: p.id }))), links = [];
-  for (const d of all) { const m = all.find(e => e.id > d.id && e.x === d.x && e.y === d.y); if (m) links.push([d.id, m.id, [d.key, m.key].find(k => R.KEYS.includes(k)) || null]); }
-  const reach = K => { const s = new Set([P[0].id]); let n = -1; while (n !== s.size) { n = s.size; for (const [a, b, k] of links) if (!k || K.includes(k)) { if (s.has(a)) s.add(b); if (s.has(b)) s.add(a); } } return s; };
-  const g = s => [...s].filter(i => by[i].guard).length, has = (s, k) => [...s].some(i => by[i].kind === k), a = reach([]), b = reach(['Y']), c = reach(['Y', 'O']), d = reach(['Y', 'O', 'R']), e = reach(['Y', 'O', 'R', 'P']);
-  if (g(a) < 1 || g(b) < 2 || g(c) < 3 || has(c, 'boss') || !has(d, 'boss') || e.size < cards.length || ['rescue', 'capture', 'destroy'].some(k => has(d, k))) return null;
-  // the keys should matter: rooms behind yellow, then orange, and the boss a good walk from the start
-  const steps = {}; steps[P[0].id] = 0; let q = [P[0].id]; while (q.length) { const x = q.shift(); for (const [u, v] of links) for (const [m, n] of [[u, v], [v, u]]) if (m === x && !(n in steps)) { steps[n] = steps[m] + 1; q.push(n); } }
-  const W = Math.max(...P.map(p => p.x + p.w)) - Math.min(...P.map(p => p.x)), H = Math.max(...P.map(p => p.y + p.h)) - Math.min(...P.map(p => p.y)), boss = steps[cards.find(c => c.kind === 'boss').id];
-  return { v: links.length * 26 + Math.min(4, b.size - a.size) * 22 + Math.min(4, c.size - b.size) * 22 + Math.min(6, boss) * 16 - W * H / 75 - Math.abs(W - H) * .9, W, H, links: links.length, sizes: [a, b, c, d, e].map(s => s.size), boss };
+function score(G) {
+  const P = G.placed, W = Math.max(...P.map(p => p.x + R.dims(p)[0])) - Math.min(...P.map(p => p.x)), H = Math.max(...P.map(p => p.y + R.dims(p)[1])) - Math.min(...P.map(p => p.y)), D = R.doors(G), joins = D.filter(d => d.to).length / 2, loose = D.filter(d => !d.to && d.key !== 'start').length;
+  if (joins < P.length - 1) return null; return { v: joins * 30 - loose * 9 - W * H / 70 - Math.abs(W - H) * 1.2, W, H, joins, loose, n: P.length };
 }
-const out = {}; for (const [deck, n] of [['ship', 'S'], ['base', 'F']]) {
-  const cards = C.filter(c => c.deck === deck); let b = null, n = 0, t = Date.now(); while (Date.now() - t < secs * 1000) { const P = tryit(cards); if (!P) continue; n++; const s = score(cards, P); if (s && (!b || s.v > b.s.v)) b = { s, P }; }
-  if (!b) throw 'no layout for ' + deck; console.log(deck, n, JSON.stringify(b.s)); out[deck] = b.P.map(p => [p.id, p.x, p.y, p.r]);
+const F = __dirname + '/../../rooms/maps.js'; let out = {}; try { out = only.length ? require(F) : {}; } catch (e) { out = {}; }
+for (const [name, [L, plan]] of Object.entries(PLAN)) {
+  if (only.length && !only.includes(name)) continue; let b = null, n = 0, t = Date.now(); while (Date.now() - t < secs * 1000) { let G; try { G = attempt(L, plan); } catch (e) { console.log(e); process.exit(1); } if (!G) continue; n++; const s = score(G); if (s && (!b || s.v > b.s.v)) b = { s, G }; }
+  if (!b) throw 'no layout for ' + name; console.log(name, n, JSON.stringify(b.s)); out[name] = b.G.placed.map(p => [p.id.slice(1), p.x, p.y, p.r, p.L]);
 }
-fs.writeFileSync(__dirname + '/../../rooms/maps.js', '// The fixed maps: every card in its set place. [card, x, y, quarter turns]. Made by tools/rooms/maps.js.\nwindow.ROOM_MAPS = ' + JSON.stringify(out) + ';\nif (typeof module !== "undefined") module.exports = window.ROOM_MAPS;\n');
+fs.writeFileSync(F, '// The set maps: every hall and room in its place. [card, x, y, quarter turns, color: 1 yellow, 2 orange, 3 red, 4 purple]. Made by tools/rooms/maps.js.\nwindow.ROOM_MAPS = ' + JSON.stringify(out) + ';\nif (typeof module !== "undefined") module.exports = window.ROOM_MAPS;\n');

@@ -25,7 +25,9 @@ crew('orion', 'Orion', [['trooper', 'Orion Survey Trooper', 20, 4], ['ryan', 'Ry
 const ITEM = { launcher: 'Rocket Launcher', rocket: 'Rocket', stealth: 'Stealth Gear', gun: 'Gunnar Rifle', triangle: 'Triangle piece', circle: 'Circle piece', care: 'Care kit', grenade: 'Stun grenade', credits: '500 credits', alarm: 'Alarm', empty: 'Nothing', rifle: 'Rail Rifle', charge: 'Breaching Charge', belt: 'Shield Belt' };
 // the Boarding Operations rows of the owner's mission board: job, tier (0 low, 1 medium, 2 high), pay
 const BOARD = [['rescue', 0, 15000], ['rescue', 1, 25000], ['destroy', 1, 35000], ['destroy', 2, 60000], ['capture', 1, 50000], ['capture', 2, 100000]];
-const JOBS = { capture: 'Capture the target', rescue: 'Rescue the hostage', destroy: 'Destroy it', kraeg: 'Capture Lord Kraeg' };
+const JOBS = { capture: 'Capture the target', rescue: 'Rescue the hostage', destroy: 'Destroy it', kraeg: 'Capture Lord Kraeg', voss: 'Capture Commander Voss', rynn: 'Capture Admiral Rynn' };
+// the three big bosses (owner): each faction's leader. Two are on their own capital ships, one is down in a planet facility
+const LEADER = { kraeg: 'kraeg', voss: 'unity-boss', rynn: 'orion-boss' };
 const shuffle = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const dims = p => p.t ? [8, 8] : (p.r ?? p) % 2 ? [16, 24] : [24, 16];                        // p.t: a hall tile, two inches square
 const turn = (x, y, r, t) => { const w = t ? 8 : 24, h = t ? 8 : 16; return r === 0 ? [x, y] : r === 1 ? [h - y, x] : r === 2 ? [w - x, h - y] : [y, w - x]; };                                  // a point on the card, after r quarter turns clockwise
@@ -43,11 +45,15 @@ const hits = (a, b) => { const [w, h] = dims(a), [u, v] = dims(b); return a.x < 
 const HALLS = [0, 3, 4, 5, 6], HALL = [0, '23', '23', '21', '21', '22', '28'], WATCH = [[0, 0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 1, 1, 2], [0, 0, 0, 1, 1, 2, 3], [0, 0, 0, 1, 1, 2, 3]], SNEAK = 4, GATE = { Y: '25', O: '26', R: '27', P: '29' };
 function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null) {
   const [place, who] = deck.split('-'), crewOf = who || (LETTER[deck] ? deck : undefined), all = cards.filter(c => c.deck === place), is = k => all.find(c => c.kind === k), mix = f => shuffle(all.filter(c => c.kind === 'room' && f(c)).map(c => c.id), rnd), letter = all[0].id[0];
-  const G = { ace: shuffle(['vexa', 'garrik', 'nyx'], rnd)[0], cards: Object.fromEntries(all.map(c => [c.id, c])), deck, place: place === 'base' ? 'base' : 'ship', tier, job, gap, side: crewOf, noship: tier > 1, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), chief: job === 'kraeg' ? 'kraeg' : Object.keys(FOES).find(k => FOES[k].boss === (crewOf || place)), layers: [], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [], n: 0 };
-  if (map) { G.fixed = true; for (const [id, x, y, r] of map) lay(G, id, { x, y, r }); G.placed.sort((a, b) => (G.cards[b.id].kind === 'start') - (G.cards[a.id].kind === 'start')); }
+  const G = { ace: shuffle(['vexa', 'garrik', 'nyx'], rnd)[0], cards: Object.fromEntries(all.map(c => [c.id, c])), deck, place: place === 'base' ? 'base' : 'ship', tier, job, gap, side: crewOf, noship: tier > 1, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), chief: LEADER[job] || Object.keys(FOES).find(k => FOES[k].boss === (crewOf || place)), layers: [], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [], n: 0 };
+  if (map) {                                                                    // the set map (owner, Dec 25, 2026): every ship and facility is its own place. The same colors, keys and guards as the rolled game, but the halls and rooms stay put
+    G.fixed = G.dice = true; G.soldiers = new Map(); G.keys.push('Y'); G.layers = [0, 1, 2, 3, 4].map(() => ({ halls: 0, cards: [] })); const deep = Math.max(...map.map(m => m[4])), zone = map.find(m => m[0] === is(job)?.id.slice(1)); G.last = zone && !LEADER[job] ? zone[4] : deep;
+    for (const [i, x, y, r, L] of map) { const src = letter + i.split('#')[0], id = letter + i, c = G.cards[src]; if (id !== src) G.cards[id] = { ...c, id, src }; if (c.kind === 'hall' || c.kind === 'room' && !c.guard && !c.kitroom && L > 1 && rnd() < .5) { const n = WATCH[L][die(G)]; if (n) G.soldiers.set(id, n); } lay(G, id, { x, y, r, L }); }
+    if (tier < 2 && !LEADER[job]) { const b = is('boss').id; if (G.state[b]) G.state[b].guards = 0; G.bossDown = true; } if (!G.state[is('boss').id]) G.bossDown = true;
+  }
   else {
     const lab = all.find(c => c.id.endsWith('30')).id, g = mix(c => c.guard && c.id !== lab), last = tier + 2, end = k => last === k ? is(job).id : letter + GATE[KEYS[k]], med = all.find(c => c.kitroom).id; G.dice = true; G.last = last; G.soldiers = new Map();
-    G.extra = mix(c => !c.guard && !c.kitroom); G.keys.push('Y'); const L = [[], [is('loot').id, g.pop(), end(1)], [is('safe').id, g.pop(), end(2)]]; if (last > 2) L.push([med, place === 'base' || rnd() < .5 ? lab : g.pop(), end(3)]); if (last > 3) L.push(job === 'kraeg' ? [is('boss').id] : [is('boss').id, is(job).id]);
+    G.extra = mix(c => !c.guard && !c.kitroom); G.keys.push('Y'); const L = [[], [is('loot').id, g.pop(), end(1)], [is('safe').id, g.pop(), end(2)]]; if (last > 2) L.push([med, place === 'base' || rnd() < .5 ? lab : g.pop(), end(3)]); if (last > 3) L.push(LEADER[job] ? [is('boss').id] : [is('boss').id, is(job).id]);
     G.layers = L.map((c, k) => ({ halls: c.length ? HALLS[k] : 0, cards: shuffle(c, rnd) })); lay(G, is('start').id, { x: 0, y: 0, r: 0, L: 1 });
   }
   G.state[is('start').id].seen = true; const s = doorsOf(is('start'), G.placed[0]).find(d => d.key === 'start'), o = OUT[s.s]; G.home = [s.x - (o[0] > 0 ? 1 : 0) + (o[0] ? 0 : -1), s.y - (o[1] > 0 ? 1 : 0) + (o[1] ? 0 : -1)]; G.at = [...G.home]; return G;
@@ -55,7 +61,7 @@ function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null) {
 const left = (G, k) => { const l = G.layers[k]; return l ? l.halls + l.cards.length : 0; };
 const die = G => 1 + Math.floor(G.rnd() * 6);
 const LETTER = { unity: 'U', orion: 'O' };                                          // Unity's and Orion's ships are the same class layout as the Imperium's
-const setmap = (maps, deck) => deck.startsWith('base') ? maps.base : LETTER[deck] ? maps.ship.map(([id, ...p]) => [LETTER[deck] + id.slice(1), ...p]) : maps[deck];
+const setmap = (maps, deck, level = 2) => maps[deck] || maps[(deck === 'base' ? ['mine', 'shaft', 'cold'] : ['dome', 'shaft2', 'relay'])[Math.min(2, level)]];   // a facility goes by the mission: level 1, 2 or 3
 function lay(G, id, p) { const c = G.cards[id], q = { L: 0, ...(c.tile ? { t: 1 } : {}), id, ...p }; G.placed.push(q); G.state[id] = { guards: G.soldiers && G.soldiers.get(id) || (c.kind === 'boss' || c.guard ? 1 : 0), L: q.L, floor: [], boss: c.kind === 'boss', searched: false, seen: false }; return q; }
 const cardAt = (G, x, y) => G.placed.find(p => { const [w, h] = dims(p); return x >= p.x && y >= p.y && x < p.x + w && y < p.y + h; });
 const sq = (G, x, y) => { const p = cardAt(G, x, y); if (!p) return ' '; const [i, j] = cellOf(p, x, y); return G.cards[p.id].cells[j][i]; };
@@ -74,7 +80,7 @@ function reach(G, from = G.at, max = 1e9, free = false) {
   for (const [x, y] of Q) {
     const n = seen.get(key([x, y])).d; if (n >= max) continue; const here = cardAt(G, x, y); if (!free && n > 0 && (!G.state[here.id].seen || G.state[here.id].guards)) continue;        // you stop as soon as you step into a new room, or one with an enemy in it
     for (const l of G.lifts) for (const [a, b] of [l, [l[1], l[0]]]) if (key(a) === key([x, y]) && !seen.has(key(b))) { seen.set(key(b), { d: n + 1, from: key(a) }); Q.push(b); }
-    for (const o of OUT) { const k = [x + o[0], y + o[1]], s = key(k); if (seen.has(s) || sq(G, ...k) !== '.') continue; if (cardAt(G, ...k) !== here) { const g = gates.get(key([x, y])); if (!g || !g.open || g.o[0] !== o[0] || g.o[1] !== o[1]) continue; if (G.fixed && G.acted && !G.state[cardAt(G, ...k).id].seen) continue; } seen.set(s, { d: n + 1, from: key([x, y]) }); Q.push(k); }
+    for (const o of OUT) { const k = [x + o[0], y + o[1]], s = key(k); if (seen.has(s) || sq(G, ...k) !== '.') continue; if (cardAt(G, ...k) !== here) { const g = gates.get(key([x, y])); if (!g || !g.open || g.o[0] !== o[0] || g.o[1] !== o[1]) continue; if (G.fixed && G.acted && !G.state[cardAt(G, ...k).id].seen && !G.cards[cardAt(G, ...k).id].tile) continue; } seen.set(s, { d: n + 1, from: key([x, y]) }); Q.push(k); }
   }
   return seen;
 }
@@ -115,7 +121,7 @@ const spot = G => { const p = here(G); return p && G.cards[p.id]; };
 const count = (G, i) => G.items.filter(k => k === i).length, used = G => G.items.reduce((n, k) => n + (SLOT[k] ?? 1), 0), room = (G, i) => used(G) + (SLOT[i] ?? 1) <= SLOTS;
 const spend = (G, i, n = 1) => { if (count(G, i) < n) return false; while (n--) G.items.splice(G.items.indexOf(i), 1); return true; };
 const gain = (G, i) => { if (room(G, i)) { G.items.push(i); return true; } G.state[here(G).id].floor.push(i); return false; };
-const foe = (G, k) => { const f = FOES[k]; return { ...f, k, life: f.life + G.gap * (f.mech ? 30 : 10) }; };
+const foe = (G, k) => { const f = FOES[k]; return { ...f, k, life: (LEADER[G.job] === k ? 100 : f.life) + G.gap * (f.mech ? 30 : 10) }; };
 const boss = G => foe(G, G.chief);
 const gun = G => ['rifle', 'gun'].find(w => G.items.includes(w)) || 'laser';
 // who is in there (owner): soldiers are rank C, B or A by the color of the deck, and rank S is only for bosses. Roll: 1 to 3 is the lower rank, 4 to 6 the higher. Each color's own guard holds its key card.
@@ -131,10 +137,10 @@ function odds(G) {                                                              
 }
 const S = f => f.life >= 50 && !f.mech && !f.boss;                               // rank S, not the last boss
 function down(G) {
-  const f = G.fight, s = G.state[f.id]; s.guards--; if (s.guards > 0) { f.e = foe(G, s.foe); f.n = s.guards; return { more: s.guards }; } s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) { G.bossDown = true; if (G.job === 'kraeg') { G.goal = true; if (G.dice) return { boss: true, captured: true }; } } if (G.dice) got = !f.boss && !f.alarm && !G.soldiers.has(f.id) ? s.L === G.last ? 'P' : KEYS[s.L] : null; else if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got && !G.keys.includes(got)) G.keys.push(got);
+  const f = G.fight, s = G.state[f.id]; s.guards--; if (s.guards > 0) { f.e = foe(G, s.foe); f.n = s.guards; return { more: s.guards }; } s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) { G.bossDown = true; if (LEADER[G.job]) { G.goal = true; if (G.dice) return { boss: true, captured: true }; } } if (G.dice) got = !f.boss && !f.alarm && !G.soldiers.has(f.id) ? s.L === G.last ? 'P' : KEYS[s.L] : null; else if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got && !G.keys.includes(got)) G.keys.push(got);
   const drop = !f.alarm && S(FOES[f.e.k]); if (drop) ['rocket', 'rocket'].forEach(i => gain(G, i)); let piece = null; if (G.dice && got && (s.L === 1 || s.L === 2)) { piece = SHAPES[s.L - 1]; gain(G, piece); }   // rank S leaves two rockets
   // yellow's guard has one piece for the safe, orange's the other
-  return { key: got, piece, drop, boss: f.boss, captured: f.boss && G.job === 'kraeg' };
+  return { key: got, piece, drop, boss: f.boss, captured: f.boss && !!LEADER[G.job] };
 }
 function fire(G, how = 'laser') {                                                // laser: roll it. Still standing? It hits you back. Rockets and grenades always hit, and it can't answer
   const o = odds(G); if (!o || how !== 'laser' && !o[how]) return null; const f = G.fight, e = f.e, r = { t: 'fire', how, w: o.w, e, roll: 0, hurt: 0 }; if (how === 'laser') { r.roll = die(G); r.dmg = e.mech ? r.roll * MECH : r.roll * 10 + GUNS[o.w].plus; } else { spend(G, how === 'bomb' ? 'grenade' : 'rocket'); r.dmg = how === 'bomb' ? BOMB : ROCKET; }
@@ -150,7 +156,7 @@ function flee(G) {                                                              
   const o = odds(G); if (!o) return null; const e = G.fight.e; G.life = Math.max(0, G.life - o.cost); if (!G.life) { G.over = 'lost'; G.fight = null; } else back(G); return { t: 'flee', n: o.cost, e };
 }
 function enter(G) {                                                              // what happens in the room you just walked into
-  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen) G.acted = true; s.seen = true; if (s.guards > 0) return face(G);
+  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen && !c.tile) G.acted = true; s.seen = true; if (s.guards > 0) return face(G);
   if (c.kind === 'start' && G.goal && key(G.at) === key(G.home)) { G.over = 'win'; return { t: 'win' }; } return null;
 }
 // ---- your pack and your ship
@@ -199,6 +205,6 @@ function plan(G) {
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { setmap, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, leave, take, stock, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { setmap, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, leave, take, stock, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);

@@ -1,26 +1,27 @@
-# The fixed map card, 4 x 6 portrait: where every room card goes on the table. python3 mapcard.py <deck> <title> <code> <colour> <out.png>
-import sys,json,os,re; A=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,A)
-import layouts as L
+# The set map cards, 4 x 6 portrait: where every hall and room goes. python3 mapcard.py <out folder>
+import sys,json,os,re
 from PIL import Image, ImageDraw, ImageFont
-F='/usr/share/fonts/opentype/inter/'; KC={'Y':(255,212,0),'O':(255,122,0),'R':(255,34,34),'P':(170,84,255),'start':(60,235,110)}; SITE=os.environ.get('HL_SITE','/home/claude/hova-matrix/homelancer-tabletop')
-def make(deck,title,code,col,out):
-    maps=json.loads(re.search(r'ROOM_MAPS = (.*?);\n',open(SITE+'/rooms/maps.js').read()).group(1)); M=maps['base' if deck=='base' else 'ship']; let={'unity':'U','orion':'O'}.get(deck); M=[[(let+i[1:]) if let else i,x,y,r] for i,x,y,r in M]
-    C={c['id']:c for c in L.CARDS}; W,H=1200,1800; im=Image.new('RGB',(W,H),(6,11,22)); d=ImageDraw.Draw(im); f=lambda n,s: ImageFont.truetype(F+n+'.otf',s)
-    dim=lambda r:(16,24) if r%2 else (24,16); x0=min(m[1] for m in M); y0=min(m[2] for m in M); x1=max(m[1]+dim(m[3])[0] for m in M); y1=max(m[2]+dim(m[3])[1] for m in M); k=min((W-90)/(x1-x0),1220/(y1-y0)); ox=(W-(x1-x0)*k)/2; oy=215+(1220-(y1-y0)*k)/2
-    d.text((45,52),title,font=f('InterDisplay-Bold',74),fill=(255,255,255)); d.text((45,140),'Fixed map: every room card in its place',font=f('Inter-SemiBold',34),fill=col)
-    lab=[]
-    for i,x,y,r in M:
-        w,h=dim(r); p=f'{A}/art/{i}.png'; a=Image.open(p if os.path.exists(p) else p[:-4]+'-s.png').convert('RGB').resize((round(24*k),round(16*k)),Image.LANCZOS).rotate(-90*r,expand=True).point(lambda v:int(v*.72)); X,Y=ox+(x-x0)*k,oy+(y-y0)*k; im.paste(a.resize((round(w*k),round(h*k))),(round(X),round(Y))); d.rectangle([X,Y,X+w*k,Y+h*k],outline=(120,150,190),width=2); lab.append((C[i],X+w*k/2,Y+h*k/2,w*k,r,X,Y))
-    for c,X,Y,w,r,ax,ay in lab:
-        for n,q in c['doors'].items():
-            if q=='plain': continue
-            px,py={'N':(12,0),'S':(12,16),'W':(0,8),'E':(24,8)}[n]; px,py=[(px,py),(16-py,px),(24-px,16-py),(py,24-px)][r]; bx,by=ax+px*k,ay+py*k; d.ellipse([bx-15,by-15,bx+15,by+15],fill=KC[q],outline=(6,11,22),width=4)
-        t=c['name'].split(); ls=[c['name']] if d.textlength(c['name'],font=f('Inter-Bold',25))<w-14 or len(t)<2 else [t[0],' '.join(t[1:])]; e=len(ls)*29+(0)
-        for j,s in enumerate(ls):
-            d.text((X,Y-e/2+15+j*29),s,font=f('Inter-Bold',25),fill=(255,255,255),anchor='mm',stroke_width=4,stroke_fill=(6,11,22))
-        if c.get('guard') or c['kind']=='boss': d.text((X,Y+e/2+14),'BOSS' if c['kind']=='boss' else 'GUARDS',font=f('Inter-Bold',20),fill=(255,120,110),anchor='mm',stroke_width=4,stroke_fill=(6,11,22))
-    y=1490; x=45
-    for q,s in(('start','Start, exit'),('Y','Yellow'),('O','Orange'),('R','Red, boss'),('P','Purple, target')): d.ellipse([x,y-15,x+30,y+15],fill=KC[q]); d.text((x+42,y),s,font=f('Inter-SemiBold',29),fill=(235,240,248),anchor='lm'); x+=42+d.textlength(s,font=f('Inter-SemiBold',29))+38
-    for j,s in enumerate(('Lay all 20 cards first. Walking into a new room is your action.','Guards drop yellow, orange, then red. The boss drops purple.','Then find your target behind the purple door.')): d.text((45,1552+j*46),s,font=f('Inter-SemiBold',33),fill=(235,240,248))
-    d.text((45,1752),code,font=f('Inter-SemiBold',26),fill=(170,184,206),anchor='ls'); d.text((W-45,1752),'HOMELANCER',font=f('InterDisplay-Bold',40),fill=(255,255,255),anchor='rs'); im.save(out,dpi=(300,300)); return im
-if __name__=='__main__': make(*sys.argv[1:4],tuple(int(v) for v in sys.argv[4].split(',')),sys.argv[5])
+F='/usr/share/fonts/opentype/inter/'; Z=[None,(255,212,0),(255,122,0),(255,44,44),(170,84,255)]; ZN=['','Yellow','Orange','Red','Purple']; SITE=os.environ.get('HL_SITE',os.path.dirname(os.path.abspath(__file__))+'/../..')
+MAPS=[('ship','S','Imperium Capital Ship',(255,96,88)),('unity','U','Unity Capital Ship',(96,190,255)),('orion','O','Orion Capital Ship',(92,230,140)),('mine','F','Old Mine',(255,166,60),'Elyza, level 1. New Terra A1'),('shaft','F','Foundry Shaft',(255,166,60),'Elyza, level 2. New Terra A2'),('cold','F','Cold Store',(255,166,60),'Elyza, level 3. New Terra A3'),('dome','F','Research Dome',(96,190,255),'Unity, level 1. New Terra B2'),('shaft2','F','Foundry Shaft',(96,190,255),'Unity, level 2. New Terra B3'),('relay','F','Relay Bunker',(96,190,255),'Unity, level 3. New Terra C1')]
+js=lambda p,n: json.loads(re.search(n+r' = (.*?);\n',open(SITE+p).read(),re.S).group(1)); f=lambda n,s: ImageFont.truetype(F+n+'.otf',s); B=lambda s:f('InterDisplay-Bold',s); M=lambda s:f('Inter-SemiBold',s)
+def make(name,let,title,col,sub='Set map: every hall and room in its place'):
+    m=js('/rooms/maps.js','ROOM_MAPS')[name]; C={c['id']:c for c in json.loads(re.search(r'ROOM_CARDS = (\[.*?\]);\n',open(SITE+'/rooms/cards.js').read(),re.S).group(1))}; W,H=1200,1800; im=Image.new('RGB',(W,H),(6,11,22)); d=ImageDraw.Draw(im)
+    dim=lambda i,r:(8,8) if C[let+i[:2]].get('tile') else (16,24) if r%2 else (24,16); xs=[(x,y,x+dim(i,r)[0],y+dim(i,r)[1]) for i,x,y,r,L in m]; x0,y0,x1,y1=min(a[0] for a in xs),min(a[1] for a in xs),max(a[2] for a in xs),max(a[3] for a in xs); k=min((W-70)/(x1-x0),1230/(y1-y0)); ox=(W-(x1-x0)*k)/2; oy=205+(1230-(y1-y0)*k)/2; lab=[]
+    d.text((45,48),title,font=B(70),fill=(255,255,255)); d.text((45,136),sub,font=M(34),fill=col)
+    for i,x,y,r,L in m:
+        c=C[let+i[:2]]; w,h=dim(i,r); a=Image.open(f'{SITE}/rooms/{c["id"]}.webp').convert('RGB'); s=(8,8) if c.get('tile') else (24,16); a=a.resize((round(s[0]*k),round(s[1]*k)),Image.LANCZOS).rotate(-90*r,expand=True).point(lambda v:int(v*.8)); X,Y=ox+(x-x0)*k,oy+(y-y0)*k; im.paste(a.resize((round(w*k),round(h*k))),(round(X),round(Y))); d.rectangle([X+1,Y+1,X+w*k-2,Y+h*k-2],outline=Z[L],width=4)
+        if not c.get('tile'): lab.append((c,X+w*k/2,Y+h*k/2,w*k))
+    for c,X,Y,w in lab:
+        t=c['name'].split(); ls=[c['name']] if d.textlength(c['name'],font=f('Inter-Bold',23))<w-10 or len(t)<2 else [t[0],' '.join(t[1:])]; g='START' if c['kind']=='start' else 'BOSS' if c['kind']=='boss' else 'GUARD' if c.get('guard') else 'TARGET' if c['kind'] in('rescue','destroy','capture') else ''
+        n=len(ls)+(1 if g else 0); y=Y-(n-1)*13
+        for s in ls: d.text((X,y),s,font=f('Inter-Bold',23),fill=(255,255,255),anchor='mm',stroke_width=4,stroke_fill=(6,11,22)); y+=26
+        if g: d.text((X,y),g,font=f('Inter-Bold',18),fill={'START':(92,240,140),'TARGET':(255,212,64)}.get(g,(255,120,110)),anchor='mm',stroke_width=4,stroke_fill=(6,11,22))
+    top=max(p[4] for p in m); x=45; y=1478
+    for L in range(1,top+1): d.rounded_rectangle([x,y-16,x+32,y+16],5,fill=Z[L]); d.text((x+44,y),ZN[L],font=M(29),fill=(235,240,248),anchor='lm'); x+=44+d.textlength(ZN[L],font=M(29))+34
+    n=[sum(1 for p in m if p[0][:2]==t) for t in('21','22','23')]
+    for j,s in enumerate((f'You need {len(m)-sum(n)} cards and doors, {n[0]} T halls, {n[1]} cross hall{"" if n[1]==1 else "s"} and {n[2]} straight halls.','You start in yellow. Each color’s guard has the card for the next door.','Roll for hall guards when you walk in. A new room is your action.')): d.text((45,1540+j*46),s,font=M(31),fill=(235,240,248))
+    d.text((45,1752),'HL-MAP-'+name.upper(),font=M(26),fill=(170,184,206),anchor='ls'); d.text((W-45,1752),'HOMELANCER',font=B(40),fill=(255,255,255),anchor='rs'); return im
+if __name__=='__main__':
+    O=sys.argv[1]; os.makedirs(O,exist_ok=True); L=[make(*m) for m in MAPS]; L[0].save(O+'/fixed-maps.pdf',save_all=True,append_images=L[1:],resolution=300,quality=92)
+    s=Image.new('RGB',(3*600+40,3*900+40),(20,22,28)); [s.paste(c.resize((600,900),Image.LANCZOS),(10+i%3*610,10+i//3*910)) for i,c in enumerate(L)]; s.save(O+'/maps.jpg',quality=88)
+    t=Image.new('RGB',(600,400),(6,11,22)); [t.paste(c.resize((190,285),Image.LANCZOS),(7+i*198,58)) for i,c in enumerate(L[:3])]; t.save(O+'/fixed-maps.webp',quality=86)

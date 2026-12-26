@@ -46,6 +46,8 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.27: the New Terra map (`new-terra/`, `tools/terra/`), from Hova's own seamless 3 x 3 map in Drive (`HL_NewTerra_SeamlessMap_20261109_v1.png`), cleaned and sharpened. Facility missions land at Port Meridian and go to Elyza's facility of the right level: Old Mine (Low), Foundry Shaft (Medium), Cold Store (High). Nine printable cards. The soldiers inside are still the Imperium's: there is no Elyza crew art yet.
 
+- v0.28 (owner, by voice): set maps are the normal way again, and every capital ship and facility has its own: Imperium, Unity and Orion ships, Old Mine, Foundry Shaft, Cold Store, Research Dome, Unity's Foundry Shaft and Relay Bunker. Same colors, keys, guards and halls as the rolled game (rolling is still there). `tools/rooms/maps.js` finds them, `tools/rooms/mapcard.py` draws the nine cards. A ship's jobs have their own depth: Detention Cells in orange, Reactor Core in red, Command Center in purple. A facility's level sets how many colors deep it goes.
+
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
 - **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.
