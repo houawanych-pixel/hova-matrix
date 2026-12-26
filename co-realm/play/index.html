@@ -893,9 +893,22 @@ function newGame() {
 
 /* ---- free roam (Whisperwood Wilds): walk the 3D wood, a landed slash starts the duel ---- */
 let ROAM = null;
+// wandering duelers: not the main targets, but a duel with one still costs you life points
+function addWanderer(cid, deckId, team) {
+  const c = CHARS[cid], D = DECKS[deckId].src;
+  const d = Object.assign({}, D, { side: sideOf(deckId), deckId, id: 'w_' + cid, char: cid, name: c.name, short: c.short, team, role: 'Wanderer · ' + DECKS[deckId].label.split(' (')[0], wander: true });
+  const deck = []; for (const [id, n] of Object.entries(d.deck)) for (let i = 0; i < n; i++) deck.push(makeCard(id)); shuffle(deck);
+  const h = { id: d.id, def: d, name: d.name, team, x: -9, y: -9, lp: CONFIG.wanderLP || 4000, maxLp: CONFIG.wanderLP || 4000, guard: 0, deck, extra: (d.extra || []).map(makeCard), hand: [],
+    mons: Z(), st: Z(), ex: null, equip: { weapon: null, armor: null, field: null }, gy: [], removed: [], side: (d.side || []).map(makeCard), abilityCd: 0, alive: true, moved: false, acted: false, isKing: false, respawnIn: null, wander: true };
+  for (let i = 0; i < CONFIG.startHand; i++) drawCard(h, true);
+  G.heroes[h.id] = h; G.shownLP[h.id] = h.lp;
+}
 function startRoam() {
-  G.roam = true; G.mode = 'roam'; render();
-  const units = Object.values(G.heroes).map(h => ({ id: h.id, team: h.team, name: h.name, char: h.def && h.def.char, isKing: h.isKing }));
+  G.roam = true; G.mode = 'roam';
+  const foeTeam = (G.viewerTeam || 'dawn') === 'dawn' ? 'dusk' : 'dawn', taken = new Set(Object.values(G.heroes).map(h => h.def && h.def.char)), pool = Object.keys(CHARS).filter(k => !taken.has(k)), decks = Object.keys(DECKS).filter(k => !k.startsWith('my_') && DECKS[k].src && DECKS[k].src.deck);
+  for (let i = 0; i < (CONFIG.wanderers ?? 4) && pool.length; i++) { const cid = pool.splice(Math.random() * pool.length | 0, 1)[0]; try { addWanderer(cid, decks[Math.random() * decks.length | 0], foeTeam); } catch (e) { console.warn('wanderer', cid, e); } }
+  render();
+  const units = Object.values(G.heroes).map(h => ({ id: h.id, team: h.team, name: h.name, char: h.def && h.def.char, isKing: h.isKing, wander: !!h.wander }));
   const playerTeam = G.viewerTeam || 'dawn';
   if (ROAM) { ROAM.stop(); ROAM = null; }
   const g0 = G;
@@ -907,7 +920,7 @@ function roamBack() {
   if (G.over) { if (ROAM) { ROAM.stop(); ROAM = null; } return; }
   G.mode = 'roam';
   // knocked-out fighters come back at their base after a short wait
-  Object.values(G.heroes).forEach(h => { if (!h.alive && !h.isKing && !h.roamWait) { h.roamWait = true; const g0 = G; setTimeout(() => { if (G !== g0 || G.over) return; h.alive = true; h.roamWait = false; h.respawnIn = null; h.pendingRespawn = false; h.lp = h.maxLp = CONFIG.startLP; log(`${h.name} is back at base.`); }, 15000); } });
+  Object.values(G.heroes).forEach(h => { if (!h.alive && !h.isKing && !h.roamWait) { h.roamWait = true; const g0 = G; setTimeout(() => { if (G !== g0 || G.over) return; h.alive = true; h.roamWait = false; h.respawnIn = null; h.pendingRespawn = false; h.lp = h.maxLp = h.wander ? (CONFIG.wanderLP || 4000) : CONFIG.startLP; log(h.wander ? `A wandering dueler, ${h.name}, is back in the wood.` : `${h.name} is back at base.`); }, h.wander ? 40000 : 15000); } });
   if (ROAM) ROAM.resume(G.roamLast || {});
 }
 
@@ -2365,7 +2378,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.1</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.2</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();

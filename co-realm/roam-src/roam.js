@@ -5,7 +5,8 @@ import { decorGeo } from './decor.js';
 
 const W = 100, D = 100, R = 2, GX = W * R + 1, GZ = D * R + 1, CX = W / 2, CZ = D / 2;
 const HAVE = new Set('baal barnaby bjorn bram brine carmilla coral dario elowen farid fenna gizmo granite hazel helios hexa hrolf indira ironbeard isolde ixa kade kestrel kheper luna marina mei morel moss nana nyx ossa ossian poseus rhea rosa samira tarek tembo thalion tomo wren'.split(' '));
-const TEAMC = { dawn: 0xffc24a, dusk: 0x8a6bff };
+const TEAMC = { dawn: 0xffc24a, dusk: 0x8a6bff }, WILD = 0xe0503c;
+const WSPOTS = [[38, 30], [62, 70], [28, 60], [72, 40], [46, 18], [54, 82]];
 
 /* ---------- the land: one big wood, the same for both sides (turned half way round) ---------- */
 // river from the north-west corner to the south-east, bending through the middle
@@ -117,7 +118,7 @@ const PARRY = .3, ROLL = .42, ROLLSP = 7.5, SPEED = 4.6;
 function makeUnit(scene, u) {
   const char = HAVE.has(u.char) ? u.char : 'dario', Ac = new Actor(char, 'h', { blob: .48 });
   Ac.ready.then(() => { Ac.hold(wnode('sword'), 'DEF-handR', .8, .1); Ac.hold(wnode('shield'), 'DEF-handL', .46, .5, { as: 'shield', out: .1 }); });
-  const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: TEAMC[u.team], transparent: true, opacity: u.player ? 1 : .7, depthWrite: false })); ring.position.y = .05; Ac.root.add(ring); if (u.player) { const r2 = ring.clone(); r2.material = ring.material.clone(); r2.scale.setScalar(1.35); Ac.root.add(r2); }
+  const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: u.wander ? WILD : TEAMC[u.team], transparent: true, opacity: u.player ? 1 : .7, depthWrite: false })); ring.position.y = .05; Ac.root.add(ring); if (u.player) { const r2 = ring.clone(); r2.material = ring.material.clone(); r2.scale.setScalar(1.35); Ac.root.add(r2); }
   scene.add(Ac.root);
   return { ...u, A: Ac, x: u.x, z: u.z, a: u.team === 'dawn' ? Math.PI * .75 : -Math.PI * .25, st: 'idle', t: 0, cd: 0, think: Math.random(), bk0: 0, ctr: 0, gone: false };
 }
@@ -142,7 +143,7 @@ export async function start(o) {
   const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x8c8a5a, 1.75), sun = new THREE.DirectionalLight(0xfff0d2, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(hemi, sun, sun.target);
   const [, w] = await Promise.all([loadClips(), glb('weapons'), buildWorld(scene)]); wep = await glb('weapons');
   // place the fighters around their base
-  const units = o.units.filter(u => !u.isKing).map((u, i, l) => { const k = l.filter(v => v.team === u.team).indexOf(u), [bx, bz] = BASE[u.team], s = u.team === 'dawn' ? 1 : -1, a = Math.PI / 4 + (k - 1) * .55; return makeUnit(scene, { ...u, x: bx + Math.cos(a) * 4.5 * s, z: bz - Math.sin(a) * 4.5 * s }); });
+  let wi = 0; const units = o.units.filter(u => !u.isKing).map((u, i, l) => { if (u.wander) { const [hx, hz] = WSPOTS[wi++ % WSPOTS.length]; return makeUnit(scene, { ...u, x: hx, z: hz, home: [hx, hz] }); } const k = l.filter(v => v.team === u.team).indexOf(u), [bx, bz] = BASE[u.team], s = u.team === 'dawn' ? 1 : -1, a = Math.PI / 4 + (k - 1) * .55; return makeUnit(scene, { ...u, x: bx + Math.cos(a) * 4.5 * s, z: bz - Math.sin(a) * 4.5 * s }); });
   const kings = Object.fromEntries(o.units.filter(u => u.isKing).map(u => [u.team, u]));
   let me = units.find(u => u.player) || units.find(u => u.team === o.playerTeam);
   const ux = u => u.A.root;
@@ -181,19 +182,21 @@ export async function start(o) {
   }
   /* the computer's fighters */
   function brain(u, dt) {
-    u.think -= dt; const foes = units.filter(e => live(e) && e.team !== u.team);
+    u.think -= dt; const foes = units.filter(e => live(e) && e.team !== u.team && !(u.wander && e.wander));
     // react to a blade coming in
     for (const e of foes) if (!u.calm && e.st === 'atk' && !e.did && Math.hypot(e.x - u.x, e.z - u.z) < 2.4 && !u.reacted) { u.reacted = e; const r = Math.random(); if (r < .28) roll(u, u.x - e.x + (Math.random() - .5) * 2, u.z - e.z); else if (r < .55) { u.a = Math.atan2(e.x - u.x, e.z - u.z); u.wantBk = T + (MOVES[e.mv].hit / MOVES[e.mv].sp) - .08 - Math.random() * .3; } }
     if (u.reacted && u.reacted.st !== 'atk') { u.reacted = null; if (u.st === 'block') block(u, false); }
     if (u.wantBk && T > u.wantBk) { u.wantBk = 0; block(u, true); u.bkEnd = T + .5; } if (u.st === 'block' && T > (u.bkEnd || 0)) block(u, false);
     if (!['idle', 'run', 'counter'].includes(u.st)) return [0, 0];
     let tg = foes.sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]; let tx, tz;
-    if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 26) { tx = tg.x; tz = tg.z; } else { const t = u.team === 'dawn' ? 'dusk' : 'dawn'; [tx, tz] = BASE[t]; tg = null; }
+    if (u.wander) { if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 9 && Math.hypot(tg.x - u.home[0], tg.z - u.home[1]) < 20) { tx = tg.x; tz = tg.z; } else { tg = null; if (!u.wp || Math.hypot(u.wp[0] - u.x, u.wp[1] - u.z) < 1.5 || Math.random() < dt * .08) { const a = Math.random() * TAU, r = 3 + Math.random() * 9; u.wp = [u.home[0] + Math.cos(a) * r, u.home[1] + Math.sin(a) * r]; } [tx, tz] = u.wp; if (Math.hypot(tx - u.x, tz - u.z) < 2.5) return [0, 0]; } }
+    else if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 26) { tx = tg.x; tz = tg.z; } else { const t = u.team === 'dawn' ? 'dusk' : 'dawn'; [tx, tz] = BASE[t]; tg = null; }
     const d = Math.hypot(tx - u.x, tz - u.z);
     if (tg && d < 1.55 && (u.st === 'counter' || (u.cd <= 0 && u.think <= 0))) { u.think = .4 + Math.random() * .8; u.cd = 1.2 + Math.random(); swing(u); if (Math.random() < .5) u.queue = 'a2'; return [0, 0]; }
     if (tg && d > 3 && d < 4.5 && u.cd <= 0 && Math.random() < dt * .8) { u.cd = 2.5; jump(u); u.jumpAt = T + .18; }
     if (u.jumpAt && T > u.jumpAt && u.st === 'jump') { u.jumpAt = 0; swing(u); }
-    if (!tg && kingNear(u) && u.cd <= 0) { u.cd = 2; swing(u); return [0, 0]; }
+    if (!tg && !u.wander && kingNear(u) && u.cd <= 0) { u.cd = 2; swing(u); return [0, 0]; }
+    if (u.wander && !tg) { const a = Math.atan2(tx - u.x, tz - u.z); return [Math.sin(a) * .45, Math.cos(a) * .45]; }
     if (d < 1.2) return [0, 0];
     let a = Math.atan2(tx - u.x, tz - u.z); for (const k of [0, .5, -.5, 1, -1, 1.6, -1.6]) { const b = a + k * (u.side ||= Math.random() < .5 ? 1 : -1); if (!blocked(u.x + Math.sin(b) * 1.2, u.z + Math.cos(b) * 1.2, .35)) { a = b; break; } }
     return [Math.sin(a) * .85, Math.cos(a) * .85];
@@ -202,7 +205,7 @@ export async function start(o) {
   const camT = new V3(me.x, 0, me.z); let last = performance.now(), raf;
   function step(dt) {
     T += dt; fade.uT.value = T;
-    for (const u of units) { if (!live(u)) { if (!u.gone && ux(u).visible) ux(u).visible = false; continue; } if (!ux(u).visible) { ux(u).visible = true; const [bx, bz] = BASE[u.team]; u.x = bx + (u.team === 'dawn' ? 3 : -3); u.z = bz + (u.team === 'dawn' ? -3 : 3); act(u, 'idle'); }
+    for (const u of units) { if (!live(u)) { if (!u.gone && ux(u).visible) ux(u).visible = false; continue; } if (!ux(u).visible) { ux(u).visible = true; if (u.home) { u.x = u.home[0]; u.z = u.home[1]; } else { const [bx, bz] = BASE[u.team]; u.x = bx + (u.team === 'dawn' ? 3 : -3); u.z = bz + (u.team === 'dawn' ? -3 : 3); } act(u, 'idle'); }
       let mx = 0, mz = 0; u.t += dt; u.cd -= dt;
       if (u === me) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (inp.sx || 0); mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + (inp.sz || 0); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
         if (inp.atkH) inp.atkT += dt; if (inp.k.spin && ['idle', 'run', 'counter'].includes(u.st)) swing(u, 'spin'); else if (inp.k.atk) swing(u); if (inp.k.jump) jump(u); if (inp.k.roll) roll(u, mx, mz); block(u, !!inp.blk && u.st !== 'atk' && u.st !== 'jump'); u.A.glow = inp.atkH && inp.atkT > .5 ? [.35, .3, .1] : null; }
