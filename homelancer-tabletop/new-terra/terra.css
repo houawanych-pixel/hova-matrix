@@ -10,3 +10,4 @@
 .aim .t-pin:not(.on){opacity:.62}.t-pin.on{z-index:2;color:#ffd43a}.t-pin.on i{background:var(--k);color:#080c14}
 .t-me{position:absolute;width:11cqw;min-width:38px;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #60b8ff;border-radius:8px;z-index:3;transition:left 1.5s cubic-bezier(.4,0,.2,1),top 1.5s cubic-bezier(.4,0,.2,1);box-shadow:0 3px 14px #000a}
 @media (prefers-reduced-motion:reduce){.t-me{transition:none}}
+.t-map.plain::after{display:none}

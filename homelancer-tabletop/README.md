@@ -50,6 +50,8 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.29 (owner, by voice): three big bosses, the leaders of the Imperium, Orion and Unity. Lord Kraeg and Admiral Rynn are on their capital ships, Commander Voss is in the Relay Bunker on New Terra. Catch all three and you win; split them and the most points wins when the third comes in. A capital ship's shield takes a nuke, for every boarding. Because nukes need a level 8 ship, boarding ships starts at Mark Two. First pass, not yet approved: 10 points and 50,000 credits a boss, 1 to 3 points a mission, 100 life each, 5,000 for a nuke (the catalog's price). Voss and Rynn are no longer pilots you can pick. Nuke and "shields are down" sounds are from the digital game. Computer games run about 58 rounds.
 
+- v0.30: the Haven moon map (`haven/`, `tools/terra/haven.py`), cropped from Hova's own Haven card, sharpened, on quarter-inch squares. Two printable cards. No missions go there yet: its two facilities are Unity's, and the rival bases are hidden on his card.
+
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
 - **Ranks** C, B, A, S. Same rank hits a wave on 4 or higher, one above 5, two above 6, three above can't be rolled. Low, Medium and High missions are C, B and A rank; Lord Kraeg is S.

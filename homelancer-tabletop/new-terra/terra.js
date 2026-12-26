@@ -12,6 +12,10 @@ window.TERRA = (() => {
       el.querySelectorAll('.t-pin').forEach(p => p.classList.toggle('on', p.dataset.site === id)); el.classList.toggle('aim', !!id); me.src = img; me.style.borderColor = col; me.hidden = false; me.style.transition = 'none'; put(at('port')); void me.offsetWidth; me.style.transition = ''; if (id) requestAnimationFrame(() => put(at(id)));
     } };
   }
-  return { SECTORS, SITES, at, target, view };
+  function moon(el, base) {                                                              // Haven: one map, with his own names on it
+    el.classList.add('terra'); el.innerHTML = '<div class="t-map"><img class="t-img" src="' + base + 'haven/map.webp" alt="Haven from above: Selene Colony, Haven Landing, Regolith Mine, craters, a ridge, polar ice and a canyon"><img class="t-me" alt="" hidden></div>'; el.querySelector('.t-map').classList.add('plain'); const me = el.querySelector('.t-me');
+    return { land(img, col) { me.src = img; me.style.borderColor = col; me.style.left = '26.5%'; me.style.top = '69%'; me.hidden = false; } };
+  }
+  return { SECTORS, SITES, at, target, view, moon };
 })();
 if (typeof module !== 'undefined') module.exports = window.TERRA;
