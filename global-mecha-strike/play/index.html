@@ -17,7 +17,7 @@ h1{margin:0;font-weight:800;font-size:clamp(44px,9vmin,96px);line-height:.92;tex
 #top{position:fixed;z-index:3;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px}
 #top a,#top button{font:600 13px Saira,sans-serif;letter-spacing:.03em;color:#fff;background:#0e0d11c9;border:1px solid #ffffff40;padding:9px 12px;text-decoration:none;cursor:pointer}
 </style>
-<script>window.AURORA_QUIET = /^\s*((USER )?(ERROR|WARNING)|at:|OpenGL|\[)/;</script><script src="../../aurora/aurora.js?v=1.4"></script>
+<script>window.AURORA_QUIET = /^\s*((USER )?(ERROR|WARNING)|at:|OpenGL|\[)/;</script><script src="../../aurora/aurora.js?v=1.5"></script>
 <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
@@ -53,7 +53,7 @@ else fetch('aurora.gd?v=1').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.
 	.then(() => { $('load').remove(); })
 	.catch(e => say('The game could not start: ' + (e.message || e)));
 </script>
-<script src="../guide.js?v=2.4"></script>
+<script src="../guide.js?v=2.5"></script>
 </body>
 </html>
 
