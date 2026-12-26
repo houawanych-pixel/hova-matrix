@@ -36,7 +36,7 @@ function world(S) {
   const cloud = new Set([...map.cover].filter(k => !rocks.has(k)));
   const line = (p, q) => { const n = Math.max(Math.abs(p.c - q.c), Math.abs(p.r - q.r)); return Array.from({ length: n + 1 }, (_, i) => ({ c: Math.round(p.c + (q.c - p.c) * i / n), r: Math.round(p.r + (q.r - p.r) * i / n) })); };
   const route = (a, b) => { const from = { [a]: null }, q = [a]; while (q.length) { const x = q.shift(); if (x === b) break; for (const [m, n] of S.lanes) for (const [u, v] of [[m, n], [n, m]]) if (u === x && !(v in from)) { from[v] = x; q.push(v); } } if (!(b in from)) return line(pos[a], pos[b]); const ids = []; for (let x = b; x; x = from[x]) ids.unshift(x); return ids.slice(1).flatMap((x, i) => line(pos[ids[i]], pos[x])); };
-  const stops = S.places.filter(p => p.p <= 4 && p.g !== 3 && p.id !== 'solara-star').map(p => p.id); return { map, pos, xy, snap, lane, route, rocks, cloud, line, stops };
+  const stops = S.places.filter(p => (p.p <= 4 && p.g !== 3 || p.g === 4) && p.id !== 'solara-star').map(p => p.id); return { map, pos, xy, snap, lane, route, rocks, cloud, line, stops };
 }
 function fresh(p) { Object.assign(p, { ...H.LIFE[p.mark], supers: 0, missiles: 30, mines: D.MARKS[p.mark].mines, boosts: D.MARKS[p.mark].boosts, tubes: D.MARKS[p.mark].tubes, repair: 1, shieldfix: 1, nukes: 0 }); }
 const pilot = (W, name, human, of) => { const at = W.pos[SIDES[of || 'Unity'].homes[0]], p = { name, human, side: of || 'Unity', base: SIDES[of || 'Unity'].homes[0], rank: 0, mark: 0, level: 4, credits: 0, points: 0, gun: { type: 'pulse', tier: 0 }, c: at.c, r: at.r, job: null, leg: null, at: 0, stage: 0, left: 10, rolls: 0, used: 0, done: null, hold: [], run: null }; fresh(p); return p; };
@@ -69,7 +69,7 @@ function boarded(G) {                                                           
 }
 function end(G) { if (G.over !== null) return; G.turn = (G.turn + 1) % G.P.length; if (!G.turn) G.round++; begin(G); }
 // Trade lanes slide you along. In the digital game you fly free at about 3,000 m/s and ride a lane at 10,000, so three lane squares count as one.
-const step3 = (W, k, q) => W.lane.has(k) && W.lane.has(q) ? 1 : LANE;                           // in thirds of a square: a lane is quick
+const step3 = (W, k, q) => W.lane.has(k) && W.lane.has(q) ? 1 : W.rocks.has(q) ? 2 * LANE : LANE;                           // in thirds of a square: a lane is quick, and in the rocks you go half as fast (owner)
 function ways(W, c0, r0, max, f = step3) {                                                              // cheapest way to every square, counted in thirds of a square
   const N = D.N, at = new Map([[D.key(c0, r0), { d: 0, from: null }]]), rows = [[[c0, r0]]];
   for (let d = 0; d < rows.length; d++) for (const [c, r] of rows[d] || []) {
@@ -121,6 +121,14 @@ function fly(G, k, way, safe, d = n => 1 + Math.floor(Math.random() * n)) {     
   }
   e.cells = o; e.at = o[o.length - 1]; [p.c, p.r] = e.at.split(',').map(Number); e.dock = dock(G, p);
   if (e.dock) { p.boosts = D.MARKS[p.mark].boosts; p.base = e.dock; } if (p.course && near(p, W.pos[p.course])) p.course = null; while (leg(p) && !leg(p).waves && near(p, leg(p))) step(p, e); hand(G, p, e); if (waiting(G, p)) { e.found = true; arrive(G, p); } return e;
+}
+// Mining (owner, Dec 25, 2026): fly into an asteroid field or a cloud yourself and roll. You don't know what you'll get: minerals, gold, or pirates. A cloud is more unknown: there can be asteroids in there too.
+const DIG = { rocks: [0, 'pirates', 'pirates', 500, 500, 500, 3000], nebula: [0, 'pirates', 'pirates', 'pirates', 'rocks', 1000, 5000] };      // first-pass numbers
+const ground = (G, p) => { const k = D.key(p.c, p.r), W = G.W; return dock(G, p) || W.lane.has(k) ? null : W.rocks.has(k) ? 'rocks' : W.cloud.has(k) ? 'nebula' : null; };
+const digs = G => { const p = me(G); return G.over === null && !p.acted && !p.fight && !p.run && !p.foe && !waiting(G, p) ? ground(G, p) : null; };
+function dig(G, d) {
+  const p = me(G), z = digs(G); if (!z) return null; const e = { z, dice: [d(6)] }; let r = DIG[z][e.dice[0]]; if (r === 'rocks') { e.rocks = true; e.dice.push(d(6)); r = DIG.rocks[e.dice[1]]; }
+  p.acted = true; if (r === 'pirates') { e.foe = r; p.foe = { left: H.WAVE, z }; p.flown = true; } else { e.got = r; e.gold = r > 1000; p.credits += r; } return e;
 }
 const LOOT = 500, HURT = 10, SHOOT = 4, REGEN = 5;                                                       // shields come back a little each turn you're not in a pirate fight (owner; 5 is a first pass)
 function face(G, d, how) {                                                                   // a pirate wave, ten ships: roll three times, each hit takes out half. Two hits out of three and you win; one hit counts next turn (owner)
@@ -198,7 +206,7 @@ function think(G) {
   if (dock(G, p) && shielded(p) && !p.nukes) { const q = price(G, 'nuke'); if (q.n && q.cost <= p.credits) return { do: 'buy', w: 'nuke' }; return { do: 'drop' }; }
   if (dock(G, p)) { let pick; const w = wants(G); if (w) return { do: 'buy', w }; if (canRoll(G) && !p.hold.length) return { do: 'mission', b: ready(p) && (pick = prey(G)) ? 'hunt:' + pick : !p.rolled && p.rank < 3 && bigShip(p) && (p.nukes || p.credits >= 5000) && Math.random() < .35 ? 'board' : p.rank < 2 && p.credits < 1500 ? 'lane' : 'bounty' }; }
   const t = targets(G).filter(i => G.P[i].hold.length || G.P[i].hull < 30); if (t.length && !p.hold.length && p.missiles > 12 && p.hull > 25) return { do: 'attack', i: t[0], n: Math.min(p.tubes, p.missiles) };
-  if (!p.flown) { const g = way(G), q = g ? routes(G, g) : {}, c = q.around && (p.hold.length || p.shield + p.hull <= 40) ? q.around : q.thru; if (c) return { do: 'fly', k: c.k, cells: c.cells, safe: c === q.around }; } return { do: 'end' };
+  if (!p.flown) { const g = way(G), q = g ? routes(G, g) : {}, c = q.around && (p.hold.length || p.shield + p.hull <= 40) ? q.around : q.thru; if (c) return { do: 'fly', k: c.k, cells: c.cells, safe: c === q.around }; } if (digs(G) && !p.hold.length && p.shield + p.hull > 40) return { do: 'dig' }; return { do: 'end' };
 }
 // ---- keep a game for later: everything but the board itself, which never changes
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
@@ -208,6 +216,6 @@ function unpack(W, s) {
   for (const p of G.P) if (p.run) { const r = p.run, own = r.cards; r.rnd = Math.random; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARD[src], id, src }; } }
   return G;
 }
-const api = { H, D, R, pack, unpack, boarded, quick, need, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, SIDES, side, homes, docks, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, canRoll, mission, hunt, talks, talk, HIDES, BIG, free3, shielded, bigShip, ready, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
+const api = { H, D, R, pack, unpack, boarded, quick, need, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, SIDES, side, homes, docks, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, dig, digs, DIG, canRoll, mission, hunt, talks, talk, HIDES, BIG, free3, shielded, bigShip, ready, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
 if (node) module.exports = api; else root.GAME = api;
 })(this);

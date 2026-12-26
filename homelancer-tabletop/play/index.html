@@ -4,9 +4,9 @@
 <title>Play Solara | Homelancer Tabletop</title>
 <meta name="description" content="Fly the Solara board, take missions, fight and get paid. Catch the other two leaders.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23040814'/%3E%3Cpath d='M8 6v20M24 6v20M8 16h16' stroke='%235fd7ff' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../tabletop.css?v=0.34"><link rel="stylesheet" href="play.css?v=0.34"><link rel="stylesheet" href="../new-terra/terra.css?v=0.34">
+<link rel="stylesheet" href="../tabletop.css?v=0.35"><link rel="stylesheet" href="play.css?v=0.35"><link rel="stylesheet" href="../new-terra/terra.css?v=0.35">
 </head><body>
-<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Play Solara</h1><span class="ver">v0.34</span></header>
+<header class="top"><a class="brand" href="../">&larr; Solara</a><h1>Play Solara</h1><span class="ver">v0.35</span></header>
 <main class="table">
 <section class="boardwrap" aria-label="Solara board"><canvas id="board" role="img" aria-label="The Solara board on quarter-inch squares"></canvas><canvas id="rooms" hidden role="img" aria-label="Room cards laid door to door"></canvas><div id="planet" hidden></div><div id="moon" hidden></div>
   <div class="tools"><button id="mine">Find me</button><button id="whole">Whole map</button><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></section>
@@ -19,6 +19,8 @@
     <li><b>Missions.</b> At your own home, pick a board and roll twice: once for the mission, once for where it is. You can drop it and roll once more.</li>
     <li><b>Flying.</b> Hop from place to place: tap one and fly. Bigger ships fly farther each turn. <b>Trade lanes</b> run straight, are three times as fast, and safe. In <b>open space</b>, roll 1D6 each turn: on a 6, pirates jump you.</li>
     <li><b>Through or around.</b> Nebula clouds and asteroid fields are dangerous. Going around always takes a turn longer, but it’s safe. Going through is quicker, but roll 1D6: on 1 or 2 you’re clear, on 3 or 4 asteroids hold you up for the turn, on 5 or 6 it’s pirates. After that you get the rest of the way through. Flying out of a cloud you’re already in is safe.</li>
+    <li><b>Mining.</b> Fly into an asteroid field yourself and mine it, once a turn. Roll 1D6: 1 or 2, pirates; 3, 4 or 5, minerals worth 500 credits; 6, you strike gold for 3,000. You fly half as fast in the rocks.</li>
+    <li><b>Searching a cloud.</b> Nebula clouds are more of a gamble. Roll 1D6: 1, 2 or 3, pirates; 4, there are asteroids in there, so roll again to mine them; 5, minerals worth 1,000 credits; 6, gold worth 5,000.</li>
     <li><b>Pirates.</b> Ten ships. Roll up to three times a turn: each 4 or more takes out half of them, each miss costs you 10 life. Two hits and you win 500 credits. One hit, and the other half is still there next turn. Or spend a boost to get away.</li>
     <li><b>Everyday missions are one roll.</b> Take it, fly to the waypoint, roll once, come back, get paid. At your own rank you need a 4 or more. Each rank above you is one harder, each rank below one easier. A miss costs 20 life, and you can roll again next turn. A Super Missile adds 1, a nuke adds 2.</li>
     <li><b>Battleships and facilities are the dungeons.</b> Each one has its own set map. Roll a boarding mission, fly there, and go in. You play one turn aboard on each of your turns, so everyone else keeps going. Facilities are on <a href="../new-terra/">New Terra</a>: Low missions go to the Old Mine, Medium to the Foundry Shaft, High to the Cold Store. <a href="../rooms/">Boarding rules</a></li>
@@ -37,5 +39,5 @@
     <li><b>Blown up?</b> You lose the mission and restart at the last place you docked.</li></ul></details>
 </div></aside>
 </main>
-<script src="../sound.js?v=0.34"></script><script src="../markers/markers.js?v=0.34"></script><script src="../solara.js?v=0.34"></script><script src="../bounty/rules.js?v=0.34"></script><script src="../duel/rules.js?v=0.34"></script><script src="../rooms/cards.js?v=0.34"></script><script src="../rooms/maps.js?v=0.34"></script><script src="../rooms/rules.js?v=0.34"></script><script src="../rooms/view.js?v=0.34"></script><script src="../new-terra/terra.js?v=0.34"></script><script src="game.js?v=0.34"></script><script src="space.js?v=0.34"></script><script src="play.js?v=0.34"></script>
+<script src="../sound.js?v=0.35"></script><script src="../markers/markers.js?v=0.35"></script><script src="../solara.js?v=0.35"></script><script src="../bounty/rules.js?v=0.35"></script><script src="../duel/rules.js?v=0.35"></script><script src="../rooms/cards.js?v=0.35"></script><script src="../rooms/maps.js?v=0.35"></script><script src="../rooms/rules.js?v=0.35"></script><script src="../rooms/view.js?v=0.35"></script><script src="../new-terra/terra.js?v=0.35"></script><script src="game.js?v=0.35"></script><script src="space.js?v=0.35"></script><script src="play.js?v=0.35"></script>
 </body></html>

@@ -57,7 +57,7 @@ function options(p) {
     const t = H.target(p); if (H.boss(p)) { l.push(['shot', 'Fire ' + H.GUNS[p.gun.type].n + ', ' + H.words(H.gunDice(p.gun)) + '. ' + pl(p.rolls, 'shot') + ' left', 'p w']); if (p.supers) l.push(['super', 'Fire a Super Missile, 4d8. ' + p.supers + ' left', 'w']); } else if (t) l.push(['roll', 'Roll, ' + p.rolls + ' left', 'p w']);
     if (p.nukes && p.rolls === H.ROLLS) l.push(['nuke', 'Use a nuke, ' + p.nukes, 'w']); kits(p, l); if (!p.acted) l.push(['drop', 'Pull out, drop the mission', 'w']); return l;
   }
-  l.push(...jobs(p));
+  l.push(...jobs(p)); const dg = X.digs(G); if (dg) l.push(['dig', dg === 'rocks' ? 'Mine the asteroids, roll 1D6' : 'Search the cloud, roll 1D6', 'p w']);
   if (p.foe) { if (!p.acted) { l.push(['face:fight', 'Fight the pirates, three rolls, 4 or more hits', 'p w']); if (p.boosts) l.push(['face:boost', 'Boost away, ' + pl(p.boosts, 'boost') + ' left', 'w']); kits(p, l); } l.push(['end', 'End turn', p.acted ? 'p w' : 'w']); return l; }
   if (X.shielded(p) && !p.nukes && !(p.job && p.rolled === 1)) l.push(['drop', 'Drop this mission', 'w']);
   if (INSIDE[X.dock(G, p)]) l.push(['visit', 'Walk around ' + name(X.dock(G, p)), 'w']);
@@ -110,6 +110,11 @@ async function meet(how) {                                                      
   busy = true; dice = '<i class="q">?</i><i class="q">?</i><i class="q">?</i>'; SFX('dice'); show('Rolling.'); await wait(600); if (id !== run) return; const e = X.face(G, d, 'fight'), hits = e.dice.filter(n => n >= X.SHOOT).length; SFX('laser'); SFX(e.lostShip ? 'blast' : hits ? 'boom' : 'hurt', .35); if (e.win) SFX('win', 1); dice = e.dice.map(n => faces([n], n >= X.SHOOT ? 'h' : '')).join(''); busy = false;
   show(p.name + ' rolled ' + e.dice.join(', ').replace(/, (\d)$/, ' and $1') + '. ' + (e.lostShip ? p.name + ' blew up. Back to ' + name(p.base || 'liberty-hub') + ', mission lost.' : e.win ? 'All the pirates are down! You take 500 credits off them.' : (hits ? 'Half the pirates are down. One more hit.' : e.left < 10 ? 'Still half of them left.' : 'All ten are still on you.') + ' You lose ' + e.lost + ' life.'));
 }
+async function dig() {                                                          // mine the rocks or search the cloud
+  const id = run, p = me(), z = X.digs(G); if (!z) return; busy = true; dice = '<i class="q">?</i>'; SFX(z === 'rocks' ? 'mine' : 'nebula'); show(z === 'rocks' ? 'Cutting into the rocks.' : 'Searching the cloud.'); await wait(1100); if (id !== run) return; const e = X.dig(G, d); dice = faces(e.dice, e.foe ? '' : 'h');
+  if (e.rocks) { SFX('shatter'); show('Asteroids in the cloud! ' + p.name + ' cuts into them.'); await wait(1100); if (id !== run) return; } busy = false; SFX(e.foe ? 'alarm' : 'shatter'); if (e.got) SFX(e.gold ? 'win' : 'coins', .5);
+  show('You rolled ' + (e.rocks ? 'a ' + e.dice[0] + ', asteroids, then a ' + e.dice[1] : 'a ' + e.dice[0]) + '. ' + (e.foe ? 'Pirates were hiding in here! Ten ships.' : (e.gold ? 'You struck gold! ' : 'Minerals. ') + 'You earn ' + cr(e.got) + ' credits.'));
+}
 async function rolls(f, keep) { const id = run, p = me(), job = p.job, old = keep ? dice : ''; busy = true; dice = old + '<i class="q">?</i>'; show('Rolling.'); await wait(420); if (id !== run) return; const e = f(); dice = e.lostShip ? '' : (e.die ? old + faces([e.die], e.hit ? 'h' : '') : faces(e.dice || [], 'h')) + (e.back ? faces(e.back) : ''); busy = false; show(told(e, p, job)); }
 async function mission(b) { const id = run, p = me(); busy = true; dice = '<i class="q">?</i><i class="q">?</i>'; SFX('dice'); show('Rolling the mission and where it is.'); await wait(600); if (id !== run) return; const j = b.startsWith('hunt:') ? X.hunt(G, d(6), b.split(':')[1], +b.split(':')[2]) : X.mission(G, b, d(6), d(6)); dice = faces([j.d1, j.d2], 'w'); busy = false; show(j.d1 + ' and ' + j.d2 + '. ' + (j.kind === 'bounty' || X.BIG[j.id] ? X.BIG[j.id] ? (G.known[j.id] ? 'Capture ' : 'Look for ') + j.name + ' in ' : 'Capture ' + j.name + ', at ' : j.name + ', ') + j.where + '. ' + H.RANKS[j.rank] + ' rank, ' + cr(j.pay) + ' credits.' + (j.rank > p.rank ? ' That’s above your rank.' : '') + (X.shielded(p) && !p.nukes ? ' Buy a nuke before you go: it takes one to get through the shield.' : '')); }
 async function volley(i, n) {
@@ -124,7 +129,7 @@ async function computer() {
   const id = run; busy = false; show(me().run ? undefined : ''); await wait(500);
   while (id === run && G.over === null && !me().human) {
     const t = X.think(G), p = me(); if (t.do === 'aboard') { if (!await A.auto() || id !== run) return; if (p.run && !p.run.over && X.R.plan(p.run).do === 'stuck') { X.drop(G); show(p.name + ' is stuck and pulls out.'); await wait(900); if (id !== run) return; } if (X.talks(G)) { squeals(); await wait(1800); if (id !== run) return; next(); return; } if (p.run && p.run.over) { out(); await wait(1400); if (id !== run) return; if (G.over !== null) break; } next(); return; } if (t.do === 'end') { next(); return; }
-    if (t.do === 'fly') { await slide(t.k, t.cells, t.safe); if (id !== run) return; } else if (t.do === 'try') await attempt(t.x); else if (t.do === 'face') await meet(t.how); else if (t.do === 'mission') await mission(t.b); else if (t.do === 'drop') { X.drop(G); show(p.name + ' turns it down.'); } else if (t.do === 'buy') { X.buy(G, t.w); show(p.name + ' buys supplies.'); } else if (t.do === 'attack') await volley(t.i, t.n); else await rolls(() => t.do === 'kit' ? X.kit(G, t.k, d) : t.do === 'nuke' ? X.nuke(G, d) : t.do === 'shot' ? X.blast(G, d, t.big) : X.shoot(G, d), t.do === 'roll'); await wait(650);
+    if (t.do === 'fly') { await slide(t.k, t.cells, t.safe); if (id !== run) return; } else if (t.do === 'try') await attempt(t.x); else if (t.do === 'face') await meet(t.how); else if (t.do === 'dig') await dig(); else if (t.do === 'mission') await mission(t.b); else if (t.do === 'drop') { X.drop(G); show(p.name + ' turns it down.'); } else if (t.do === 'buy') { X.buy(G, t.w); show(p.name + ' buys supplies.'); } else if (t.do === 'attack') await volley(t.i, t.n); else await rolls(() => t.do === 'kit' ? X.kit(G, t.k, d) : t.do === 'nuke' ? X.nuke(G, d) : t.do === 'shot' ? X.blast(G, d, t.big) : X.shoot(G, d), t.do === 'roll'); await wait(650);
   }
   if (id === run && G.over !== null) show();
 }
@@ -137,7 +142,7 @@ async function act(a) {
   if (a === 'leave' || a === 'enter') { ground = null; if (a === 'enter') SFX('door', .8); show(''); return; }
   if (a.startsWith('face:')) { await meet(a.slice(5)); return; }
   if (a.startsWith('hunt:')) { await mission(a); return; } if (a.startsWith('m:')) { await mission(a.slice(2)); return; } if (a === 'drop') { const r = p.run; X.drop(G); if (r) p.acted = p.flown = true; show(r ? 'You pull out. No pay.' : 'Mission dropped.'); return; } if (a === 'again') { X.drop(G); dice = ''; show('Pick a board and roll once more.'); return; }
-  if (a.startsWith('try')) { await attempt(a.slice(4)); return; }
+  if (a === 'dig') { await dig(); return; } if (a.startsWith('try')) { await attempt(a.slice(4)); return; }
   if (a === 'roll') { await rolls(() => X.shoot(G, d), true); return; } if (a === 'shot' || a === 'super') { await rolls(() => X.blast(G, d, a === 'super')); return; } if (a === 'nuke') { await rolls(() => X.nuke(G, d)); return; }
   if (a === 'repair' || a === 'shieldfix') { if (p.fight) await rolls(() => X.kit(G, a, d)); else { X.kit(G, a, d); show(a === 'repair' ? 'Hull repaired.' : 'Shield repaired.'); } return; } if (a.startsWith('hit:')) volley(+a.slice(4), Math.min(p.tubes, p.missiles));
 }

@@ -58,6 +58,7 @@ The tabletop version of Homelancer, separate from the digital game.
 
 - v0.33 (owner, by voice): trade lanes are straight glowing tubes and ships ride exactly on them; pinch zoom on every map, and your zoom is kept. Rolled halls: a doorway onto a laid piece lets you in but not back (one-way drop). Going after a leader takes S rank, a Mark Three ship and a High cannon ("your level 3 ship and your level 3 gears"); leaders are behind the purple door and have 110 to 130 life (first pass).
 - v0.34 (owner, by voice): the set maps are rebuilt so every doorway joins a door ("the ones that are pre-built, they should be built better"). A doorway to nowhere is drawn as a wall, on screen and on the map cards. Checked by the builder: no doorway onto a wall.
+- v0.35 (owner, by voice): mining. Fly into an asteroid field or a cloud by hand and roll, once a turn. First-pass numbers: rocks 1-2 pirates, 3-5 minerals 500, 6 gold 3,000; cloud 1-3 pirates, 4 asteroids (roll on the rocks), 5 minerals 1,000, 6 gold 5,000. Half speed in the rocks. Aboard, every room has its deck color around it, and the boss only shows up once you're through the purple door.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
