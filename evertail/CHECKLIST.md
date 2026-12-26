@@ -52,10 +52,10 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Test builds only: catches errors, reads the code, makes a code block to paste to Claude. Turn off for launch with CODE_HELP = false in src/aurora.js
 
 ## The big world (Hova, Dec 26)
-- [ ] 3 by 3 grid of maps. Mistfen is the centre, eight maps around it, each its own environment, loaded through passages
-- [ ] One main castle dungeon per map, eight in all, each with keys, a master key, a new item, a boss and a heart, getting harder
-- [ ] Other spots in a map are caves, shrines and finds (mining ore, treasure), not boss dungeons
-- [ ] Environments: desert, snow, forest, cliffs, underworld cave and more
-- [ ] Hidden village somewhere, and other villages
-- [ ] Items gate progress, like A Link to the Past (hookshot and so on)
-- [ ] More characters and animals as enemies; a mech-sized giant guardian boss
+- [x] 3 by 3 grid of maps. Mistfen is the centre, eight maps around it, each its own environment, loaded through passages
+- [x] One main castle dungeon per map, eight in all, each with keys, a master key, a new item, a boss and a heart, getting harder
+- [x] Other spots in a map are caves, shrines and finds (mining ore, treasure), not boss dungeons
+- [x] Environments: desert, snow, forest, cliffs, underworld cave and more
+- [x] Hidden village somewhere, and other villages
+- [x] Items gate progress, like A Link to the Past (hookshot and so on)
+- [x] More characters and animals as enemies; a mech-sized giant guardian boss
