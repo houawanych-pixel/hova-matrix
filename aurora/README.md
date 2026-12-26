@@ -3,7 +3,7 @@
 The helper from My Echo Vision, with her free brain, as one file any game page can use. First used in the Homelancer Tabletop (`homelancer-tabletop/guide.js`).
 
 ## Add her to a game
-1. Load her before the game's own scripts, so she catches errors: `<script src="/aurora/aurora.js?v=1.2"></script>` (use the right path from your page).
+1. Load her before the game's own scripts, so she catches errors: `<script src="/aurora/aurora.js?v=1.3"></script>` (use the right path from your page).
 2. After the game's scripts, call `AURORA.start({...})`:
 
 | Setting | What it is |
