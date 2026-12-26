@@ -46,3 +46,9 @@
 - Duel board must fill the screen and be easy to read (big life points).
   Hand cards half tucked away but still showing name and power; tap a card for its info. Works in portrait and landscape. Pinch zoom on the board.
 - Aurora is there as a fairy, like in Evertail.
+
+## Done in v3.5
+- Wild animals (wolf, boar, tiger, bear attack; horse, elephant calm), fought in real time; bites cost LP.
+- Worn-out animal: CLIMB ON and tap SLASH to tame, then RIDE (SLASH rams; ramming a dueler starts a duel). Spin attack a worn-out one for meat.
+- Campfires (villages + stone ring): COOK meat for +1500 LP. Bushes can be cut. LP bar on screen.
+- Still to do: apple trees, climbing animal.

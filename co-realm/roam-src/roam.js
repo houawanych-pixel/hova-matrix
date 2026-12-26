@@ -49,7 +49,7 @@ export const hAt = (x, z) => { const fx = clamp(x * R, 0, GX - 1.001), fz = clam
 const WATER = -.36, deep = (x, z) => hAt(x, z) < -.6;
 
 /* ---------- build the world mesh ---------- */
-const solids = []; let SG = {};
+const solids = [], BUSH = [], FIRES = []; let SG = {};
 const sgAdd = s => { for (let i = (s.x - s.r - 1) >> 2; i <= (s.x + s.r + 1) >> 2; i++) for (let j = (s.z - s.r - 1) >> 2; j <= (s.z + s.r + 1) >> 2; j++) (SG[i + '|' + j] ??= []).push(s); };
 async function buildWorld(scene) {
   solids.length = 0; SG = {}; makeLand();
@@ -81,6 +81,7 @@ async function buildWorld(scene) {
   const clear = (x, z) => { let rr = 99; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); if (rr < 2.6) return false; if (segD(x, z, RIV) < 4) return false; for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15) return false; if (Math.hypot(x - CX, z - CZ) < RING[2] + 1) return false; return true; };
   const edge = (x, z) => { const h = hAt(x, z); return [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].some(([p, q2]) => Math.abs(hAt(x + p, z + q2) - h) > .5) || h < -.2; };
   const put = (n, x, z, s, a, solid) => { (bins[n] ??= []).push([x, hAt(x, z), z, s, a]); if (solid) solids.push({ x, z, r: solid }); };
+  BUSH.length = 0;
   const TREES = ['normal_tree_2', 'normal_tree_3', 'pine_tree_1', 'pine_tree_2', 'maple_tree_1', 'maple_tree_2'];
   for (let t = 0; t < 9000; t++) { const x = 1 + r() * (W - 2), z = 1 + r() * (D - 2); if (x + z > W || edge(x, z)) continue; // north-west half; mirrored below
     const e = Math.min(x, z, W - x, D - z), den = fbm(x * .06 + 5, z * .06) * 1.4 + (e < 9 ? 1.2 : 0) + (hAt(x, z) > 1 ? .35 : 0); if (!clear(x, z) && e > 6) continue;
@@ -92,12 +93,19 @@ async function buildWorld(scene) {
   const leaf = { normal: [.42, .66, .36], pine: [.3, .62, .5], maple: [1.05, .82, .72], bush: [.42, .68, .34], plant: [.78, 1, .62], flower: [1, 1, 1] }, mats = {}; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0);
   for (const n in bins) { const o = nat.scene.getObjectByName(n); if (!o) continue; o.updateWorldMatrix(true, true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); });
     for (const m of parts) { const lf = m.material.alphaTest > 0, fam = n.split('_')[0]; const mat = mats[(lf ? fam : '') + m.material.name] ??= seeThrough(toLambert(m.material, lf && leaf[fam] ? { color: new THREE.Color(...leaf[fam]) } : { color: /rock/.test(n) ? new THREE.Color(1.5, 1.45, 1.4) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0);
-      const im = new THREE.InstancedMesh(m.geometry, mat, bins[n].length); bins[n].forEach(([x, y, z, s, a], i) => { m4.compose(new V3(x, y - .05, z), q.setFromAxisAngle(up, a), new V3(s, s, s)).multiply(m.matrixWorld); im.setMatrixAt(i, m4); }); im.castShadow = true; im.receiveShadow = true; g.add(im); } }
+      const im = new THREE.InstancedMesh(m.geometry, mat, bins[n].length); bins[n].forEach(([x, y, z, s, a], i) => { m4.compose(new V3(x, y - .05, z), q.setFromAxisAngle(up, a), new V3(s, s, s)).multiply(m.matrixWorld); im.setMatrixAt(i, m4); if (/^bush|^plant/.test(n)) { let b = BUSH.find(b => b.x === x && b.z === z); if (!b) BUSH.push(b = { x, z, y, parts: [], cut: 0 }); b.parts.push([im, i]); } }); im.castShadow = true; im.receiveShadow = true; g.add(im); } }
   // a village round each base: Evertail's houses, the same layout turned round for the other side
   { const hm = {}, HO = [['b12', -9, 3, 5.4, .3], ['b20', -4, 9.5, 4.7, -.4], ['b01', 4.5, 10.5, 5.2, .9], ['b06', -10.5, -4.5, 4.6, 1.7], ['b17', 10.5, 4, 4.6, -.2], ['b09', -3.5, -10.5, 5, 2.4]];
     for (const t in BASE) { const [bx, bz] = BASE[t], f = t === 'dawn' ? 1 : -1; for (const [n, ox, oz, w2, a2] of HO) { const ps = vil.scene.getObjectByName(n); if (!ps) continue; const x = bx + ox * f, z = bz + oz * f, o2 = new THREE.Group();
       ps.updateWorldMatrix(true, true); ps.traverse(m => { if (m.isMesh) { const mm = new THREE.Mesh(m.geometry, hm[m.material.name] ??= seeThrough(toLambert(m.material, { color: new THREE.Color(1.18, 1.14, 1.08) }))); mm.applyMatrix4(m.matrixWorld); mm.castShadow = mm.receiveShadow = true; o2.add(mm); } });
       const bb = new THREE.Box3().setFromObject(o2), sz = bb.getSize(new V3()), c = bb.getCenter(new V3()); o2.children.forEach(m => m.position.sub(new V3(c.x, bb.min.y, c.z))); const k = w2 / Math.max(sz.x, sz.z); o2.scale.setScalar(k); o2.position.set(x, hAt(x, z) - .06, z); o2.rotation.y = a2 + (f < 0 ? Math.PI : 0); g.add(o2); solids.push({ x, z, r: Math.min(sz.x, sz.z) * k * .5 + .2 }); } } }
+  // campfires to cook meat: one in each village, one beside the stone ring (Evertail's fire look)
+  { FIRES.length = 0; const spots = [[BASE.dawn[0] + 5, BASE.dawn[1] + 3], [BASE.dusk[0] - 5, BASE.dusk[1] - 3], [CX + RING[2] + 2.5, CZ - 1.5], [CX - RING[2] - 2.5, CZ + 1.5]];
+    const logG = new THREE.CylinderGeometry(.09, .11, .9, 7).rotateZ(Math.PI / 2), logM = new THREE.MeshLambertMaterial({ color: 0x6b4426 }), stG = new THREE.DodecahedronGeometry(.16, 0), stM = new THREE.MeshLambertMaterial({ color: 0x8a8580 });
+    const fl = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: fade.uT }, vertexShader: 'varying vec2 vu;void main(){vu=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;varying vec2 vu;void main(){vec2 p=vu-vec2(.5,.1);float f=sin(p.y*9.-t*9.+sin(p.x*7.+t*5.))*.08;float d=length(vec2(p.x*(1.7+p.y*2.),p.y*.75-f));float a=smoothstep(.42,.05,d)*smoothstep(1.,.5,vu.y);vec3 c=mix(vec3(1.,.35,.05),vec3(1.,.9,.45),smoothstep(.3,.05,d));gl_FragColor=vec4(c*a,a);}' });
+    for (const [x, z] of spots) { const y = hAt(x, z), f = new THREE.Group(); for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(logG, logM); l.rotation.y = i * 2.1; l.position.y = .1; l.castShadow = true; f.add(l); } for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(stG, stM), a = i / 9 * TAU; st.position.set(Math.cos(a) * .55, .08, Math.sin(a) * .55); f.add(st); }
+      for (let i = 0; i < 2; i++) { const q2 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.5), fl); q2.position.y = .75; q2.rotation.y = i * Math.PI / 2; f.add(q2); }
+      const lt = new THREE.PointLight(0xff9a40, 6, 7, 1.6); lt.position.y = 1; f.add(lt); f.position.set(x, y, z); g.add(f); FIRES.push({ x, z, lt }); solids.push({ x, z, r: .55 }); } }
   // a crystal at each base (the side's king)
   const cg = decorGeo('x_crystal'); for (const t in BASE) { const [x, z] = BASE[t], m = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, color: TEAMC[t], emissive: TEAMC[t], emissiveIntensity: .35 })); m.scale.setScalar(1.6); m.position.set(x, hAt(x, z), z); m.castShadow = true; g.add(m); solids.push({ x, z, r: 1.1, king: t }); }
   { const pg = decorGeo('x_pillar'), pm = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex(A + 'rock.webp', 1) }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2, x = RING[0] + Math.cos(a) * (RING[2] - .8), z = RING[1] + Math.sin(a) * (RING[2] - .8), m = new THREE.Mesh(pg, pm); m.position.set(x, hAt(x, z), z); m.scale.setScalar(i % 2 ? .9 : 1.15); m.castShadow = true; g.add(m); solids.push({ x, z, r: .5 }); } }
@@ -116,6 +124,12 @@ const MOVES = { a1: { c: 'SlashA', sp: 1.35, hit: .2, end: .42, reach: 1.7, arc:
   a3: { c: 'Sword_Attack', sp: 1.35, hit: .32, end: .62, reach: 2.2, arc: .65, lunge: 5.5 }, spin: { c: 'SlashC', sp: 1.75, hit: .38, end: .92, reach: 2.1, arc: 4 }, jump: { c: 'DashSlash', sp: 1.3, hit: .25, end: .55, reach: 2, arc: 1.2, lunge: 6.5 } };
 const SLASH = MOVES.a1, JUMPV = 5.6, GRAV = 16;
 const PARRY = .3, ROLL = .42, ROLLSP = 7.5, SPEED = 4.6;
+// wild animals (Evertail's beasts and numbers): fight them in real time, wear them down, then ride to tame or spin for meat
+const BEAST = { wolf: { hp: 5, sp: 4.6, bite: 300, r: .42, ride: 8.6, back: .66, mean: 1, name: 'Snow Wolf' }, boar: { hp: 6, sp: 4.4, bite: 300, r: .45, ride: 7, back: .66, mean: 1, name: 'Tusk Boar' },
+  bear: { hp: 14, sp: 3.4, bite: 600, r: .65, ride: 6.4, back: 1.13, mean: 1, name: 'White Bear' }, tiger: { hp: 9, sp: 5, bite: 500, r: .5, ride: 9, back: .8, mean: 1, name: 'Tiger' },
+  horse: { hp: 7, sp: 4, bite: 200, r: .5, ride: 10.4, back: 1.02, name: 'Black Horse' }, elephant: { hp: 16, sp: 2.4, bite: 600, r: .85, ride: 6.2, back: 1.5, name: 'War Elephant' } };
+const HERDS = [['horse', 34, 66], ['horse', 36, 64], ['wolf', 40, 26], ['wolf', 42, 24], ['boar', 24, 44], ['tiger', 60, 38], ['bear', 12, 30], ['elephant', 44, 86]]; // one half; the other half is the same turned round
+const DMG = { a1: 1, a2: 1, a3: 2, spin: 2, jump: 2, ram: 2 };
 function makeUnit(scene, u) {
   const char = HAVE.has(u.char) ? u.char : 'dario', Ac = new Actor(char, 'h', { blob: .48 });
   Ac.ready.then(() => { Ac.hold(wnode('sword'), 'DEF-handR', .8, .1); Ac.hold(wnode('shield'), 'DEF-handL', .46, .5, { as: 'shield', out: .1 }); });
@@ -135,6 +149,9 @@ export async function start(o) {
   #roam .rm-top{position:absolute;top:8px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 4px #000;pointer-events:none}#roam .rm-top b{display:block;font-size:15px;letter-spacing:.08em}#roam .rm-msg{display:block;font-size:22px;font-weight:800;margin-top:6px;color:#ffe9a0;transition:opacity .3s}
   #roam .rm-stick{position:absolute;left:22px;bottom:34px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25)}#roam .rm-stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
   #roam .rm-btns{position:absolute;right:16px;bottom:26px;display:grid;grid-template-columns:76px 76px;gap:10px;align-items:end}#roam button{width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,20,30,.55);color:#fff;font-size:26px;line-height:1}#roam button small{display:block;font-size:10px;letter-spacing:.06em;margin-top:2px}#roam button.on{background:rgba(255,210,90,.6)}#roam button[data-k=atk]{grid-column:2;grid-row:1/3;height:162px;border-radius:40px;font-size:34px;background:rgba(160,40,30,.6)}#roam button.sm{width:76px;height:48px;border-radius:24px;font-size:18px}
+  #roam .rm-hud{position:absolute;left:10px;top:8px;color:#fff;text-shadow:0 1px 3px #000;font-size:13px;pointer-events:none;min-width:150px}#roam .rm-hud b{display:block;font-size:15px}#roam .rm-hud span{font-size:20px;font-weight:900}#roam .rm-hud i{display:block;height:7px;border-radius:4px;background:#0008;margin-top:3px;overflow:hidden}#roam .rm-hud s{display:block;height:100%;background:linear-gradient(90deg,#ffcf4a,#7ee06a);transform-origin:0 50%}#roam .rm-hud em{display:inline-block;margin:4px 6px 0 0;font-style:normal;font-weight:800;background:#0007;border-radius:8px;padding:1px 7px}
+  #roam .rm-ctx{grid-column:1/3;width:auto!important;height:46px!important;border-radius:23px!important;font-size:15px!important;font-weight:900;background:rgba(40,120,70,.75)!important}
+  #roam .rm-tame{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:none;text-align:center;color:#fff;text-shadow:0 2px 3px #000;pointer-events:none}#roam .rm-tame.on{display:block}#roam .rm-tame b{display:block;font-size:18px}#roam .rm-tame i{display:block;width:220px;height:12px;border-radius:6px;background:#0009;margin:6px auto;overflow:hidden}#roam .rm-tame s{display:block;height:100%;background:#ff7a9a;transform-origin:0 50%}#roam .rm-tame::after{content:'';display:block;width:calc(220px * var(--t,0));height:4px;background:#9fdcff;margin:0 auto}
   #roam .rm-help{position:absolute;left:12px;right:12px;bottom:4px;color:#cde;font-size:11px;text-align:center;opacity:.8;pointer-events:none}`;
   document.head.append(css); document.body.append(host);
   const R3 = new THREE.WebGLRenderer({ canvas: host.querySelector('canvas'), antialias: true }); R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -145,6 +162,10 @@ export async function start(o) {
   const [, w] = await Promise.all([loadClips(), glb('weapons'), buildWorld(scene)]); wep = await glb('weapons');
   // place the fighters around their base
   let wi = 0; const units = o.units.filter(u => !u.isKing).map((u, i, l) => { if (u.wander) { const [hx, hz] = WSPOTS[wi++ % WSPOTS.length]; return makeUnit(scene, { ...u, x: hx, z: hz, home: [hx, hz] }); } const k = l.filter(v => v.team === u.team).indexOf(u), [bx, bz] = BASE[u.team], s = u.team === 'dawn' ? 1 : -1, a = Math.PI / 4 + (k - 1) * .55; return makeUnit(scene, { ...u, x: bx + Math.cos(a) * 4.5 * s, z: bz - Math.sin(a) * 4.5 * s }); });
+  // the beasts
+  const beasts = [], meat = [], spot = (x, z) => { for (let k = 0; k < 40; k++) { const a = k * 2.4, r = k * .3, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (!blocked(X, Z, .7) && hAt(X, Z) > -.2) return [X, Z]; } return [x, z]; };
+  for (const [t, x, z] of [...HERDS, ...HERDS.map(([t, x, z]) => [t, W - x, D - z])]) { const [X, Z] = spot(x, z), d = BEAST[t], Ab = new Actor(t, 'q', { blob: d.r * 1.15 }); scene.add(Ab.root); beasts.push({ t, d, A: Ab, x: X, z: Z, hx: X, hz: Z, hp: d.hp, a: Math.random() * TAU, st: 'idle', T: Math.random() * 3, kx: 0, kz: 0, cd: 0 }); }
+  let carried = 0;
   const kings = Object.fromEntries(o.units.filter(u => u.isKing).map(u => [u.team, u]));
   let me = units.find(u => u.player) || units.find(u => u.team === o.playerTeam);
   const ux = u => u.A.root;
@@ -168,6 +189,7 @@ export async function start(o) {
   const act = (u, s) => { u.st = s; u.t = 0; };
   const aim = u => { const tg = units.filter(e => live(e) && e.team !== u.team && Math.hypot(e.x - u.x, e.z - u.z) < 3.2).sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]; if (tg) u.a = Math.atan2(tg.x - u.x, tg.z - u.z); else { const kg = kingNear(u); if (kg) u.a = Math.atan2(kg.x - u.x, kg.z - u.z); } };
   const swing = (u, mv = 'a1') => { // start a move; a tap during a slash queues the next hit of the combo
+    if (u.ride) return;
     if (u.st === 'atk') { if (MOVES[u.mv].next && u.t * MOVES[u.mv].sp > MOVES[u.mv].hit * .6) u.queue = MOVES[u.mv].next; return; }
     if (u.st === 'jump') mv = 'jump'; else if (!['idle', 'run', 'block', 'counter'].includes(u.st)) return;
     aim(u); const M = MOVES[mv]; u.ctrHit = u.ctr > T; u.mv = mv; u.queue = null; u.run = Math.hypot(u.vx || 0, u.vz || 0) > 3; u.st = 'atk'; u.t = 0; u.did = false; u.A.play(M.c, { once: 1, re: 1, speed: M.sp, fade: .06 }); };
@@ -175,11 +197,15 @@ export async function start(o) {
   const roll = (u, dx, dz) => { if (!['idle', 'run', 'block'].includes(u.st)) return; const l = Math.hypot(dx, dz); u.ra = l > .2 ? Math.atan2(dx, dz) : u.a + Math.PI; u.a = u.ra; act(u, 'roll'); u.A.play('Roll', { once: 1, re: 1, speed: 1.5, fade: .05 }); };
   const block = (u, on) => { if (on && ['idle', 'run'].includes(u.st)) { act(u, 'block'); u.bk0 = T; u.A.play('Block', { fade: .06 }); } else if (!on && u.st === 'block') { act(u, 'idle'); } };
   const kingNear = u => { const t = u.team === 'dawn' ? 'dusk' : 'dawn', [x, z] = BASE[t]; return kings[t] && o.alive(kings[t].id) && Math.hypot(x - u.x, z - u.z) < 3.2 ? { x, z, id: kings[t].id } : null; };
-  let paused = false, T = 0, OV = null;
+  let paused = false, T = 0, OV = null, hudT = 0;
   const clash = (a, dId, why) => { paused = true; AU && AU.log(`${a.name} starts a duel with ${dId} (${why})`); msg(why || 'DUEL!'); host.querySelector('canvas').style.filter = 'brightness(1.6)'; setTimeout(() => { host.style.display = 'none'; host.querySelector('canvas').style.filter = ''; o.onClash(a.id, dId); }, 650); };
   function strike(u) { // the blade comes down: dodge, parry, block or hit
     const M = MOVES[u.mv], kg = kingNear(u); const tg = units.filter(e => live(e) && e.team !== u.team).find(e => { const dx = e.x - u.x, dz = e.z - u.z; return Math.hypot(dx, dz) < M.reach && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; });
-    if (!tg) { if (kg && Math.abs(angD(u.a, Math.atan2(kg.x - u.x, kg.z - u.z))) < 1.4) clash(u, kg.id, 'CRYSTAL ATTACK!'); return; }
+    if (!tg) { if (kg && Math.abs(angD(u.a, Math.atan2(kg.x - u.x, kg.z - u.z))) < 1.4) { clash(u, kg.id, 'CRYSTAL ATTACK!'); return; }
+      const inArc = (x, z, r) => { const dx = x - u.x, dz = z - u.z; return Math.hypot(dx, dz) < M.reach + r && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; };
+      for (const b of beasts) if (b.st !== 'dead' && b.st !== 'ridden' && !b.tame && inArc(b.x, b.z, b.d.r)) hitBeast(b, u, DMG[u.mv] || 1, u.mv === 'spin');
+      for (const b of BUSH) if (!b.cut && inArc(b.x, b.z, .3)) cutBush(b);
+      return; }
     const face = Math.abs(angD(tg.a, Math.atan2(u.x - tg.x, u.z - tg.z))) < 1.5;
     if (tg.st === 'roll' && tg.t < ROLL * .85) { if (u === me || tg === me) msg('DODGED!'); return; }
     if (tg.st === 'block' && face) {
@@ -187,6 +213,63 @@ export async function start(o) {
       u.kx = Math.sin(tg.a) * 5; u.kz = Math.cos(tg.a) * 5; tg.kx = -u.kx * .3; tg.kz = -u.kz * .3; u.queue = null; if (u === me || tg === me) msg('BLOCKED'); return; }
     clash(u, tg.id, u.ctrHit ? 'COUNTER! You go first' : 'HIT! Duel!');
   }
+  /* beasts */
+  const toast = t => msg(t);
+  function cutBush(b) { b.cut = 1; const m4 = new THREE.Matrix4().makeScale(0, 0, 0); for (const [im, i] of b.parts) { im.setMatrixAt(i, m4); im.instanceMatrix.needsUpdate = true; } puff(b.x, b.y + .4, b.z, 0x6fae4a); }
+  const puffs = []; const pg = new THREE.SphereGeometry(.09, 5, 4);
+  function puff(x, y, z, c, n = 10) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: c, transparent: true })); m.position.set(x, y, z); scene.add(m); puffs.push({ m, v: new V3((Math.random() - .5) * 4, 1.5 + Math.random() * 2.5, (Math.random() - .5) * 4), l: .7 }); } }
+  function hitBeast(b, u, dmg, spin) {
+    if (b.st === 'tired') { if (spin) { b.st = 'dead'; b.T = 0; puff(b.x, hAt(b.x, b.z) + .5, b.z, 0xd8c8a8, 16); meat.push(dropMeat(b.x, b.z)); if (u === me) toast(`${b.d.name} turned into meat. Pick it up!`); return; } b.A.flash = .25; return; }
+    b.hp -= dmg; b.A.flash = .3; const k = Math.atan2(b.x - u.x, b.z - u.z); b.kx = Math.sin(k) * 6; b.kz = Math.cos(k) * 6; b.foe = u; b.cd = Math.max(b.cd, .5);
+    if (b.hp <= Math.max(1, b.d.hp * .4)) { b.hp = Math.max(1, b.hp); b.st = 'tired'; b.T = 0; b.A.play('Survey', { speed: .6 }); if (u === me) toast('Worn out! RIDE it to tame it, or SPIN for meat'); }
+    else if (!b.d.mean) { b.st = 'flee'; b.T = 0; } }
+  const meatG = new THREE.CapsuleGeometry(.12, .22, 3, 6).rotateZ(Math.PI / 2), meatM = new THREE.MeshLambertMaterial({ color: 0xb4573e, emissive: 0x401008 });
+  function dropMeat(x, z) { const m = new THREE.Mesh(meatG, meatM); m.position.set(x, hAt(x, z) + .3, z); m.castShadow = true; scene.add(m); return { m, x, z }; }
+  function beastStep(b, dt) {
+    b.T += dt; b.cd -= dt; const y0 = hAt(b.x, b.z);
+    if (b.st === 'dead') { b.A.root.position.y = y0 - Math.min(1.2, b.T * .8); if (b.T > 1.6) b.A.root.visible = false; if (b.T > 60) { b.st = 'idle'; b.hp = b.d.hp; b.x = b.hx; b.z = b.hz; b.A.root.visible = true; b.A.play('Survey'); } return; }
+    if (b.kx || b.kz) { move(b, b.kx * dt, b.kz * dt, b.d.r); b.kx = damp(b.kx, 0, 8, dt); b.kz = damp(b.kz, 0, 8, dt); if (Math.abs(b.kx) + Math.abs(b.kz) < .05) b.kx = b.kz = 0; }
+    let mx = 0, mz = 0, sp = 0;
+    if (b.st === 'ridden') return;
+    if (b.st === 'tired') { b.A.play('Survey', { speed: .6 }); if (b.T > 14) { b.st = 'idle'; b.hp = b.d.hp; } }
+    else if (b.tame) { const r = b.owner && !b.owner.ride ? b.owner : null; if (r) { const d = Math.hypot(r.x - b.x, r.z - b.z); if (d > 3) { mx = (r.x - b.x) / d; mz = (r.z - b.z) / d; sp = Math.min(b.d.ride * .7, d * 1.4); } } }
+    else { const mine = [...units.filter(e => live(e) && !e.wander)].sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[0], dm = mine ? Math.hypot(mine.x - b.x, mine.z - b.z) : 99;
+      if (b.st === 'flee') { if (mine) { mx = b.x - mine.x; mz = b.z - mine.z; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; sp = b.d.sp * 1.2; } if (b.T > 3) b.st = 'idle'; }
+      else if (b.d.mean && mine && (dm < 7 || b.foe === mine) && Math.hypot(b.x - b.hx, b.z - b.hz) < 22) { // charge and bite
+        mx = (mine.x - b.x) / dm; mz = (mine.z - b.z) / dm; sp = dm > 1.3 ? b.d.sp : 0;
+        if (dm < 1.4 + b.d.r && b.cd <= 0) { b.cd = 1.6 + Math.random(); b.lunge = .25; const blk = mine.st === 'block' && Math.abs(angD(mine.a, Math.atan2(b.x - mine.x, b.z - mine.z))) < 1.5, dodge = mine.st === 'roll' || mine.st === 'jump';
+          if (!blk && !dodge) { o.hurt && o.hurt(mine.id, b.d.bite); mine.kx = mx * 5; mine.kz = mz * 5; mine.A.flash = .3; if (mine === me) toast(`${b.d.name} bites! -${b.d.bite} LP`); if (mine !== me && ['idle', 'run'].includes(mine.st)) { mine.a = Math.atan2(b.x - mine.x, b.z - mine.z); swing(mine); } } else { b.kx = -mx * 5; b.kz = -mz * 5; } } }
+      else { if (!b.wp || Math.hypot(b.wp[0] - b.x, b.wp[1] - b.z) < 1 || b.T > 8) { const a = Math.random() * TAU, r = Math.random() * 7; b.wp = [b.hx + Math.cos(a) * r, b.hz + Math.sin(a) * r]; b.T = 0; b.rest = Math.random() < .5 ? 2 + Math.random() * 3 : 0; }
+        if (b.rest > 0) b.rest -= dt; else { const d = Math.hypot(b.wp[0] - b.x, b.wp[1] - b.z) || 1; mx = (b.wp[0] - b.x) / d; mz = (b.wp[1] - b.z) / d; sp = b.d.sp * .35; } } }
+    if (b.lunge > 0) { b.lunge -= dt; sp = b.d.sp * 1.8; }
+    if (sp > .05) { move(b, mx * sp * dt, mz * sp * dt, b.d.r); b.a += angD(b.a, Math.atan2(mx, mz)) * Math.min(1, dt * 8); if (b.st !== 'tired') b.A.play(sp > 3 ? 'Run' : 'Walk', { speed: sp > 3 ? sp / 5 : sp / 1.6 }); } else if (b.st !== 'tired') b.A.play('Survey');
+    b.A.root.position.set(b.x, hAt(b.x, b.z), b.z); if (b.A.inner) b.A.inner.rotation.y = b.a; }
+  /* riding: climb on a worn-out beast and tap SLASH fast to stay on until it is tamed */
+  const tameBar = document.createElement('div'); tameBar.className = 'rm-tame'; tameBar.innerHTML = '<b></b><i><s></s></i><small>Tap SLASH fast to stay on!</small>'; host.append(tameBar);
+  function mount(u, b) { u.ride = b; b.st = 'ridden'; b.rider = u; act(u, 'ride'); u.A.play('Driving_Loop', { fade: .1 }); u.rs = 0; if (!b.tame) { u.buck = 0; u.bal = .62; tameBar.classList.add('on'); tameBar.querySelector('b').textContent = b.d.name; } }
+  function dismount(u, thrown) { const b = u.ride; if (!b) return; u.ride = null; b.rider = null; act(u, 'idle'); if (b.tame) { b.st = 'idle'; } else { b.st = thrown ? 'tired' : 'flee'; b.T = 0; } u.x += Math.cos(b.a) * 1.1; u.z -= Math.sin(b.a) * 1.1; if (blocked(u.x, u.z, .35)) { u.x = b.x; u.z = b.z; } tameBar.classList.remove('on'); }
+  function rideStep(u, dt, mx, mz) { const b = u.ride, d = b.d;
+    if (!b.tame) { u.buck += dt; u.bal -= dt * .26; if (inp.k.atk) u.bal = Math.min(1, u.bal + .12); tameBar.querySelector('s').style.transform = `scaleX(${clamp(u.bal, 0, 1)})`; tameBar.style.setProperty('--t', clamp(u.buck / 4.2, 0, 1));
+      b.a += dt * Math.sin(u.buck * 5) * 5; move(b, Math.sin(b.a) * 2.4 * dt, Math.cos(b.a) * 2.4 * dt, d.r); b.A.play('Run', { speed: 1.5 }); b.hop = Math.abs(Math.sin(u.buck * 9)) * .35;
+      if (u.bal <= 0) { dismount(u, true); u.kx = Math.sin(b.a + 2) * 7; u.kz = Math.cos(b.a + 2) * 7; toast('Thrown off! Tap SLASH faster next time'); b.hop = 0; return; }
+      if (u.buck > 4.2) { b.tame = 1; b.owner = u; b.hp = d.hp; b.hop = 0; tameBar.classList.remove('on'); toast(d.name + ' is your friend now! Ride it with RIDE.'); puff(b.x, hAt(b.x, b.z) + 1.4, b.z, 0xff9ab4, 24); } }
+    else { const l = Math.hypot(mx, mz), top = d.ride; let tgt = l * top; if (b.ram > 0) { b.ram -= dt; tgt = top * 1.5; mx = Math.sin(b.a); mz = Math.cos(b.a); }
+      u.rs = damp(u.rs || 0, tgt, tgt > (u.rs || 0) ? 3.5 : 6, dt); if (l > .1) b.a += clamp(angD(b.a, Math.atan2(mx, mz)), -dt * 7, dt * 7); move(b, Math.sin(b.a) * u.rs * dt, Math.cos(b.a) * u.rs * dt, Math.min(.5, d.r));
+      if (inp.k.atk && !(b.rcd > T)) { b.ram = .45; b.rcd = T + 1.1; u.mv = 'ram'; }
+      if (b.ram > 0) { for (const e of units) if (live(e) && e.team !== u.team && Math.hypot(e.x - b.x, e.z - b.z) < d.r + 1) { b.ram = 0; dismount(u); clash(u, e.id, 'RAMMED! Duel!'); return; } for (const o2 of beasts) if (o2 !== b && !o2.tame && o2.st !== 'dead' && Math.hypot(o2.x - b.x, o2.z - b.z) < d.r + o2.d.r + .5) hitBeast(o2, u, 2, false); for (const bb of BUSH) if (!bb.cut && Math.hypot(bb.x - b.x, bb.z - b.z) < d.r + .6) cutBush(bb); }
+      b.A.play(u.rs > 4 ? 'Run' : u.rs > .3 ? 'Walk' : 'Survey', { speed: u.rs > 4 ? u.rs / 7 : Math.max(.4, u.rs / 1.6) }); b.hop = 0; }
+    u.x = b.x; u.z = b.z; u.a = b.a; u.y = d.back - .34 + (b.hop || 0); b.A.root.position.set(b.x, hAt(b.x, b.z) + (b.hop || 0) * .3, b.z); if (b.A.inner) b.A.inner.rotation.y = b.a; }
+  /* context button: RIDE / GET OFF / COOK */
+  const ctxB = document.createElement('button'); ctxB.className = 'rm-ctx'; host.querySelector('.rm-btns').prepend(ctxB); let ctxF = null;
+  ctxB.addEventListener('pointerdown', e => { e.preventDefault(); ctxF && ctxF(); });
+  function context() { ctxF = null; let t = '';
+    if (me.ride) { t = 'GET OFF'; ctxF = () => dismount(me); }
+    else { const b = beasts.find(b => (b.tame && b.owner === me || b.st === 'tired') && b.st !== 'ridden' && b.st !== 'dead' && Math.hypot(b.x - me.x, b.z - me.z) < 1.4 + b.d.r); const f = FIRES.find(f => Math.hypot(f.x - me.x, f.z - me.z) < 2.2);
+      if (b) { t = b.tame ? 'RIDE' : 'CLIMB ON'; ctxF = () => mount(me, b); } else if (f && carried > 0) { t = 'COOK'; ctxF = () => { carried--; const n = o.heal ? o.heal(me.id, 1500) : 0; puff(f.x, hAt(f.x, f.z) + 1, f.z, 0xffc070, 14); toast(`Cooked meat! +${n} LP` + (carried ? ` (${carried} left)` : '')); hudUp(); }; } else if (f && !carried) t = ''; }
+    ctxB.textContent = t; ctxB.style.display = t ? '' : 'none'; }
+  /* your life points and food, top left */
+  const hudE = document.createElement('div'); hudE.className = 'rm-hud'; host.append(hudE);
+  function hudUp() { const i = o.info ? o.info(me.id) : {}, mx = i.max || 8000, lp = i.lp ?? mx; hudE.innerHTML = `<b>${me.name}</b><span>${lp} LP</span><i><s style="transform:scaleX(${clamp(lp / mx, 0, 1)})"></s></i>${carried ? `<em>🍖 ${carried}</em>` : ''}${me.ride && me.ride.tame ? `<em>on ${me.ride.d.name}</em>` : ''}`; }
   /* the computer's fighters */
   function brain(u, dt) {
     u.think -= dt; const foes = units.filter(e => live(e) && e.team !== u.team && !(u.wander && e.wander));
@@ -195,6 +278,7 @@ export async function start(o) {
     if (u.reacted && u.reacted.st !== 'atk') { u.reacted = null; if (u.st === 'block') block(u, false); }
     if (u.wantBk && T > u.wantBk) { u.wantBk = 0; block(u, true); u.bkEnd = T + .5; } if (u.st === 'block' && T > (u.bkEnd || 0)) block(u, false);
     if (!['idle', 'run', 'counter'].includes(u.st)) return [0, 0];
+    { const bb = beasts.find(b => b.d.mean && !b.tame && b.st !== 'dead' && b.st !== 'tired' && b.foe !== undefined && Math.hypot(b.x - u.x, b.z - u.z) < 1.6 + b.d.r); if (bb && u.cd <= 0) { u.a = Math.atan2(bb.x - u.x, bb.z - u.z); u.cd = .8; swing(u); return [0, 0]; } }
     let tg = foes.sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]; let tx, tz;
     if (u.wander) { if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 9 && Math.hypot(tg.x - u.home[0], tg.z - u.home[1]) < 20) { tx = tg.x; tz = tg.z; } else { tg = null; if (!u.wp || Math.hypot(u.wp[0] - u.x, u.wp[1] - u.z) < 1.5 || Math.random() < dt * .08) { const a = Math.random() * TAU, r = 3 + Math.random() * 9; u.wp = [u.home[0] + Math.cos(a) * r, u.home[1] + Math.sin(a) * r]; } [tx, tz] = u.wp; if (Math.hypot(tx - u.x, tz - u.z) < 2.5) return [0, 0]; } }
     else if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 26) { tx = tg.x; tz = tg.z; } else { const t = u.team === 'dawn' ? 'dusk' : 'dawn'; [tx, tz] = BASE[t]; tg = null; }
@@ -217,6 +301,7 @@ export async function start(o) {
     T += dt; fade.uT.value = T;
     for (const u of units) { if (!live(u)) { if (!u.gone && ux(u).visible) ux(u).visible = false; continue; } if (!ux(u).visible) { ux(u).visible = true; if (u.home) { u.x = u.home[0]; u.z = u.home[1]; } else { const [bx, bz] = BASE[u.team]; u.x = bx + (u.team === 'dawn' ? 3 : -3); u.z = bz + (u.team === 'dawn' ? -3 : 3); } act(u, 'idle'); }
       let mx = 0, mz = 0; u.t += dt; u.cd -= dt;
+      if (u.ride) { if (u === me) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (inp.sx || 0); mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + (inp.sz || 0); } rideStep(u, dt, mx, mz); ux(u).position.set(u.x, hAt(u.x, u.z) + (u.y || 0), u.z); u.A.inner && (u.A.inner.rotation.y = u.a); u.A.play('Driving_Loop'); u.A.update(dt); continue; }
       if (u === me) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (inp.sx || 0); mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + (inp.sz || 0); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
         if (inp.atkH) inp.atkT += dt; if (inp.k.spin && ['idle', 'run', 'counter'].includes(u.st)) swing(u, 'spin'); else if (inp.k.atk) swing(u); if (inp.k.jump) jump(u); if (inp.k.roll) roll(u, mx, mz); block(u, !!inp.blk && u.st !== 'atk' && u.st !== 'jump'); u.A.glow = inp.atkH && inp.atkT > .5 ? [.35, .3, .1] : null; }
       else [mx, mz] = brain(u, dt);
@@ -233,6 +318,11 @@ export async function start(o) {
       u.vx = mx * SPEED; u.vz = mz * SPEED; if (sp > .1) { const wet = hAt(u.x, u.z) < -.2 ? .55 : 1; move(u, mx * SPEED * wet * dt, mz * SPEED * wet * dt); if (u.st !== 'block') u.a += angD(u.a, Math.atan2(mx, mz)) * Math.min(1, dt * 14); }
       if (['idle', 'run', 'counter'].includes(u.st)) { const want = sp > .1 ? 'Jog_Fwd_Loop' : 'Sword_Idle'; if (u.st !== 'counter' || sp > .1) u.A.play(want, { speed: sp > .1 ? .8 + sp * .5 : 1 }); u.st = u.st === 'counter' ? 'counter' : sp > .1 ? 'run' : 'idle'; }
       ux(u).position.set(u.x, hAt(u.x, u.z) + (u.y || 0), u.z); u.A.inner && (u.A.inner.rotation.y = u.a); u.A.update(dt); }
+    for (const b of beasts) { beastStep(b, dt); b.A.update(dt); }
+    for (let i = meat.length - 1; i >= 0; i--) { const m = meat[i]; m.m.rotation.y += dt * 2; m.m.position.y = hAt(m.x, m.z) + .35 + Math.sin(T * 3 + i) * .06; if (Math.hypot(m.x - me.x, m.z - me.z) < 1) { scene.remove(m.m); meat.splice(i, 1); carried++; toast(`Got meat (${carried}). Cook it at a campfire for LP!`); } }
+    for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.l -= dt; p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = Math.max(0, p.l / .7); if (p.l <= 0) { scene.remove(p.m); puffs.splice(i, 1); } }
+    for (const f of FIRES) f.lt.intensity = 5 + Math.sin(T * 13 + f.x) * .8 + Math.sin(T * 7.3) * .6;
+    context(); if ((hudT -= dt) < 0) { hudT = .25; hudUp(); }
     inp.k = {};
     // camera follows your fighter
     camT.x = damp(camT.x, me.x, 6, dt); camT.z = damp(camT.z, me.z, 6, dt); camT.y = damp(camT.y, hAt(me.x, me.z), 6, dt);
@@ -248,11 +338,11 @@ export async function start(o) {
   return {
     resume(info = {}) { // back from a duel: push the two fighters apart, carry on
       host.style.display = ''; paused = false; last = performance.now();
-      for (const u of units) { u.reacted = null; u.y = u.vy = 0; u.queue = null; if (u.st !== 'idle') act(u, 'idle'); }
+      for (const u of units) { if (u.ride) dismount(u); u.reacted = null; u.y = u.vy = 0; u.queue = null; if (u.st !== 'idle') act(u, 'idle'); }
       const [a, d] = [units.find(u => u.id === info.a), units.find(u => u.id === info.d)]; if (a && d) { const k = Math.atan2(a.x - d.x, a.z - d.z); a.kx = Math.sin(k) * 6; a.kz = Math.cos(k) * 6; d.kx = -a.kx; d.kz = -a.kz; a.cd = d.cd = 2.5; }
       if (!live(me)) { const n = units.find(u => u.team === me.team && live(u)); if (n) { me = n; msg('Now playing ' + me.name); } }
     },
-    debug: { aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
+    debug: { beasts: () => beasts, meat: () => meat, carried: () => carried, bushes: () => BUSH, fires: () => FIRES, aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
     stop() { cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); R3.dispose(); host.remove(); css.remove(); }
   };
 }
