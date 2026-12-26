@@ -43,6 +43,12 @@ export function seeThrough(m, wind = 0) {
   m.customProgramCacheKey = () => 'st' + wind; return m;
 }
 export const toLambert = (m, o = {}) => new THREE.MeshLambertMaterial({ map: m.map, color: m.color, alphaTest: m.alphaTest, side: THREE.DoubleSide, vertexColors: m.vertexColors, ...o });
+/* ---------- the same motion clips on a body whose bones rest differently (the titan, the brass diver) ---------- */
+const RT = {}, KID = { 'DEF-hips': 'DEF-spine001', 'DEF-spine001': 'DEF-spine002', 'DEF-spine002': 'DEF-spine003', 'DEF-spine003': 'DEF-neck', 'DEF-neck': 'DEF-head', 'DEF-shoulderL': 'DEF-upper_armL', 'DEF-shoulderR': 'DEF-upper_armR', 'DEF-upper_armL': 'DEF-forearmL', 'DEF-upper_armR': 'DEF-forearmR', 'DEF-forearmL': 'DEF-handL', 'DEF-forearmR': 'DEF-handR', 'DEF-thighL': 'DEF-shinL', 'DEF-thighR': 'DEF-shinR', 'DEF-shinL': 'DEF-footL', 'DEF-shinR': 'DEF-footR', 'DEF-footL': 'DEF-toeL', 'DEF-footR': 'DEF-toeR' };
+async function remap(id, skin) { if (RT[id]) return RT[id]; const g = await glb('c_ossian'); let src; g.scene.traverse(o => { if (o.isSkinnedMesh) src = o; }); g.scene.updateMatrixWorld(true); const rest = sk => { const o = {}; sk.skeleton.bones.forEach((b, i) => { const m = sk.skeleton.boneInverses[i].clone().invert(), p = new V3(), q = new THREE.Quaternion(), s = new V3(); m.decompose(p, q, s); o[b.name] = { p, q, b }; }); return o; }, A = rest(src), B = rest(skin), fix = {}, order = skin.skeleton.bones.map(b => b.name); for (const n of order) { const k = KID[n]; fix[n] = new THREE.Quaternion(); if (k && A[n] && A[k] && B[k] && !/hips|spine|neck/.test(n)) { const da = A[k].p.clone().sub(A[n].p).normalize(), db = B[k].p.clone().sub(B[n].p).normalize(); fix[n].setFromUnitVectors(db, da); } if (/hand|toe|head/.test(n)) { const p = B[n]?.b.parent?.name; if (/hand|toe/.test(n) && fix[p]) fix[n].copy(fix[p]); } }
+  const cache = {}, sn = Object.keys(A); return RT[id] = name => cache[name] ??= (() => { const c = clips[name]; if (!c) return null; const T = {}; for (const t of c.tracks) T[t.name.replace('.quaternion', '')] = t; const N = c.tracks[0].times.length, out = {}; for (const n of order) if (A[n]) out[n] = new Float32Array(N * 4); const W = {}, q = new THREE.Quaternion(), w = new THREE.Quaternion(), pre = {}; for (const n of sn) { let p = A[n].b.parent; pre[n] = p?.isBone && A[p.name] ? p.name : null; if (!pre[n]) { const r = new THREE.Quaternion(); p?.getWorldQuaternion(r); pre[n + '*'] = r; } } const ord = []; const add = n => { if (ord.includes(n)) return; if (pre[n]) add(pre[n]); ord.push(n); }; sn.forEach(add);
+    for (let f = 0; f < N; f++) { for (const n of ord) { const t = T[n]; if (t) q.fromArray(t.values, f * 4); else q.copy(A[n].b.quaternion); W[n] = (pre[n] ? W[pre[n]].clone() : pre[n + '*'].clone()).multiply(q); } const X = {}; for (const n of order) { if (!A[n]) { X[n] = X[B[n].b.parent?.name]?.clone() || new THREE.Quaternion(); continue; } w.copy(W[n]).multiply(A[n].q.clone().invert()).multiply(fix[n]).multiply(B[n].q); X[n] = w.clone(); const p = B[n].b.parent; const l = (p?.isBone && X[p.name] ? X[p.name].clone().invert() : new THREE.Quaternion()).multiply(w); l.toArray(out[n], f * 4); } }
+    const k = new THREE.AnimationClip(name, c.duration, Object.entries(out).map(([n, v]) => new THREE.QuaternionKeyframeTrack(n + '.quaternion', c.tracks[0].times, v))); k.hipY = c.hipY; k.hit = c.hit; k.loop = c.loop; return k; })(); }
 /* ---------- actors ---------- */
 const HEAD = { thalion: 1.28, bram: 1.25 };
 export class Actor {
@@ -53,14 +59,14 @@ export class Actor {
     m.traverse(o => { if (o.isSkinnedMesh) { this.skin = o; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.frustumCulled = false; o.castShadow = true; o.material = toLambert(o.material); o.material.color.set(this.o.tint || 0xffffff).multiplyScalar(this.kind === 'h' ? 1.55 : 1.25); this.mat = o.material; } });
     this.inner = new THREE.Group(); this.inner.add(m); this.root.add(this.inner);
     if (this.kind === 'h') { this.B = n => this.skin.skeleton.bones.find(b => b.name === n); this.hips = this.B('DEF-hips'); this.hip0 = this.hips.position.clone(); this.hup = new V3(0, 1, 0).applyQuaternion(this.hips.parent.quaternion.clone().invert()); this.hk = this.hip0.dot(this.hup) / hipRest; const h = this.B('DEF-head'); if (h) h.scale.setScalar(HEAD[this.id] || this.o.head || 1.34); }
-    if (this.id === 'fox') m.scale.setScalar(.0115);
+    if (this.id === 'fox') m.scale.setScalar(.0115); if (this.kind === 'h' && this.skin.skeleton.bones.length < 40) this.rt = await remap(this.id, this.skin);
     if (this.o.scale) this.inner.scale.setScalar(this.o.scale);
     this.mixer = new THREE.AnimationMixer(this.skin); this.mixer.addEventListener('finished', e => { if (this.onEnd && e.action === this.act) { const f = this.onEnd; this.onEnd = null; f(); } });
     const w = this.want; this.want = null; this.play(...(w || [this.kind === 'h' ? 'Idle_Loop' : 'Survey'])); this.mixer.update(Math.random());
   }
   play(n, o = {}) {
     if (!this.mixer) { this.want = [n, o]; return; } if (this.cur === n && !o.re) { if (o.speed) this.act.timeScale = o.speed; return; }
-    const c = (this.kind === 'h' ? clips : qclips)[n]; if (!c) return; let k = n; if (o.re && this.cur === n) k = n + '*' + (this.alt = !this.alt);
+    const c = this.rt ? this.rt(n) : (this.kind === 'h' ? clips : qclips)[n]; if (!c) return; let k = n; if (o.re && this.cur === n) k = n + '*' + (this.alt = !this.alt);
     let a = this.acts[k]; if (!a) { a = this.acts[k] = this.mixer.clipAction(k === n ? c : Object.assign(c.clone(), { name: k, hipY: c.hipY }), this.skin); }
     const f = o.fade ?? .16; a.reset(); a.timeScale = o.speed || 1; a.setLoop(o.once || !c.loop ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = true; if (o.at) a.time = o.at; a.fadeIn(f).play(); if (this.act && this.act !== a) this.act.fadeOut(f); this.act = a; this.cur = n; this.curClip = c; this.onEnd = null;
   }
