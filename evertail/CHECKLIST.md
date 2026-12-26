@@ -43,3 +43,19 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Village is safe and saves the game
 - [x] All eight houses open: villagers to talk to, books to read, bed to sleep in
 - [x] Phone voices, male and female, nothing to download
+
+## Version 1.2: Aurora (Hova, Dec 26)
+- [x] Aurora from My Echo Vision as a small glowing fairy with wings who follows you, on the round map too
+- [x] Flies ahead and leads the way; points at clues as you pass; blue clue marks on the big map
+- [x] Tap her to talk (blue crystal ready, red crystal listening), or type; same brain as Echo Vision
+- [x] Knows the game guide and what you are doing right now
+- [x] Test builds only: catches errors, reads the code, makes a code block to paste to Claude. Turn off for launch with CODE_HELP = false in src/aurora.js
+
+## The big world (Hova, Dec 26)
+- [ ] 3 by 3 grid of maps. Mistfen is the centre, eight maps around it, each its own environment, loaded through passages
+- [ ] One main castle dungeon per map, eight in all, each with keys, a master key, a new item, a boss and a heart, getting harder
+- [ ] Other spots in a map are caves, shrines and finds (mining ore, treasure), not boss dungeons
+- [ ] Environments: desert, snow, forest, cliffs, underworld cave and more
+- [ ] Hidden village somewhere, and other villages
+- [ ] Items gate progress, like A Link to the Past (hookshot and so on)
+- [ ] More characters and animals as enemies; a mech-sized giant guardian boss
