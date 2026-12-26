@@ -3,16 +3,27 @@
 'use strict';
 const node = typeof module !== 'undefined', H = node ? require('../bounty/rules.js') : root.HUNT, D = node ? require('../duel/rules.js') : root.DUEL, R = node ? require('../rooms/rules.js') : root.ROOMS, CARDS = node ? require('../rooms/cards.js') : root.ROOM_CARDS, MAPS = node ? require('../rooms/maps.js') : root.ROOM_MAPS;
 const LANE = 3, SHOP = { missile: 500, mine: 750, super: 1500, nuke: 5000, kit: 1000 }, FIX = 50, UPGRADE = [0, 7000, 12000], LEVEL = [4, 8, 12];   // missiles and mines come ten at a time
-const UNITY = ['liberty-hub', 'haven-station'], DOCKS = [...UNITY, 'liberator-freeport', 'new-terra'];
+const UNITY = ['liberty-hub', 'haven-station'], OPEN = ['liberator-freeport', 'new-terra'], DOCKS = [...UNITY, ...OPEN];
+// Three sides (owner, by voice, Dec 25, 2026): one player each for Unity, the Imperium and Orion. You take missions only from your own side, and you hunt the leaders of the other two.
+// homes: where a side starts, rolls missions and gets paid. The Imperium Watch Post hidden in the Violet Reach is the digital game's own rival station in Solara. Haven's card says rival bases are hidden there, so Orion's is (first pass).
+// bounties: Low, Medium and High targets, from the owner's markers. spots: the mission board's six destinations. swap: whose lanes the escort missions run on.
+const SIDES = {
+  Unity: { homes: UNITY, n: {}, prey: ['kraeg', 'rynn'], bounties: ['vexa', 'garrik', 'nyx'], ship: 'ship', base: 'base', spots: {}, swap: {} },
+  Imperium: { homes: ['violet-reach'], n: { 'violet-reach': 'the Imperium Watch Post' }, prey: ['voss', 'rynn'], bounties: ['alliance-trooper', 'orion-vanguard', 'unity-elite-guard'], ship: 'unity', base: 'base-unity', spots: { 'violet-reach': 'gate-veranthos' }, swap: { 'liberty-hub': 'violet-reach', 'haven-station': 'warp-gate', 'gate-veranthos': 'warp-gate' } },
+  Orion: { homes: ['haven'], n: { haven: 'the hidden Orion base' }, prey: ['kraeg', 'voss'], bounties: ['vexa', 'garrik', 'nyx'], ship: 'ship', base: 'base', spots: {}, swap: { 'liberty-hub': 'haven', 'haven-station': 'gate-vega', 'gate-veranthos': 'gate-vega' } }
+}, WHO = { 'alliance-trooper': 'Alliance Trooper', 'orion-vanguard': 'Orion Vanguard', 'unity-elite-guard': 'Unity Elite Guard' }, side = p => SIDES[p.side] || SIDES.Unity, homes = p => side(p).homes, docks = p => [...homes(p), ...OPEN];
 // the owner's mission board (six-sided die), and the Solara destinations card
 const BOARD = {
   lane: { n: 'Escort and interception', rows: [['Escort supplies', 0, 700], ['Intercept supplies', 0, 1000], ['Escort valuables', 1, 4000], ['Intercept valuables', 1, 5000], ['Escort military cargo', 2, 10000], ['Intercept military cargo', 2, 12000]] },
   bounty: { n: 'Bounty hunting', rows: [['vexa', 0, 2000], ['vexa', 0, 4000], ['garrik', 1, 8000], ['garrik', 1, 15000], ['nyx', 2, 25000], ['kraeg', 3, 50000]] },
   board: { n: 'Boarding operations', rows: R.BOARD }
 };
-// The three big bosses (owner, by voice, Dec 25, 2026): the leaders of the Imperium, Unity and Orion. They aren't out flying: two are on their own capital ships and one is down in a planet facility. Catch all three yourself and you win; one or two still pay big, in credits and points.
-const BIG = { kraeg: { n: 'Lord Kraeg', f: 'Imperium', deck: 'ship', img: 'kraeg' }, rynn: { n: 'Admiral Rynn', f: 'Orion', deck: 'orion', img: 'caleb-rynn' }, voss: { n: 'Commander Voss', f: 'Unity', deck: 'base-unity', img: 'elara-voss' } }, BIGPAY = 50000, POINTS = 10;   // first pass: a big boss is 10 points, a mission 1 to 3
-const free3 = G => Object.keys(BIG).filter(k => !G.big[k] && !G.P.some(p => p.job && p.job.id === k || p.hold.some(j => j.id === k)));
+// The big bosses (owner, by voice, Dec 25, 2026): the leaders of the Imperium, Unity and Orion. You fly for one side and hunt the other two. They aren't out flying: two are on their own capital ships and one is down in a planet facility. Catch both yourself and you win; one still pays big, in credits and points.
+const BIG = { kraeg: { n: 'Lord Kraeg', f: 'Imperium', img: 'kraeg' }, rynn: { n: 'Admiral Rynn', f: 'Orion', img: 'caleb-rynn' }, voss: { n: 'Commander Voss', f: 'Unity', img: 'elara-voss' } }, HIDES = {
+  // nobody knows where they are (owner, Dec 25, 2026): each one is hiding at random in one of two places, on their own capital ship or down in a facility. Haven's card says rival bases stay hidden, so Rynn's is there
+  kraeg: [{ deck: 'ship', n: 'the Imperium capital ship' }, { deck: 'base', at: 'new-terra', n: 'the Cold Store' }], rynn: [{ deck: 'orion', n: 'the Orion capital ship' }, { deck: 'base-orion', at: 'haven', n: 'the hidden Orion base' }], voss: [{ deck: 'unity', n: 'the Unity capital ship' }, { deck: 'base-unity', at: 'new-terra', n: 'the Relay Bunker' }]
+}, coin = () => Math.random() < .5 ? 0 : 1, conceal = G => { G.hide = { kraeg: coin(), rynn: coin(), voss: coin() }; G.known = {}; return G; }, BIGPAY = 50000, POINTS = 10;   // first pass: a big boss is 10 points, a mission 1 to 3
+const free3 = G => side(me(G)).prey.filter(k => !G.big[k] && !G.P.some(p => p.job && p.job.id === k || p.hold.some(j => j.id === k)));
 const LANES = [['liberty-hub', 'new-terra'], ['liberty-hub', 'liberator-freeport'], ['liberty-hub', 'haven-station'], ['liberator-freeport', 'new-terra'], ['haven-station', 'liberator-freeport'], ['liberty-hub', 'gate-veranthos']], SECTORS = ['violet-reach', 'frost-veil', 'lantern-cloud', 'outer-drift', 'solara-belt', 'warp-gate'];
 const near = (p, q) => D.cheb(p, q) <= 1;
 function world(S) {
@@ -25,14 +36,14 @@ function world(S) {
   const stops = S.places.filter(p => p.p <= 4 && p.g !== 3 && p.id !== 'solara-star').map(p => p.id); return { map, pos, lane, route, rocks, cloud, line, stops };
 }
 function fresh(p) { Object.assign(p, { ...H.LIFE[p.mark], supers: 0, missiles: 30, mines: D.MARKS[p.mark].mines, boosts: D.MARKS[p.mark].boosts, tubes: D.MARKS[p.mark].tubes, repair: 1, shieldfix: 1, nukes: 0 }); }
-const pilot = (W, name, human) => { const p = { name, human, rank: 0, mark: 0, level: 4, credits: 0, points: 0, gun: { type: 'pulse', tier: 0 }, c: W.pos['liberty-hub'].c, r: W.pos['liberty-hub'].r, job: null, leg: null, at: 0, stage: 0, left: 10, rolls: 0, used: 0, done: null, hold: [], run: null }; fresh(p); return p; };
-function game(W, list, random) { const G = { W, random: !!random, P: list.map(([n, h]) => pilot(W, n, h)), turn: 0, over: null, round: 1, big: { kraeg: null, rynn: null, voss: null } }; begin(G); return G; }
+const pilot = (W, name, human, of) => { const at = W.pos[SIDES[of || 'Unity'].homes[0]], p = { name, human, side: of || 'Unity', base: SIDES[of || 'Unity'].homes[0], rank: 0, mark: 0, level: 4, credits: 0, points: 0, gun: { type: 'pulse', tier: 0 }, c: at.c, r: at.r, job: null, leg: null, at: 0, stage: 0, left: 10, rolls: 0, used: 0, done: null, hold: [], run: null }; fresh(p); return p; };
+function game(W, list, random) { const G = { W, random: !!random, P: list.map(([n, h, of]) => pilot(W, n, h, of)), turn: 0, over: null, round: 1, big: { kraeg: null, rynn: null, voss: null } }; conceal(G); begin(G); return G; }
 const me = G => G.P[G.turn];
-const dock = (G, p) => DOCKS.find(d => near(p, G.W.pos[d])) || null;
+const dock = (G, p) => docks(p).find(d => near(p, G.W.pos[d])) || null;
 const legs = p => p.job ? p.job.legs : [], leg = p => legs(p)[p.at] || null;
-function home(G, p) { return UNITY.map(d => G.W.pos[d]).sort((a, b) => D.cheb(p, a) - D.cheb(p, b))[0]; }
-const goal = (G, p) => (shielded(p) && !p.nukes ? DOCKS.map(d => G.W.pos[d]).sort((a, b) => D.cheb(p, a) - D.cheb(p, b)).map(q => ({ ...q, t: 'Buy a nuke' }))[0] : leg(p)) || (p.hold.length ? home(G, p) : null);                       // the place to fly to now
-const way = G => { const p = me(G); return goal(G, p) || (p.rolled || UNITY.includes(dock(G, p)) ? null : home(G, p)); };   // or back to a Unity station for a mission
+function home(G, p) { return homes(p).map(d => G.W.pos[d]).sort((a, b) => D.cheb(p, a) - D.cheb(p, b))[0]; }
+const goal = (G, p) => (shielded(p) && !p.nukes ? docks(p).map(d => G.W.pos[d]).sort((a, b) => D.cheb(p, a) - D.cheb(p, b)).map(q => ({ ...q, t: 'Buy a nuke' }))[0] : leg(p)) || (p.hold.length ? home(G, p) : null);                       // the place to fly to now
+const way = G => { const p = me(G); return goal(G, p) || (p.rolled || homes(p).includes(dock(G, p)) ? null : home(G, p)); };   // or back home for a mission
 const waiting = (G, p) => { const l = leg(p); return !!l && l.waves > 0 && near(p, l); };
 // Everyday missions are one roll (owner, Dec 25, 2026): take it, fly to the waypoint, roll for success when you get there, come back, get paid, repeat.
 // Ships and facilities are the dungeons. Lord Kraeg is one too: board his capital ship, beat him, bring him in (owner). A miss costs 20 life, and you can roll again next turn.
@@ -45,7 +56,7 @@ function attempt(G, d, x) {
 function mend(p) { Object.assign(p, H.LIFE[p.mark]); p.boosts = D.MARKS[p.mark].boosts; }
 const dent = p => H.LIFE[p.mark].shield + H.LIFE[p.mark].hull - p.shield - p.hull;           // docking doesn't heal you any more: a repair costs 50 a point (owner: it was pointless to fight a pilot who flies home and heals for nothing)
 // Boarding: each pilot has their own rooms on the table (p.run) and plays one boarding turn on each of their turns. Everyone else carries on where they are.
-function begin(G) { const p = me(G); p.flown = p.acted = p.rolled = 0; if (p.run) { R.end(p.run); return; } if (p.foe) return; arrive(G, p); if (dock(G, p)) p.boosts = D.MARKS[p.mark].boosts; }
+function begin(G) { const p = me(G); p.flown = p.acted = p.rolled = 0; if (p.run) { R.end(p.run); return; } if (p.foe) return; p.shield = Math.min(H.LIFE[p.mark].shield, p.shield + REGEN); arrive(G, p); if (dock(G, p)) { p.boosts = D.MARKS[p.mark].boosts; p.base = dock(G, p); } }
 function arrive(G, p) {                                                                      // at the waypoint: you're aboard, or it's time to roll
   if (waiting(G, p) && leg(p).kind === 'board') { const j = p.job; p.nuked = false; if (shielded(p)) { if (!p.nukes) { p.fight = false; return; } p.nukes--; p.nuked = true; } p.run = R.game(CARDS, j.deck, j.id, Math.max(0, j.rank - p.rank), Math.random, Math.min(2, j.rank), G.random ? null : R.setmap(MAPS, j.deck, j.rank)); p.run.pay = j.pay; p.fight = false; p.rolls = 0; return; } p.fight = waiting(G, p); p.rolls = p.fight ? quick(p) ? 1 : H.ROLLS : 0;
 }
@@ -86,11 +97,12 @@ function smooth(W, o, f) {
 // Going through clouds or rocks, roll 1D6 (owner): 1 or 2 you're clear, 3 or 4 asteroids slow you down and cost you the turn, 5 or 6 pirates. Once through the trouble, you get the rest of the way.
 // In open space only a 6 is trouble: pirates. Trade lanes and going around are safe.
 const ZONE = { lane: { n: 'trade lane', on: 0 }, open: { n: 'open space', on: 1 }, rocks: { n: 'asteroids', on: 4 }, nebula: { n: 'nebula', on: 4 } }, trouble = (z, n) => z === 'lane' ? null : z === 'open' ? n === 6 ? 'pirates' : null : n < 3 ? null : n < 5 ? 'rocks' : 'pirates';
-function zone(W, o) { const q = o.slice(1).filter(k => !W.lane.has(k)); return q.some(k => W.cloud.has(k)) ? 'nebula' : q.some(k => W.rocks.has(k)) ? 'rocks' : q.length > 2 ? 'open' : 'lane'; }
+const known = (W, p, k) => p.side === 'Imperium' && D.cheb(cells(k), W.pos['violet-reach']) <= 7;   // the Imperium knows its own cloud: no roll near the Watch Post
+function zone(W, o, p) { const q = o.slice(1).filter(k => !W.lane.has(k) && !known(W, p, k)); return q.some(k => W.cloud.has(k)) ? 'nebula' : q.some(k => W.rocks.has(k)) ? 'rocks' : q.length > 2 ? 'open' : 'lane'; }
 function course(G, t, avoid) {                                                              // the whole way there, how many turns it takes, and how far you get now
   const W = G.W, p = me(G), max = D.MARKS[p.mark].move * LANE, f = avoid ? wary : step3, at = field(G, t, avoid), k = D.key(p.c, p.r); if (D.cheb(p, t) <= 1 || !at.has(k)) return null;
   let o = []; for (let q = k; q; q = at.get(q).from) { o.push(q); if (D.cheb(cells(q), t) <= 1) break; } const end = o[o.length - 1], len = l => Math.ceil(sum3(W, l, step3) / max); if (!avoid) { const s = ray(W, k, end); if (len(s) <= len(o)) o = s; } o = smooth(W, o, f);
-  let n = 0, i = 1; while (i < o.length && n + step3(W, o[i - 1], o[i]) <= max) { n += step3(W, o[i - 1], o[i]); i++; } const now = o.slice(0, i); return { cells: now, k: now[now.length - 1], turns: len(o), zone: zone(W, now), all: zone(W, o), avoid };
+  let n = 0, i = 1; while (i < o.length && n + step3(W, o[i - 1], o[i]) <= max) { n += step3(W, o[i - 1], o[i]); i++; } const now = o.slice(0, i); return { cells: now, k: now[now.length - 1], turns: len(o), zone: zone(W, now, p), all: zone(W, o, p), avoid };
 }
 function routes(G, t) {                                                                       // both ways. Around always takes longer: that's the price of being safe
   const thru = course(G, t), W = G.W; if (!thru) return { thru: null, around: null }; const bad = ['nebula', 'rocks'].includes(thru.all) && !me(G).clear; if (!bad) return { thru, around: null };
@@ -99,42 +111,47 @@ function routes(G, t) {                                                         
   return { thru, around: a };
 }
 function fly(G, k, way, safe, d = n => 1 + Math.floor(Math.random() * n)) {                  // way: the squares from course(), or nothing for a short hop
-  const p = me(G); if (!free(G, p)) return null; const W = G.W, o = way || (reach(G).has(k) ? path(G, k) : []); if (o.length < 2) return null; const e = {}, l = leg(p), z = safe || p.clear || risky(W, o[0]) ? 'lane' : zone(W, o), spot = q => l && near(cells(q), l) || DOCKS.some(x => near(cells(q), W.pos[x])); p.flown = true; p.clear = false;
+  const p = me(G); if (!free(G, p)) return null; const W = G.W, o = way || (reach(G).has(k) ? path(G, k) : []); if (o.length < 2) return null; const e = {}, l = leg(p), z = safe || p.clear || risky(W, o[0]) ? 'lane' : zone(W, o, p), spot = q => l && near(cells(q), l) || known(W, p, q) || docks(p).some(x => near(cells(q), W.pos[x])); p.flown = true; p.clear = false;
   if (z !== 'lane') {
     e.die = d(6); const t = trouble(z, e.die); if (t) { const bad = o.slice(1).filter(q => !spot(q) && !W.lane.has(q) && (z === 'open' || risky(W, q))), q = bad[bad.length >> 1]; if (q) {
       [p.c, p.r] = q.split(',').map(Number); p.clear = true; e.at = q; e.cells = o.slice(0, o.indexOf(q) + 1); e.foe = t; if (t === 'pirates') p.foe = { left: H.WAVE, z }; return e; } }
   }
   e.cells = o; e.at = o[o.length - 1]; [p.c, p.r] = e.at.split(',').map(Number); e.dock = dock(G, p);
-  if (e.dock) p.boosts = D.MARKS[p.mark].boosts; if (p.course && near(p, W.pos[p.course])) p.course = null; while (leg(p) && !leg(p).waves && near(p, leg(p))) step(p, e); hand(G, p, e); if (waiting(G, p)) { e.found = true; arrive(G, p); } return e;
+  if (e.dock) { p.boosts = D.MARKS[p.mark].boosts; p.base = e.dock; } if (p.course && near(p, W.pos[p.course])) p.course = null; while (leg(p) && !leg(p).waves && near(p, leg(p))) step(p, e); hand(G, p, e); if (waiting(G, p)) { e.found = true; arrive(G, p); } return e;
 }
-const LOOT = 500, HURT = 10, SHOOT = 4;
-function face(G, d, how) {                                                                   // a pirate wave, ten ships: roll twice, each hit takes out half. Two hits and you win; one hit counts next turn (owner)
+const LOOT = 500, HURT = 10, SHOOT = 4, REGEN = 5;                                                       // shields come back a little each turn you're not in a pirate fight (owner; 5 is a first pass)
+function face(G, d, how) {                                                                   // a pirate wave, ten ships: roll three times, each hit takes out half. Two hits out of three and you win; one hit counts next turn (owner)
   const p = me(G), f = p.foe; if (!f || p.acted) return null; if (how === 'boost') { if (p.boosts < 1) return null; p.boosts--; p.foe = null; return { boost: true, foe: f }; }
-  const e = { dice: [], foe: f, lost: 0 }; p.acted = true; for (let i = 0; i < 2 && f.left > 0; i++) { const n = d(6); e.dice.push(n); if (n >= SHOOT) f.left -= H.HIT; else e.lost += HURT; }
+  const e = { dice: [], foe: f, lost: 0 }; p.acted = true; for (let i = 0; i < 3 && f.left > 0; i++) { const n = d(6); e.dice.push(n); if (n >= SHOOT) f.left -= H.HIT; else e.lost += HURT; }
   const a = Math.min(p.shield, e.lost); p.shield -= a; p.hull = Math.max(0, p.hull - e.lost + a); e.left = f.left; if (!p.hull) { lost(G, p); e.lostShip = true; } else if (f.left <= 0) { p.foe = null; e.win = true; e.loot = LOOT; p.credits += LOOT; } return e;
 }
 function step(p, e) {                                                                        // this part of the mission is done
   const j = p.job; p.at++; p.stage = 0; p.left = H.WAVE; if (leg(p)) { p.leg = leg(p); return; } p.job = p.leg = null; if (BIG[j.id]) { p.hold.push(j); e.got = j; } else if (j.kind === 'board') e.pay = [...(e.pay || []), j]; else if (j.kind === 'escort') { e.pay = [...(e.pay || []), j]; e.cargo = true; } else { p.hold.push(j); e.got = j; }
 }
 function hand(G, p, e) {                                                                     // payday
-  const d = dock(G, p), list = [...(e.pay || []), ...(UNITY.includes(d) ? p.hold.splice(0) : [])]; e.paid = 0; e.jobs = list;
-  for (const j of list) { e.paid += j.pay; if (j.rank >= p.rank && p.rank < 3) { p.rank++; e.rank = p.rank; } p.points += BIG[j.id] ? POINTS : Math.min(2, j.rank) + 1; if (BIG[j.id]) G.big[j.id] = p.name; } p.credits += e.paid; if (list.length && Object.keys(BIG).every(k => G.big[k])) { const all = G.P.find(q => Object.keys(BIG).every(k => G.big[k] === q.name)); G.over = G.P.indexOf(all || [...G.P].sort((a, b) => b.points - a.points || b.credits - a.credits)[0]); G.sweep = !!all; } return e;
+  const d = dock(G, p), list = [...(e.pay || []), ...(homes(p).includes(d) ? p.hold.splice(0) : [])]; e.paid = 0; e.jobs = list;
+  for (const j of list) { e.paid += j.pay; if (j.rank >= p.rank && p.rank < 3) { p.rank++; e.rank = p.rank; } p.points += BIG[j.id] ? POINTS : Math.min(2, j.rank) + 1; if (BIG[j.id]) G.big[j.id] = p.name; } p.credits += e.paid; if (list.length) { const wanted = Object.keys(BIG).filter(k => G.P.some(q => side(q).prey.includes(k))), all = G.P.find(q => side(q).prey.every(k => G.big[k] === q.name)); if (all || wanted.every(k => G.big[k])) { G.over = G.P.indexOf(all || [...G.P].sort((a, b) => b.points - a.points || b.credits - a.credits)[0]); G.sweep = !!all; } } return e;
 }
-const canRoll = G => { const p = me(G); return G.over === null && !p.job && p.rolled < 2 && !p.flown && !p.acted && UNITY.includes(dock(G, p)); };
-function mission(G, board, d1, d2, who) {                                                         // roll 1: the mission. Roll 2: where it is
-  const p = me(G); if (!canRoll(G) || board === 'board' && !who && !bigShip(p)) return null; let [what, rank, pay] = BOARD[board].rows[d1 - 1]; if (what === 'kraeg') { what = who || free3(G)[0]; if (!what || !free3(G).includes(what)) { what = 'nyx'; rank = 2; pay = 25000; } else pay = BIGPAY; } const P = G.W.pos, j = { id: what, rank, pay, name: what, d1, d2 };
-  if (BIG[what]) { const b = BIG[what], base = b.deck !== 'ship' && b.deck !== 'orion', at = P[base ? 'new-terra' : SECTORS[d2 - 1]]; Object.assign(j, { kind: 'board', deck: b.deck, name: b.n, where: (base ? 'the Relay Bunker on ' : 'the ' + b.f + ' capital ship at ') + at.n, legs: [{ ...at, t: 'Board', kind: 'board', waves: 1 }] }); }
-  else if (board === 'bounty') { const t = H.JOBS.find(x => x.id === what); Object.assign(j, { kind: 'bounty', name: t.name, legs: [{ ...P[SECTORS[d2 - 1]], kind: 'bounty', waves: 2 }] }); j.where = j.legs[0].n; }
-  else if (board === 'board') { const at = P[what === 'destroy' ? 'new-terra' : SECTORS[d2 - 1]]; Object.assign(j, { kind: 'board', deck: what === 'destroy' ? 'base' : 'ship', name: { rescue: 'Rescue the hostage', destroy: 'Destroy the facility', capture: 'Capture the target' }[what], where: (what === 'destroy' ? 'the ' + ['Old Mine', 'Foundry Shaft', 'Cold Store'][Math.min(rank, 2)] + ' on ' : 'the capital ship at ') + at.n, legs: [{ ...at, t: 'Board', kind: 'board', waves: 1 }] }); }
+const canRoll = G => { const p = me(G); return G.over === null && !p.job && p.rolled < 2 && !p.flown && !p.acted && homes(p).includes(dock(G, p)); };
+function send(G, j, h, d2) { const b = HIDES[j.id][h], at = G.W.pos[b.at || side(me(G)).spots[SECTORS[d2 - 1]] || SECTORS[d2 - 1]]; return Object.assign(j, { place: h, wrong: h !== G.hide[j.id], deck: b.deck, base: b.at ? b.n : '', where: b.n + (b.at ? ' on ' : ' at ') + at.n, legs: [{ ...at, t: 'Board', kind: 'board', waves: 1 }] }); }
+const talks = G => { const p = me(G); return !!(p.job && p.job.wrong && p.run && !p.run.over && !p.run.fight && p.run.keys.includes('O')); };   // beat the guard with the first key card and he talks
+function talk(G, d2) {                                                                       // wrong place: now you know where they are, and you're back in your ship
+  if (!talks(G)) return null; const p = me(G), j = p.job, from = HIDES[j.id][j.place].n; send(G, j, G.hide[j.id], d2); G.known[j.id] = true; p.at = 0; p.leg = j.legs[0]; p.run = null; p.fight = false; p.rolls = 0; p.flown = p.acted = true; return { j, from };
+}
+function mission(G, board, d1, d2, who, place) {                                                         // roll 1: the mission. Roll 2: where it is
+  const p = me(G); if (!canRoll(G) || board === 'board' && !who && !bigShip(p)) return null; let [what, rank, pay] = BOARD[board].rows[d1 - 1]; const S = side(p), at6 = S.spots[SECTORS[d2 - 1]] || SECTORS[d2 - 1]; if (what === 'kraeg') { what = who || free3(G)[0]; if (!what || !free3(G).includes(what)) { what = S.bounties[2]; rank = 2; pay = 25000; } else pay = BIGPAY; } else if (board === 'bounty') { what = S.bounties[rank]; if (G.P.some(q => q.img === what)) what = S.bounties.find(b => !G.P.some(q => q.img === b)) || 'orion-vanguard'; } const P = G.W.pos, j = { id: what, rank, pay, name: what, d1, d2 };
+  if (BIG[what]) { const h = place === undefined ? G.known[what] ? G.hide[what] : coin() : place; Object.assign(j, { kind: 'board', name: BIG[what].n }); send(G, j, h, d2); }
+  else if (board === 'bounty') { const t = H.JOBS.find(x => x.id === what); Object.assign(j, { kind: 'bounty', name: t ? t.name : WHO[what], legs: [{ ...P[at6], kind: 'bounty', waves: 2 }] }); j.where = j.legs[0].n; }
+  else if (board === 'board') { const at = P[what === 'destroy' ? 'new-terra' : at6]; Object.assign(j, { kind: 'board', deck: what === 'destroy' ? S.base : S.ship, name: { rescue: 'Rescue the hostage', destroy: 'Destroy the facility', capture: 'Capture the target' }[what], where: (what === 'destroy' ? 'the ' + (S.base === 'base' ? ['Old Mine', 'Foundry Shaft', 'Cold Store'] : ['Research Dome', 'Foundry Shaft', 'Relay Bunker'])[Math.min(rank, 2)] + ' on ' : 'the capital ship at ') + at.n, legs: [{ ...at, t: 'Board', kind: 'board', waves: 1 }] }); }
   else {
-    let [a, b] = LANES[d2 - 1]; if (near(p, P[b]) && b !== 'gate-veranthos') [a, b] = [b, a]; const path = G.W.route(a, b), n = 1, at = f => path[Math.round((path.length - 1) * f)], esc = what.startsWith('Escort'); j.kind = esc ? 'escort' : 'raid'; j.where = P[a].n + ' to ' + P[b].n;
+    let [a, b] = LANES[d2 - 1].map(x => S.swap[x] || x); if (near(p, P[b]) && !b.startsWith('gate') && b !== 'warp-gate') [a, b] = [b, a]; const path = G.W.route(a, b), n = 1, at = f => path[Math.round((path.length - 1) * f)], esc = what.startsWith('Escort'); j.kind = esc ? 'escort' : 'raid'; j.where = P[a].n + ' to ' + P[b].n;
     j.legs = esc ? [...(near(p, P[a]) ? [] : [{ ...P[a], t: 'Pick up' }]), { ...at(.5), n: 'the trade lane', t: 'Ambush', kind: 'wave', waves: 1 }, { ...P[b], t: 'Deliver' }] : [{ ...at(.5), n: 'the transport', t: 'Transport', kind: 'wave', waves: n }];
   }
   Object.assign(p, { course: null, job: j, at: 0, leg: j.legs[0], stage: 0, left: H.WAVE, done: null, rolled: p.rolled + 1 }); return j;
 }
 const bigShip = p => p.level >= H.NUKE_LEVEL;                                                // a capital ship's shield takes a nuke (owner), and only a level 8 ship can carry one
 const shielded = p => { const l = leg(p); return !!l && l.kind === 'board' && !p.run && !p.job.deck.startsWith('base'); };
-function hunt(G, d2, who) { const p = me(G); return canRoll(G) && p.rank === 3 && free3(G).includes(who) && (bigShip(p) || BIG[who].deck.startsWith('base')) ? mission(G, 'bounty', 6, d2, who) : null; }   // an S rank pilot can go straight for Lord Kraeg
+function hunt(G, d2, who, place) { const p = me(G); return canRoll(G) && p.rank === 3 && free3(G).includes(who) && (bigShip(p) || place === 1) ? mission(G, 'bounty', 6, d2, who, place) : null; }   // an S rank pilot can go straight for Lord Kraeg
 function drop(G) { const p = me(G); if (!p.job) return false; p.job = p.leg = p.run = null; p.fight = false; p.rolls = 0; return true; }
 function settle(G, p, e) {                                                                   // after a roll, a shot, a kit or a nuke
   if (!e) return e; p.acted = true; if (p.done === 'lost') { lost(G, p); e.lostShip = true; } else if (p.done === 'won') { p.done = null; e.part = true; step(p, e); } if (p.rolls < 1) p.fight = false; return e;
@@ -142,12 +159,13 @@ function settle(G, p, e) {                                                      
 const inFight = f => (G, ...a) => { const p = me(G); return p.fight ? settle(G, p, f(p, ...a)) : null; };
 const shoot = inFight(H.roll), blast = inFight(H.shot), nuke = inFight(H.nuke);
 function kit(G, k, d) { const p = me(G); if (p.run) return null; if (p.fight) return settle(G, p, H.use(p, k, d)); const at = k === 'repair' ? 'hull' : 'shield', top = H.LIFE[p.mark][at]; if (p.acted || !p[k] || p[at] >= top) return null; p[k]--; p[at] = Math.min(top, p[at] + H.KIT); p.acted = true; return { kit: k }; }
-function lost(G, p) { const h = G.W.pos['liberty-hub']; p.job = p.leg = p.run = p.course = p.foe = null; p.clear = false; p.hold = []; p.done = null; p.fight = false; p.rolls = 0; p.c = h.c; p.r = h.r; fresh(p); }
+function lost(G, p) { const h = G.W.pos[p.base || 'liberty-hub'];                             // back at the last place you docked (owner)
+  p.job = p.leg = p.run = p.course = p.foe = null; p.clear = false; for (const j of p.hold) if (BIG[j.id]) { G.hide[j.id] = coin(); G.known[j.id] = false; } p.hold = []; p.done = null; p.fight = false; p.rolls = 0; p.c = h.c; p.r = h.r; fresh(p); }
 // ---- shop
 function price(G, w) {
   const p = me(G), m = D.MARKS[p.mark]; if (w === 'mark') return p.mark < 2 ? { n: 1, cost: UPGRADE[p.mark + 1] } : { n: 0, cost: 0 };
   if (w.startsWith('gun:')) { const [, t, k] = w.split(':'), g = H.GUNS[t]; return +k > p.mark || (p.gun.type === t && p.gun.tier === +k) ? { n: 0, cost: 0 } : { n: 1, cost: g.price[+k] - H.GUNS[p.gun.type].price[p.gun.tier] / 2 }; }   // the old cannon resells at half
-  if (w === 'fix') { const n = dent(p), can = Math.floor(p.credits / FIX); return { n: Math.min(n, Math.max(can, Math.min(n, 10))), cost: FIX * Math.min(n, Math.max(can, Math.min(n, 10))) }; }
+  if (w === 'fix') { if (![...homes(p), ...(p.side === 'Unity' ? ['liberator-freeport'] : [])].includes(dock(G, p))) return { n: 0, cost: 0 }; const n = dent(p), can = Math.floor(p.credits / FIX); return { n: Math.min(n, Math.max(can, Math.min(n, 10))), cost: FIX * Math.min(n, Math.max(can, Math.min(n, 10))) }; }
   const n = { missile: Math.min(10, 30 - p.missiles), mine: Math.min(10, m.mines - p.mines), super: p.supers < H.SUPER_MAX ? 1 : 0, kit: p.repair + p.shieldfix < 4 ? 1 : 0, nuke: p.level >= H.NUKE_LEVEL && p.nukes < H.NUKE_MAX ? 1 : 0 }[w], ten = w === 'missile' || w === 'mine'; return { n, cost: ten ? Math.ceil(SHOP[w] * n / 10) : SHOP[w] };
 }
 function buy(G, w) {
@@ -158,9 +176,9 @@ function buy(G, w) {
 // ---- pilot against pilot: a duel game around the two of them, for one volley
 function targets(G) { const p = me(G); if (G.over !== null || p.acted || p.fight || p.run || p.foe || dock(G, p)) return []; return G.P.map((q, i) => i).filter(i => i !== G.turn && !dock(G, G.P[i]) && !waiting(G, G.P[i]) && D.cheb(p, G.P[i]) <= D.RANGE); }
 function attack(G, i, n) { if (!targets(G).includes(i)) return null; const g = D.game(G.W.map, me(G), G.P[i]), s = D.fire(g, n); if (!s) return null; me(G).acted = me(G).flown = true; return { g, s, i }; }
-function strike(G, v, boost) { D.finish(v.g, v.s, boost); if (v.g.over !== null) { const a = me(G), b = G.P[v.i]; v.took = b.hold.slice(); a.hold.push(...v.took); lost(G, b); v.kill = true; } return v; }
+function strike(G, v, boost) { D.finish(v.g, v.s, boost); if (v.g.over !== null) { const a = me(G), b = G.P[v.i]; v.freed = b.hold.filter(j => BIG[j.id] && !side(a).prey.includes(j.id)); v.took = b.hold.filter(j => !v.freed.includes(j)); a.hold.push(...v.took); b.hold = v.freed.slice(); lost(G, b); v.kill = true; } return v; }
 // ---- the computer pilot
-const prey = G => { const p = me(G), rich = bigShip(p) && (p.nukes || p.credits >= SHOP.nuke); return free3(G).find(k => rich || BIG[k].deck.startsWith('base')); };
+const prey = G => { const p = me(G), rich = bigShip(p) && (p.nukes || p.credits >= SHOP.nuke); for (const k of free3(G)) { const o = G.known[k] ? [G.hide[k]] : rich ? [coin(), 1] : [1]; if (o[0] === 1 || rich) return k + ':' + o[0]; } return null; };
 function wants(G) {
   const p = me(G), can = w => { const q = price(G, w); return q.n > 0 && q.cost <= p.credits ? q.cost : 0; }, spare = p.credits; if (dent(p) >= 20 && can('fix')) return 'fix'; if (can('missile') && p.missiles < 25) return 'missile'; if (can('kit') && spare > 8000) return 'kit';
   if (p.mark < p.rank && can('mark') && spare > price(G, 'mark').cost + 1000) return 'mark'; const worth = g => H.gunDice(g)[0] * (H.gunDice(g)[1] + 1);
@@ -174,7 +192,7 @@ function think(G) {
   if (p.fight) { const b = H.boss(p), low = p.hull + p.shield <= (b ? H.BOSS[p.job.rank].gun[0] * H.BOSS[p.job.rank].gun[1] * .8 : 20); if (low && !(b && p.left < 9)) { if (p.shieldfix && p.shield < H.LIFE[p.mark].shield) return { do: 'kit', k: 'shieldfix' }; if (p.repair && p.hull < H.LIFE[p.mark].hull) return { do: 'kit', k: 'repair' }; } if (p.nukes && p.rolls === H.ROLLS && p.left > (b ? 25 : 5)) return { do: 'nuke' }; return b ? { do: 'shot', big: p.supers > 0 && p.left > 12 } : { do: 'roll' }; }
   if (p.job && p.rolled && !p.flown && (p.job.rank > p.rank + (p.rank === 0 && p.mark && p.job.kind !== 'board' ? 1 : 0) || (p.job.rank < p.rank && p.rolled < 2))) return { do: 'drop' }; if (p.acted) return { do: 'end' };
   if (dock(G, p) && shielded(p) && !p.nukes) { const q = price(G, 'nuke'); if (q.n && q.cost <= p.credits) return { do: 'buy', w: 'nuke' }; return { do: 'drop' }; }
-  if (dock(G, p)) { const w = wants(G); if (w) return { do: 'buy', w }; if (canRoll(G) && !p.hold.length) return { do: 'mission', b: p.rank === 3 && prey(G) ? 'hunt:' + prey(G) : !p.rolled && p.rank < 3 && bigShip(p) && (p.nukes || p.credits >= 5000) && Math.random() < .35 ? 'board' : p.rank < 2 && p.credits < 1500 ? 'lane' : 'bounty' }; }
+  if (dock(G, p)) { let pick; const w = wants(G); if (w) return { do: 'buy', w }; if (canRoll(G) && !p.hold.length) return { do: 'mission', b: p.rank === 3 && (pick = prey(G)) ? 'hunt:' + pick : !p.rolled && p.rank < 3 && bigShip(p) && (p.nukes || p.credits >= 5000) && Math.random() < .35 ? 'board' : p.rank < 2 && p.credits < 1500 ? 'lane' : 'bounty' }; }
   const t = targets(G).filter(i => G.P[i].hold.length || G.P[i].hull < 30); if (t.length && !p.hold.length && p.missiles > 12 && p.hull > 25) return { do: 'attack', i: t[0], n: Math.min(p.tubes, p.missiles) };
   if (!p.flown) { const g = way(G), q = g ? routes(G, g) : {}, c = q.around && (p.hold.length || p.shield + p.hull <= 40) ? q.around : q.thru; if (c) return { do: 'fly', k: c.k, cells: c.cells, safe: c === q.around }; } return { do: 'end' };
 }
@@ -182,10 +200,10 @@ function think(G) {
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
 function pack(G) { return JSON.stringify({ ...G, W: undefined }, (k, v) => v instanceof Set ? { $set: [...v] } : v instanceof Map ? { $map: [...v] } : k === 'cards' && v && !Array.isArray(v) ? Object.keys(v).filter(i => i.includes('#')) : v); }
 function unpack(W, s) {
-  const G = JSON.parse(s, (k, v) => v && v.$set ? new Set(v.$set) : v && v.$map ? new Map(v.$map) : v); G.W = W; G.big = G.big || { kraeg: null, rynn: null, voss: null }; G.P.forEach(p => { p.points = p.points || 0; });
+  const G = JSON.parse(s, (k, v) => v && v.$set ? new Set(v.$set) : v && v.$map ? new Map(v.$map) : v); G.W = W; G.big = G.big || { kraeg: null, rynn: null, voss: null }; if (!G.hide) conceal(G); G.P.forEach(p => { p.points = p.points || 0; p.side = p.side || 'Unity'; });
   for (const p of G.P) if (p.run) { const r = p.run, own = r.cards; r.rnd = Math.random; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARD[src], id, src }; } }
   return G;
 }
-const api = { H, D, R, pack, unpack, boarded, quick, need, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, canRoll, mission, hunt, BIG, free3, shielded, bigShip, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
+const api = { H, D, R, pack, unpack, boarded, quick, need, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, SIDES, side, homes, docks, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, canRoll, mission, hunt, talks, talk, HIDES, BIG, free3, shielded, bigShip, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
 if (node) module.exports = api; else root.GAME = api;
 })(this);

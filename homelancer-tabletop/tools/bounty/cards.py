@@ -87,7 +87,7 @@ def travel():
         d.rounded_rectangle([x*S,205*S,(x+812)*S,340*S],14*S,outline=c,width=4*S,fill=(17,36,62)); T(d,x+30,222,h,B(44),c); P(d,x+30,282,t,760,28,INK,36)
     for i,(n,h,t,c) in enumerate((('1 or 2','Clear','Nothing happens. You fly the whole way.',(92,240,140)),('3 or 4','Asteroids','You have to weave through them. Stop halfway, your turn is over. Next turn you fly out free.',GOLD),('5 or 6','Pirates','Ten ships jump you. Stop halfway and fight, or spend a boost and get away.',(255,130,120)))):
         x=53+i*568; d.rounded_rectangle([x*S,372*S,(x+528)*S,650*S],14*S,outline=c,width=4*S,fill=(12,26,46)); T(d,x+28,392,n,B(64),c); T(d,x+28,476,h,B(36)); P(d,x+28,524,t,476,27,INK,35)
-    T(d,53,690,'Fighting pirates',B(38),(255,130,120)); y=P(d,53,744,'Roll 1D6 twice. Each 4 or more takes out half of them. Each miss costs you 10 life. Two hits and you win 500 credits. One hit, and the other half is still there next turn.',780,33,INK,43)
+    T(d,53,690,'Fighting pirates',B(38),(255,130,120)); y=P(d,53,744,'Roll 1D6 up to three times. Each 4 or more takes out half of them. Each miss costs you 10 life. Two hits and you win 500 credits. One hit, and the other half is still there next turn.',780,33,INK,43)
     T(d,53,y+22,'Ships left',M(29),MUT)
     for i in range(2): X=250+i*300; d.rounded_rectangle([X*S,(y+8)*S,(X+270)*S,(y+76)*S],10*S,outline=(255,130,120),width=4*S,fill=(40,16,24)); T(d,X+135,y+42,('10','5')[i],B(38),INK,'mm')
     T(d,905,690,'Everywhere else',B(38),CY); P(d,905,744,'Trade lanes are safe, no roll. In open space, roll 1D6 each turn you fly: only a 6 is trouble, and it’s pirates. Flying out of a cloud you are already in is safe.',780,33,INK,43)

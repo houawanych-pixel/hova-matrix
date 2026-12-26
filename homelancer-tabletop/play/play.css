@@ -22,6 +22,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
 
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}.opt select{flex:0 0 auto;width:auto}
 
-#bigs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#bigs div{border:1px solid var(--line);border-radius:8px;padding:8px 6px;text-align:center;background:#0a1729}#bigs img{width:64px;height:64px;display:block;margin:0 auto 4px}#bigs b,#bigs span{display:block;font-size:14px;line-height:1.3}#bigs span{color:var(--mut)}#bigs .got{border-color:#5cf08c}#bigs .got img{filter:grayscale(1) brightness(.6)}#bigs .got span{color:#5cf08c}
+#bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}#bigs div{border:1px solid var(--line);border-radius:8px;padding:8px 6px;text-align:center;background:#0a1729}#bigs img{width:64px;height:64px;display:block;margin:0 auto 4px}#bigs b,#bigs span{display:block;font-size:14px;line-height:1.3}#bigs span{color:var(--mut)}#bigs .got{border-color:#5cf08c}#bigs .got img{filter:grayscale(1) brightness(.6)}#bigs .got span{color:#5cf08c}
 #r-acts.duo{grid-template-columns:1fr 1fr}
 #game.visit{display:flex;flex-direction:column}#game.visit #aboard{order:1}#game.visit #shop~*{order:2}
+#bigs .own{opacity:.75}
