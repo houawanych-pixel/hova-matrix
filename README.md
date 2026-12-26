@@ -30,4 +30,4 @@ All local page links, assets and anchors checked. JavaScript syntax checked. Bet
 
 Evertail lives in `evertail/`: source in `evertail/src`, built game in `evertail/play`, checklist in `evertail/CHECKLIST.md`.
 
-Cobra Remission lives in `cobra-remission/`: the page, and the game itself in `cobra-remission/play` (plain JavaScript and three.js, no build step). Crouch clips: Mesh2Motion, CC0.
+Cobra Remission lives in `cobra-remission/`: the page, and the game itself in `cobra-remission/play` (plain JavaScript and three.js, no build step). The hero is Hova (`play/hova.glb`, driven by `play/hero.js`). His moves come from the shared motion library in chronicle-clash-mg3d: `ual_*` clips are Quaternius, CC0; idle, walk, run and sneak are Mixamo (see docs/ANIMATION.md there before a store release). Rebuild him with `cobra-remission/tools/lighten.mjs`, then `bake.mjs`.
