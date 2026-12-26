@@ -30,5 +30,16 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 
 ## Next
 - [ ] Dungeons 2 to 8 (doors are on the map, sealed)
-- [ ] House interiors
 - [ ] Day and night
+
+## Version 1.1 (Hova, Dec 26, after playing)
+- [x] Never stuck looking for a key: dungeon map, goal text, "Show me the way" light, knights-left count, shields break, bombs never run out for good
+- [x] Boss: big bouncing eyeball that splits until the last small one is gone; gives a heart and an ability
+- [x] Ability from the boss: Sky Leap (super jump); Sky Sail (glide) unlocks after it
+- [x] Jump from the start
+- [x] Trusty horse from the Elder
+- [x] Worn-out beasts can be tamed, or finished with a spin attack for meat
+- [x] Cook food; cut trees for wood; break rocks for iron and gold ore; smelt, craft and sell
+- [x] Village is safe and saves the game
+- [x] All eight houses open: villagers to talk to, books to read, bed to sleep in
+- [x] Phone voices, male and female, nothing to download
