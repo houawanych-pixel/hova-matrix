@@ -33,3 +33,16 @@
 - Fight wild creatures: wear them down to tame and ride them, or finish them for meat.
 - Cook meat at a fire to turn it into health. Apple trees give health too (maybe you need an animal to reach/climb).
 - Jump, like Evertail.
+
+## Dec 26, more from Hova (voice)
+- Mirrored map: the two villages sit in opposite corners (bottom-left / top-right), the map flipped both ways. (Done in v3.0.)
+- Villages with real houses like Evertail's village; water and trees as nice as Evertail's.
+- Random duelers wander the map besides the 3 main duelers (the real targets). If one hits you it's a duel too; they wear your LP down before the real fights.
+- You can flee a duel: it cuts your life in half. Max 3 flees per round.
+- Real-time fighting on the map: hit first, block, spin attack, jump, jumping slash, running jump attack.
+  3-hit combo: left slash, right slash, sword thrust. A blocked attack pushes you back. Defender can block, dodge or parry.
+- Animals: fought in real time (you can't duel them), tame or turn into meat.
+- Pinch zoom on the map; it snaps back to the Evertail-style default view.
+- Duel board must fill the screen and be easy to read (big life points).
+  Hand cards half tucked away but still showing name and power; tap a card for its info. Works in portrait and landscape. Pinch zoom on the board.
+- Aurora is there as a fairy, like in Evertail.

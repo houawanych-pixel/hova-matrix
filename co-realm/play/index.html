@@ -1548,8 +1548,15 @@ function reposition(dx, dy) {
   h.x = o.x; h.y = o.y; B.stepped = true;
   log(`${h.name} shifts position (still touching the enemy, not a retreat).`); render();
 }
+const roamFlee = h => G.roam ? `Flee (half LP, ${3 - (h.flees || 0)} left)` : `Retreat (-${CONFIG.retreatCost})`;
+const fleeOk = h => !G.roam || (h.flees || 0) < 3;
 function retreat(dest) {
-  const B = G.battle; const h = hero(B.turnOwner); if (!canOpen(h.id) || B.attackedThisTurn) return;
+  const B = G.battle; const h = hero(B.turnOwner); if (!canOpen(h.id) || B.attackedThisTurn || !fleeOk(h)) return;
+  if (G.roam) { // free roam: fleeing costs half your life points, three times a match at most
+    h.flees = (h.flees || 0) + 1; const cost = Math.floor(h.lp / 2);
+    log(`${h.name} flees the duel! (${3 - h.flees} flee${3 - h.flees === 1 ? '' : 's'} left)`); loseLP(h, cost, 'Flee', false);
+    return endEngagement(h.alive ? 'retreat' : 'ko');
+  }
   const foe = hero(other(h.id));
   if (h.id !== leadOf(sideKey(h.id))) { log(`${h.name} steps out of the fight.`); }
   const chasers = enemies(h.id).flatMap(e => fieldMons(e).filter(x => x.mon.stance === 'atk').map(x => ({ e, mon: x.mon })));
@@ -2280,7 +2287,7 @@ function cpuBattle() {
   if (destinyOk(h)) { const c = destinyBest(h); if (c) return destinyDraw(h, c.uid); }
   // a) losing badly and not yet attacked: retreat
   const foeAtk = enemies(h.id).flatMap(e => fieldMons(e).map(x => atkOf(e, x.mon)));
-  if (!B.attackedThisTurn && h.lp <= 1500 && !fieldMons(h).length && foeAtk.some(a => a >= h.lp) && !h.isKing) { const o = stepOptions(h).find(o => !o.stays); if (o) return retreat(o); }
+  if (!B.attackedThisTurn && fleeOk(h) && h.lp <= 1500 && !fieldMons(h).length && foeAtk.some(a => a >= h.lp) && !h.isKing) { const o = stepOptions(h).find(o => !o.stays); if (o) return retreat(o); }
   // b) rally a Vanguard
   if (!h.ex && h.extra.length && battleAbilityOkRally(h)) {
     const ex = h.extra.find(c => h.hand.length - rallyNeed(c) >= 1);
@@ -2358,7 +2365,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.0</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.1</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
@@ -2696,7 +2703,7 @@ function controlsHTML() {
         <button onclick="useAbilityBattle()" ${battleAbilityOk(v) && !G.demo ? '' : 'disabled'}>${v.def.ability.name}</button>
         <button onclick="openSheet('destiny','${v.id}')" ${destinyOk(v) && canOpen(v.id) && !G.demo ? '' : 'disabled'}>Destiny Draw${v.destinyUsed ? ' (used)' : ''}</button>
         <button onclick="openSheet('rally')" ${!v.ex && v.extra.some(c => v.hand.length >= rallyNeed(c)) && !G.demo ? '' : 'disabled'}>Rally</button>
-        <button onclick="retreat()" ${B.attackedThisTurn || G.demo ? 'disabled' : ''}>Retreat (-${CONFIG.retreatCost})</button>
+        <button onclick="retreat()" ${B.attackedThisTurn || G.demo || !fleeOk(hero(B.turnOwner)) ? 'disabled' : ''}>${roamFlee(hero(B.turnOwner))}</button>
       </div><div class="zl">Step 1 square (once per turn)</div><div class="btnrow">
         ${v.isKing || B.stepped ? '<span class="hint">Already moved this turn.</span>' : stepOptions(v).map(o => `<button class="small ${o.stays ? '' : 'danger'}" onclick="reposition(${o.dx},${o.dy})">${DIRNAME[o.dx + ',' + o.dy]} · ${o.stays ? 'stay in fight' : 'breaks away = retreat'}</button>`).join('') || '<span class="hint">No free square.</span>'}
         <button class="primary" onclick="endBattleTurn()" ${G.demo ? 'disabled' : ''}>End turn</button>
@@ -3000,7 +3007,7 @@ function renderSheet() {
       <button onclick="G.sheet=null;useAbilityBattle()" ${battleAbilityOk(v) ? '' : 'disabled'}>${v.def.ability.name}</button>
       <button onclick="openSheet('destiny','${v.id}')" ${destinyOk(v) && canOpen(v.id) ? '' : 'disabled'}>Destiny Draw${v.destinyUsed ? ' (used)' : ''}</button>
       <button onclick="openSheet('rally')" ${!v.ex && v.extra.some(c => v.hand.length >= rallyNeed(c)) ? '' : 'disabled'}>Rally a Vanguard</button>
-      <button class="danger" onclick="G.sheet=null;retreat()" ${B.attackedThisTurn ? 'disabled' : ''}>Retreat (−${CONFIG.retreatCost})</button></div>
+      <button class="danger" onclick="G.sheet=null;retreat()" ${B.attackedThisTurn || !fleeOk(hero(B.turnOwner)) ? 'disabled' : ''}>${roamFlee(hero(B.turnOwner))}</button></div>
       <div class="zl">Step 1 square (once per turn)</div><div class="btnrow">${v.isKing || B.stepped ? '<span class="hint">Already moved this turn.</span>' : stepOptions(v).map(o => `<button class="small ${o.stays ? '' : 'danger'}" onclick="G.sheet=null;reposition(${o.dx},${o.dy})">${DIRNAME[o.dx + ',' + o.dy]} · ${o.stays ? 'stay in fight' : 'breaks away'}</button>`).join('') || '<span class="hint">No free square.</span>'}</div>`;
   } else if (S.kind === 'destiny') {
     const h = hero(S.id), seen = new Set();
