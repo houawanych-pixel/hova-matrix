@@ -19,7 +19,7 @@ function setup() {
 }
 $('pilots').onchange = e => { const s = e.target.closest('select'); if (!s) return; const i = +s.closest('.pilot').dataset.i, k = s.dataset.k; pick[i][k] = k === 'job' || k === 'type' ? s.value : +s.value; if (pick[i].level < H.NUKE_LEVEL) pick[i].nukes = 0; setup(); $('pilots').querySelector('[data-i="' + i + '"] [data-k="' + k + '"]').focus(); };
 document.querySelector('.count').onclick = e => { const b = e.target.closest('button'); if (b) { count = +b.dataset.n; setup(); } };
-$('cards').innerHTML = [['bounty-1', 'Vexa Drak bounty card'], ['bounty-2', 'Garrik Rend bounty card'], ['bounty-3', 'Nyx Dar’Kesh bounty card'], ['bounty-4', 'Lord Kraeg bounty card'], ['ambush', 'Ambush card'], ['ship-fight', 'Ship fight rules card']].map(([f, a]) => '<a href="card-' + f + '.webp?v=0.28"><img src="card-' + f + '.webp?v=0.28" alt="' + a + '" loading="lazy" width="1500" height="1000"></a>').join('');
+$('cards').innerHTML = [['bounty-1', 'Vexa Drak bounty card'], ['bounty-2', 'Garrik Rend bounty card'], ['bounty-3', 'Nyx Dar’Kesh bounty card'], ['bounty-4', 'Lord Kraeg bounty card'], ['ambush', 'Ambush card'], ['ship-fight', 'Ship fight rules card']].map(([f, a]) => '<a href="card-' + f + '.webp?v=0.29"><img src="card-' + f + '.webp?v=0.29" alt="' + a + '" loading="lazy" width="1500" height="1000"></a>').join('');
 // ---- play
 const me = () => P[at], solo = () => P.length === 1, stuck = p => !H.target(p) && !p.nukes;
 function die(el, n, cls) { el.className = cls || ''; el.innerHTML = Array.from({ length: 9 }, (_, i) => n && PIPS[n].includes(i + 1) ? '<u></u>' : '<span></span>').join(''); }
