@@ -1,0 +1,226 @@
+/* Co Realm free roam: walk the 3D land, slash an enemy to start the card duel.
+   Built on Evertail's engine (core.js: actors, clips, ground look). */
+import { A, THREE, V3, TAU, clamp, lerp, damp, ss, angD, noise, fbm, rng, glb, tex, Actor, loadClips, seeThrough, toLambert, fade, Mason } from './core.js';
+import { decorGeo } from './decor.js';
+
+const W = 100, D = 100, R = 2, GX = W * R + 1, GZ = D * R + 1, CX = W / 2, CZ = D / 2;
+const HAVE = new Set('baal barnaby bjorn bram brine carmilla coral dario elowen farid fenna gizmo granite hazel helios hexa hrolf indira ironbeard isolde ixa kade kestrel kheper luna marina mei morel moss nana nyx ossa ossian poseus rhea rosa samira tarek tembo thalion tomo wren'.split(' '));
+const TEAMC = { dawn: 0xffc24a, dusk: 0x8a6bff };
+
+/* ---------- the land: one big wood, the same for both sides (turned half way round) ---------- */
+// river from the north-west corner to the south-east, bending through the middle
+const RIV0 = [[-4, 22], [14, 26], [28, 36], [40, 44], [50, 50]];
+const RIV = [...RIV0, ...RIV0.slice(0, -1).reverse().map(([x, z]) => [W - x, D - z])];
+const FORDS = [[30, 37.5], [W - 30, D - 37.5], [50, 50]];
+const segD = (x, z, P) => { let b = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; };
+export const BASE = { dawn: [16, 84], dusk: [W - 16, D - 84] };
+// trails from each base to the fords and the middle
+const TR0 = [[[16, 84], [22, 70], [26, 56], [30, 40]], [[16, 84], [34, 76], [46, 62], [50, 51]], [[16, 84], [36, 88], [58, 86], [72, 76], [W - 30, D - 37.5]]];
+const TRAILS = [...TR0, ...TR0.map(p => p.map(([x, z]) => [W - x, D - z]))];
+// Evertail's way: flat meadow, raised plateaus with rock cliffs, a high wooded rim, trails cut through at ground level
+function half(x, z) { return fbm(x * .05 + 21, z * .05); }
+const RING = [CX, CZ, 6.5];
+function shape(x, z) {
+  const n = fbm(x * .13, z * .13), e = Math.min(x, z, W - x, D - z);
+  let rr = 99; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P) + n * .4);
+  if (Math.hypot(x - RING[0], z - RING[1]) < RING[2] + n) rr = 0; // the old stone ring in the middle
+  let lv = 0;
+  if (e < 3 + n * 1.2) lv = 2; else if (e < 6 + n * 2) lv = 1;
+  const hl = (half(x, z) + half(W - x, D - z)) * .5; if (hl > .2 && e > 7) lv = Math.max(lv, 1); if (hl > .48 && e > 7) lv = 2;
+  for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 9 + n * 1.5) lv = 0;
+  if (rr < 2.4) lv = 0;
+  if (Math.hypot(x - RING[0], z - RING[1]) < RING[2] + 1.5 + n) return 0; // the ring stands on an island crossing
+  // the river and its fords
+  const rd = segD(x, z, RIV), w = 2.5 + n * .8;
+  if (rd < w && lv === 0) { let ford = 0; for (const [fx, fz] of FORDS) ford = Math.max(ford, Math.hypot(x - fx, z - fz) < 3.2 ? 1 : 0); return ford ? -.5 : -1.1; }
+  if (rd < w) return -1.1;
+  return lv * 1.7;
+}
+const H = new Float32Array(GX * GZ), road = new Float32Array(GX * GZ); const at = (i, j) => clamp(j, 0, GZ - 1) * GX + clamp(i, 0, GX - 1);
+function makeLand() { for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const x = i / R, z = j / R, k = at(i, j); H[k] = shape(x, z); let rr = 9; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); road[k] = 1 - ss(.9, 1.9, rr + fbm(x * .8, z * .8) * .5); }
+  { const rm = (x, z) => fbm(x * .21 + 40, z * .21) + fbm((W - x) * .21 + 40, (D - z) * .21) > .5, dist = new Float32Array(GX * GZ).fill(99), q = [];
+    for (let k = 0; k < H.length; k++) if (Math.abs(H[k] - 1.7) < .1) { dist[k] = 0; q.push(k); }
+    for (let h = 0; h < q.length; h++) { const k = q[h], i = k % GX, j = k / GX | 0; for (const [p2, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = at(i + p2, j + q2); if (dist[n] > dist[k] + 1 && Math.abs(H[n]) < .1 && dist[k] < 6) { dist[n] = dist[k] + 1; q.push(n); } } }
+    for (let k = 0; k < H.length; k++) if (dist[k] > 0 && dist[k] <= 6 && Math.abs(H[k]) < .1 && rm((k % GX) / R, (k / GX | 0) / R)) H[k] = 1.7 * (1 - dist[k] / 7); }
+  for (let p = 0; p < 2; p++) { const C = H.slice(); for (let j = 1; j < GZ - 1; j++) for (let i = 1; i < GX - 1; i++) { const k = at(i, j), n = [C[k - 1], C[k + 1], C[k - GX], C[k + GX]]; if (n.filter(v => Math.abs(v - C[k]) < .3).length < 2) { n.sort((a, b) => a - b); H[k] = n[1]; } } } }
+export const hAt = (x, z) => { const fx = clamp(x * R, 0, GX - 1.001), fz = clamp(z * R, 0, GZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = H[at(i, j)], b = H[at(i + 1, j)], c = H[at(i, j + 1)], d = H[at(i + 1, j + 1)]; if (Math.max(a, b, c, d) - Math.min(a, b, c, d) > .62) return H[at(Math.round(fx), Math.round(fz))]; return lerp(lerp(H[at(i, j)], H[at(i + 1, j)], u), lerp(H[at(i, j + 1)], H[at(i + 1, j + 1)], u), v); };
+const WATER = -.36, deep = (x, z) => hAt(x, z) < -.6;
+
+/* ---------- build the world mesh ---------- */
+const solids = []; let SG = {};
+const sgAdd = s => { for (let i = (s.x - s.r - 1) >> 2; i <= (s.x + s.r + 1) >> 2; i++) for (let j = (s.z - s.r - 1) >> 2; j <= (s.z + s.r + 1) >> 2; j++) (SG[i + '|' + j] ??= []).push(s); };
+async function buildWorld(scene) {
+  solids.length = 0; SG = {}; makeLand();
+  const nat = await glb('nature'), g = new THREE.Group(); scene.add(g);
+  const gt = tex(A + 'grass.webp', 1), C = new THREE.Color();
+  const P = [], Q = [], U = [], I = [];
+  for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), x = i / R, z = j / R, h = H[k], n = fbm(x * .16, z * .16), n2 = noise(x * 1.1, z * 1.1);
+    P.push(x, h + noise(x * .5, z * .5) * .04, z); U.push(x / 3.4, z / 3.4);
+    C.setRGB(.25 + n * .07 + n2 * .035, .47 + n * .11 + n2 * .05, .085 + n * .03);
+    C.lerp(new THREE.Color(.56, .4, .22), road[k] * .85); // dirt trails
+    if (h < -.2) C.lerp(new THREE.Color(.62, .55, .38), ss(-.2, -.7, h)); // wet sand by the river
+    const sl = Math.hypot(H[at(i + 1, j)] - H[at(i - 1, j)], H[at(i, j + 1)] - H[at(i, j - 1)]) * R * .5; C.lerp(new THREE.Color(.45, .42, .38), ss(.55, 1, sl) * .8);
+    Q.push(C.r, C.g, C.b); }
+  for (let j = 0; j < GZ - 1; j++) for (let i = 0; i < GX - 1; i++) { const a = j * GX + i; I.push(a, a + GX, a + 1, a + 1, a + GX, a + GX + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Q, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals(); { const nn = geo.attributes.normal; for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j); let st = 0; for (const [p, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) st = Math.max(st, Math.abs(H[at(i + p, j + q2)] - H[k])); if (st > .62) nn.setXYZ(j * GX + i, 0, 1, 0); } }
+  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: gt, vertexColors: true })); ground.receiveShadow = true; g.add(ground);
+  { const rt = tex(A + 'rock.webp', 1), rc = rng(3), cols = [0, 1, 2].map(k => { const M = new Mason(), q = rng(k + 3); M.turn(0, 0, 0, [[.36, 0], [.39, .3], [.36, .62], [.38, .86], [.33, .96], [.2, 1]], 7, [1, 1, 1], .22, q); return M.geo(); }), cb = [[], [], []];
+    for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), h = H[k]; let lo = h, dx = 0, dz = 0; for (const [p, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const v = H[at(i + p, j + q2)]; if (h - v > .62) { lo = Math.min(lo, v); dx += p; dz += q2; } } if (lo === h) continue; const l = Math.hypot(dx, dz) || 1; cb[rc() * 3 | 0].push([i / R + dx / l * .27 + (rc() - .5) * .14, lo - .15, j / R + dz / l * .27 + (rc() - .5) * .14, h + .03 + rc() * .16 - lo + .15, rc()]); }
+    const cm = seeThrough(new THREE.MeshLambertMaterial({ map: rt, vertexColors: true })), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), upv = new V3(0, 1, 0), cc = new THREE.Color();
+    cb.forEach((a, k) => { const im = new THREE.InstancedMesh(cols[k], cm, a.length); a.forEach(([x, y, z, h, s2], i) => { const w2 = .78 + s2 * .42; m4.compose(new V3(x, y, z), qq.setFromAxisAngle(upv, s2 * 19), new V3(w2, h, w2)); im.setMatrixAt(i, m4); const nn = .85 + s2 * .5; im.setColorAt(i, cc.setRGB(1.3 * nn, .86 * nn, .5 * nn)); }); im.castShadow = im.receiveShadow = true; g.add(im); }); }
+  // water with a soft moving shine
+  const wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: fade.uT },
+    vertexShader: 'varying vec3 vp;void main(){vp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform float t;varying vec3 vp;void main(){float w=sin(vp.x*1.3+t*1.4)*sin(vp.z*1.1-t*1.1)*.5+.5;vec3 c=mix(vec3(.13,.36,.43),vec3(.36,.66,.7),w*.35);gl_FragColor=vec4(c,.82);}' });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 1, 1).rotateX(-Math.PI / 2), wm); water.position.set(CX, WATER, CZ); g.add(water);
+  // trees, bushes, rocks: placed on one half, copied to the other half turned round
+  const r = rng(7), bins = {};
+  const free = (x, z, m) => !solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + m);
+  const clear = (x, z) => { let rr = 99; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); if (rr < 2.6) return false; if (segD(x, z, RIV) < 4) return false; for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 10) return false; if (Math.hypot(x - CX, z - CZ) < RING[2] + 1) return false; return true; };
+  const edge = (x, z) => { const h = hAt(x, z); return [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].some(([p, q2]) => Math.abs(hAt(x + p, z + q2) - h) > .5) || h < -.2; };
+  const put = (n, x, z, s, a, solid) => { (bins[n] ??= []).push([x, hAt(x, z), z, s, a]); if (solid) solids.push({ x, z, r: solid }); };
+  const TREES = ['normal_tree_2', 'normal_tree_3', 'pine_tree_1', 'pine_tree_2', 'maple_tree_1', 'maple_tree_2'];
+  for (let t = 0; t < 9000; t++) { const x = 1 + r() * (W - 2), z = 1 + r() * (D - 2); if (x + z > W || edge(x, z)) continue; // north-west half; mirrored below
+    const e = Math.min(x, z, W - x, D - z), den = fbm(x * .06 + 5, z * .06) * 1.4 + (e < 9 ? 1.2 : 0) + (hAt(x, z) > 1 ? .35 : 0); if (!clear(x, z) && e > 6) continue;
+    const roll = r(), a = r() * TAU;
+    if (r() < ss(-.4, .25, den) * .92 && free(x, z, 1.35)) { const n = TREES[(fbm(x * .03, z * .03) > 0 ? 2 : 0) + (r() * 2 | 0) + (r() < .12 ? 2 : 0)] || TREES[0], s = .85 + r() * .5; put(n, x, z, s, a, .45 * s); put(n, W - x, D - z, s, a + Math.PI, .45 * s); continue; }
+    if (roll < .08 && free(x, z, 1)) { const n = 'rock_' + (1 + (r() * 5 | 0)), s = .7 + r() * .8; put(n, x, z, s, a, .55 * s); put(n, W - x, D - z, s, a + Math.PI, .55 * s); continue; }
+    if (roll < .4) { const n = ['bush', 'bush_flowers', 'bush_large', 'plant_1', 'plant_2', 'flower_1_clump', 'flower_2_clump', 'plant_flowers'][r() * 8 | 0], s = .7 + r() * .5; put(n, x, z, s, a, 0); put(n, W - x, D - z, s, a + Math.PI, 0); } }
+  window.__bins = Object.fromEntries(Object.entries(bins).map(([k, v]) => [k, v.length]));
+  const leaf = { normal: [.42, .66, .36], pine: [.3, .62, .5], maple: [1.05, .82, .72], bush: [.42, .68, .34], plant: [.78, 1, .62], flower: [1, 1, 1] }, mats = {}; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0);
+  for (const n in bins) { const o = nat.scene.getObjectByName(n); if (!o) continue; o.updateWorldMatrix(true, true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); });
+    for (const m of parts) { const lf = m.material.alphaTest > 0, fam = n.split('_')[0]; const mat = mats[(lf ? fam : '') + m.material.name] ??= seeThrough(toLambert(m.material, lf && leaf[fam] ? { color: new THREE.Color(...leaf[fam]) } : { color: /rock/.test(n) ? new THREE.Color(1.5, 1.45, 1.4) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0);
+      const im = new THREE.InstancedMesh(m.geometry, mat, bins[n].length); bins[n].forEach(([x, y, z, s, a], i) => { m4.compose(new V3(x, y - .05, z), q.setFromAxisAngle(up, a), new V3(s, s, s)).multiply(m.matrixWorld); im.setMatrixAt(i, m4); }); im.castShadow = true; im.receiveShadow = true; g.add(im); } }
+  // a crystal at each base (the side's king)
+  const cg = decorGeo('x_crystal'); for (const t in BASE) { const [x, z] = BASE[t], m = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, color: TEAMC[t], emissive: TEAMC[t], emissiveIntensity: .35 })); m.scale.setScalar(1.6); m.position.set(x, hAt(x, z), z); m.castShadow = true; g.add(m); solids.push({ x, z, r: 1.1, king: t }); }
+  { const pg = decorGeo('x_pillar'), pm = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex(A + 'rock.webp', 1) }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2, x = RING[0] + Math.cos(a) * (RING[2] - .8), z = RING[1] + Math.sin(a) * (RING[2] - .8), m = new THREE.Mesh(pg, pm); m.position.set(x, hAt(x, z), z); m.scale.setScalar(i % 2 ? .9 : 1.15); m.castShadow = true; g.add(m); solids.push({ x, z, r: .5 }); } }
+  SG = {}; solids.forEach(sgAdd);
+  return g;
+}
+const around = (x, z) => SG[(x >> 2) + '|' + (z >> 2)] || [];
+function blocked(x, z, r, h0) { if (x < 2 || z < 2 || x > W - 2 || z > D - 2 || deep(x, z)) return true; if (h0 !== undefined && Math.abs(hAt(x, z) - h0) > .62) return true; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of SG[((x >> 2) + i) + '|' + ((z >> 2) + j)] || []) if (Math.hypot(s.x - x, s.z - z) < s.r + r) return true; return false; }
+function move(o, dx, dz, r = .35) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .2)); dx /= n; dz /= n; let hit = false; for (let i = 0; i < n; i++) { const h0 = hAt(o.x, o.z); if (!blocked(o.x + dx, o.z, r, h0)) o.x += dx; else hit = true; if (!blocked(o.x, o.z + dz, r, hAt(o.x, o.z))) o.z += dz; else hit = true; } return hit; }
+
+/* ---------- fighters ---------- */
+let wep; const wnode = n => { const o = wep.scene.getObjectByName(n).clone(true); o.traverse(m => { if (m.isMesh) { m.material = toLambert(m.material, { color: 0xffffff }); m.castShadow = true; } }); const g = new THREE.Group(); g.add(o); return g; };
+const ringG = new THREE.RingGeometry(.48, .62, 32).rotateX(-Math.PI / 2);
+const SLASH = { c: 'SlashA', sp: 1.35, hit: .2, end: .42, reach: 1.7, arc: 1.25 };
+const PARRY = .3, ROLL = .42, ROLLSP = 7.5, SPEED = 4.6;
+function makeUnit(scene, u) {
+  const char = HAVE.has(u.char) ? u.char : 'dario', Ac = new Actor(char, 'h', { blob: .48 });
+  Ac.ready.then(() => { Ac.hold(wnode('sword'), 'DEF-handR', .8, .1); Ac.hold(wnode('shield'), 'DEF-handL', .46, .5, { as: 'shield', out: .1 }); });
+  const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: TEAMC[u.team], transparent: true, opacity: u.player ? 1 : .7, depthWrite: false })); ring.position.y = .05; Ac.root.add(ring); if (u.player) { const r2 = ring.clone(); r2.material = ring.material.clone(); r2.scale.setScalar(1.35); Ac.root.add(r2); }
+  scene.add(Ac.root);
+  return { ...u, A: Ac, x: u.x, z: u.z, a: u.team === 'dawn' ? Math.PI * .75 : -Math.PI * .25, st: 'idle', t: 0, cd: 0, think: Math.random(), bk0: 0, ctr: 0, gone: false };
+}
+
+/* ---------- the roam session ---------- */
+export async function start(o) {
+  const host = document.createElement('div'); host.id = 'roam'; host.innerHTML = `<canvas></canvas>
+  <div class="rm-top"><b>Whisperwood Wilds</b><span class="rm-msg"></span></div>
+  <div class="rm-stick"><i></i></div>
+  <div class="rm-btns"><button data-k="atk">⚔<small>SLASH</small></button><button data-k="blk">🛡<small>BLOCK</small></button><button data-k="roll">↯<small>DODGE</small></button><button data-k="swap" class="sm">⇄<small>SWAP</small></button></div>
+  <div class="rm-help">Walk up to an enemy and SLASH to start a duel. DODGE rolls out of a slash. BLOCK just as the blade lands to PARRY, then hit back to go first.</div>`;
+  const css = document.createElement('style'); css.textContent = `#roam{position:fixed;inset:0;z-index:60;background:#0d1a10;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif}#roam canvas{width:100%;height:100%;display:block}
+  #roam .rm-top{position:absolute;top:8px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 4px #000;pointer-events:none}#roam .rm-top b{display:block;font-size:15px;letter-spacing:.08em}#roam .rm-msg{display:block;font-size:22px;font-weight:800;margin-top:6px;color:#ffe9a0;transition:opacity .3s}
+  #roam .rm-stick{position:absolute;left:22px;bottom:34px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25)}#roam .rm-stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+  #roam .rm-btns{position:absolute;right:16px;bottom:26px;display:grid;grid-template-columns:76px 76px;gap:10px}#roam button{width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,20,30,.55);color:#fff;font-size:26px;line-height:1}#roam button small{display:block;font-size:10px;letter-spacing:.06em;margin-top:2px}#roam button.on{background:rgba(255,210,90,.6)}#roam button[data-k=atk]{grid-column:2;grid-row:1/3;height:162px;border-radius:40px;font-size:34px;background:rgba(160,40,30,.6)}#roam button.sm{width:76px;height:48px;border-radius:24px;font-size:18px}
+  #roam .rm-help{position:absolute;left:12px;right:12px;bottom:4px;color:#cde;font-size:11px;text-align:center;opacity:.8;pointer-events:none}`;
+  document.head.append(css); document.body.append(host);
+  const R3 = new THREE.WebGLRenderer({ canvas: host.querySelector('canvas'), antialias: true }); R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fc4e0); scene.fog = new THREE.Fog(0x9fc4e0, 40, 75);
+  const cam = new THREE.PerspectiveCamera(30, 1, .5, 120);
+  const size = () => { R3.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); R3.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+  const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x8c8a5a, 1.75), sun = new THREE.DirectionalLight(0xfff0d2, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(hemi, sun, sun.target);
+  const [, w] = await Promise.all([loadClips(), glb('weapons'), buildWorld(scene)]); wep = await glb('weapons');
+  // place the fighters around their base
+  const units = o.units.filter(u => !u.isKing).map((u, i, l) => { const k = l.filter(v => v.team === u.team).indexOf(u), [bx, bz] = BASE[u.team], s = u.team === 'dawn' ? 1 : -1, a = -Math.PI / 4 + (k - 2) * .45; return makeUnit(scene, { ...u, x: bx + Math.cos(a) * 5 * s, z: bz - Math.sin(a) * 5 * s }); });
+  const kings = Object.fromEntries(o.units.filter(u => u.isKing).map(u => [u.team, u]));
+  let me = units.find(u => u.player) || units.find(u => u.team === o.playerTeam);
+  const ux = u => u.A.root;
+  /* input */
+  const inp = { x: 0, z: 0, k: {} }, keys = {};
+  const KM = { KeyJ: 'atk', Space: 'atk', KeyK: 'blk', KeyL: 'roll', ShiftLeft: 'roll', Tab: 'swap' };
+  const down = k => { inp.k[k] = 1; if (k === 'blk') inp.blk = true; }, up = k => { if (k === 'blk') inp.blk = false; };
+  const kd = e => { if (e.repeat) return; keys[e.code] = 1; if (KM[e.code]) { down(KM[e.code]); e.preventDefault(); } }, ku = e => { keys[e.code] = 0; if (KM[e.code]) up(KM[e.code]); };
+  addEventListener('keydown', kd); addEventListener('keyup', ku);
+  host.querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); down(b.dataset.k); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { if (b.classList.contains('on')) { b.classList.remove('on'); up(b.dataset.k); } }); });
+  { const st = host.querySelector('.rm-stick'), kn = st.firstChild; let id = null, cx, cy; st.addEventListener('pointerdown', e => { id = e.pointerId; const r = st.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; st.setPointerCapture(id); mv(e); }); const mv = e => { if (e.pointerId !== id) return; const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 50); inp.sx = dx / l * k; inp.sz = dy / l * k; kn.style.transform = `translate(${dx / l * k * 40}px,${dy / l * k * 40}px)`; }; st.addEventListener('pointermove', mv); const end = e => { if (e.pointerId !== id) return; id = null; inp.sx = inp.sz = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end); }
+  const msgEl = host.querySelector('.rm-msg'); let msgT; const msg = t => { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, 1400); };
+  /* actions */
+  const live = u => !u.gone && o.alive(u.id);
+  const act = (u, s) => { u.st = s; u.t = 0; };
+  const swing = u => { if (!['idle', 'run', 'block', 'counter'].includes(u.st)) return; const tg = units.filter(e => live(e) && e.team !== u.team && Math.hypot(e.x - u.x, e.z - u.z) < 3).sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]; if (tg) u.a = Math.atan2(tg.x - u.x, tg.z - u.z); const kg = kingNear(u); if (!tg && kg) u.a = Math.atan2(kg.x - u.x, kg.z - u.z); u.ctrHit = u.ctr > T; act(u, 'atk'); u.did = false; u.A.play(SLASH.c, { once: 1, re: 1, speed: SLASH.sp, fade: .06 }); };
+  const roll = (u, dx, dz) => { if (!['idle', 'run', 'block'].includes(u.st)) return; const l = Math.hypot(dx, dz); u.ra = l > .2 ? Math.atan2(dx, dz) : u.a + Math.PI; u.a = u.ra; act(u, 'roll'); u.A.play('Roll', { once: 1, re: 1, speed: 1.5, fade: .05 }); };
+  const block = (u, on) => { if (on && ['idle', 'run'].includes(u.st)) { act(u, 'block'); u.bk0 = T; u.A.play('Block', { fade: .06 }); } else if (!on && u.st === 'block') { act(u, 'idle'); } };
+  const kingNear = u => { const t = u.team === 'dawn' ? 'dusk' : 'dawn', [x, z] = BASE[t]; return kings[t] && o.alive(kings[t].id) && Math.hypot(x - u.x, z - u.z) < 3.2 ? { x, z, id: kings[t].id } : null; };
+  let paused = false, T = 0, OV = null;
+  const clash = (a, dId, why) => { paused = true; msg(why || 'DUEL!'); host.querySelector('canvas').style.filter = 'brightness(1.6)'; setTimeout(() => { host.style.display = 'none'; host.querySelector('canvas').style.filter = ''; o.onClash(a.id, dId); }, 650); };
+  function strike(u) { // the blade comes down: dodge, parry, block or hit
+    const kg = kingNear(u); const tg = units.filter(e => live(e) && e.team !== u.team).find(e => { const dx = e.x - u.x, dz = e.z - u.z; return Math.hypot(dx, dz) < SLASH.reach && Math.abs(angD(u.a, Math.atan2(dx, dz))) < SLASH.arc; });
+    if (!tg) { if (kg && Math.abs(angD(u.a, Math.atan2(kg.x - u.x, kg.z - u.z))) < 1.4) clash(u, kg.id, 'CRYSTAL ATTACK!'); return; }
+    const face = Math.abs(angD(tg.a, Math.atan2(u.x - tg.x, u.z - tg.z))) < 1.5;
+    if (tg.st === 'roll' && tg.t < ROLL * .85) { if (u === me || tg === me) msg('DODGED!'); return; }
+    if (tg.st === 'block' && face) {
+      if (T - tg.bk0 < PARRY) { act(u, 'stagger'); u.A.play('Knockback', { once: 1, re: 1, speed: .9, fade: .05 }); u.kx = Math.sin(tg.a) * 1.5; u.kz = Math.cos(tg.a) * 1.5; tg.ctr = T + 1.6; act(tg, 'counter'); tg.A.play('ShieldBash', { once: 1, re: 1, speed: 1.4 }); if (u === me || tg === me) msg('PARRY! Hit back!'); return; }
+      u.kx = Math.sin(tg.a) * 2.5; u.kz = Math.cos(tg.a) * 2.5; tg.kx = -u.kx * .6; tg.kz = -u.kz * .6; if (u === me || tg === me) msg('BLOCKED'); return; }
+    clash(u, tg.id, u.ctrHit ? 'COUNTER! You go first' : 'HIT! Duel!');
+  }
+  /* the computer's fighters */
+  function brain(u, dt) {
+    u.think -= dt; const foes = units.filter(e => live(e) && e.team !== u.team);
+    // react to a blade coming in
+    for (const e of foes) if (!u.calm && e.st === 'atk' && !e.did && Math.hypot(e.x - u.x, e.z - u.z) < 2.4 && !u.reacted) { u.reacted = e; const r = Math.random(); if (r < .28) roll(u, u.x - e.x + (Math.random() - .5) * 2, u.z - e.z); else if (r < .55) { u.a = Math.atan2(e.x - u.x, e.z - u.z); u.wantBk = T + (SLASH.hit / SLASH.sp) - .08 - Math.random() * .3; } }
+    if (u.reacted && u.reacted.st !== 'atk') { u.reacted = null; if (u.st === 'block') block(u, false); }
+    if (u.wantBk && T > u.wantBk) { u.wantBk = 0; block(u, true); u.bkEnd = T + .5; } if (u.st === 'block' && T > (u.bkEnd || 0)) block(u, false);
+    if (!['idle', 'run', 'counter'].includes(u.st)) return [0, 0];
+    let tg = foes.sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]; let tx, tz;
+    if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 26) { tx = tg.x; tz = tg.z; } else { const t = u.team === 'dawn' ? 'dusk' : 'dawn'; [tx, tz] = BASE[t]; tg = null; }
+    const d = Math.hypot(tx - u.x, tz - u.z);
+    if (tg && d < 1.55 && (u.st === 'counter' || (u.cd <= 0 && u.think <= 0))) { u.think = .4 + Math.random() * .8; u.cd = 1.2 + Math.random(); swing(u); return [0, 0]; }
+    if (!tg && kingNear(u) && u.cd <= 0) { u.cd = 2; swing(u); return [0, 0]; }
+    if (d < 1.2) return [0, 0];
+    let a = Math.atan2(tx - u.x, tz - u.z); for (const k of [0, .5, -.5, 1, -1, 1.6, -1.6]) { const b = a + k * (u.side ||= Math.random() < .5 ? 1 : -1); if (!blocked(u.x + Math.sin(b) * 1.2, u.z + Math.cos(b) * 1.2, .35)) { a = b; break; } }
+    return [Math.sin(a) * .85, Math.cos(a) * .85];
+  }
+  /* loop */
+  const camT = new V3(me.x, 0, me.z); let last = performance.now(), raf;
+  function step(dt) {
+    T += dt; fade.uT.value = T;
+    for (const u of units) { if (!live(u)) { if (!u.gone && ux(u).visible) ux(u).visible = false; continue; } if (!ux(u).visible) { ux(u).visible = true; const [bx, bz] = BASE[u.team]; u.x = bx; u.z = bz + (u.team === 'dawn' ? -3 : 3); act(u, 'idle'); }
+      let mx = 0, mz = 0; u.t += dt; u.cd -= dt;
+      if (u === me) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (inp.sx || 0); mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + (inp.sz || 0); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
+        if (inp.k.atk) swing(u); if (inp.k.roll) roll(u, mx, mz); block(u, !!inp.blk && u.st !== 'atk'); }
+      else [mx, mz] = brain(u, dt);
+      if (u.st === 'atk') { if (u.t < .2 && !u.did) move(u, Math.sin(u.a) * 3.4 * dt, Math.cos(u.a) * 3.4 * dt); if (!u.did && u.t >= SLASH.hit / SLASH.sp * 1.4) { u.did = true; strike(u); } if (u.t > SLASH.end / SLASH.sp * 1.6 + .1) act(u, u.ctr > T ? 'counter' : 'idle'); mx = mz = 0; }
+      else if (u.st === 'roll') { const k = 1 - u.t / ROLL; move(u, Math.sin(u.ra) * ROLLSP * k * dt, Math.cos(u.ra) * ROLLSP * k * dt); mx = mz = 0; if (u.t > ROLL) act(u, 'idle'); }
+      else if (u.st === 'stagger') { mx = mz = 0; if (u.t > 1.1) act(u, 'idle'); }
+      else if (u.st === 'block') { mx *= .25; mz *= .25; }
+      else if (u.st === 'counter' && T > u.ctr) act(u, 'idle');
+      if (u.kx || u.kz) { move(u, u.kx * dt, u.kz * dt); u.kx = damp(u.kx, 0, 8, dt); u.kz = damp(u.kz, 0, 8, dt); if (Math.abs(u.kx) + Math.abs(u.kz) < .05) u.kx = u.kz = 0; }
+      const sp = Math.hypot(mx, mz);
+      if (sp > .1) { const wet = hAt(u.x, u.z) < -.2 ? .55 : 1; move(u, mx * SPEED * wet * dt, mz * SPEED * wet * dt); if (u.st !== 'block') u.a += angD(u.a, Math.atan2(mx, mz)) * Math.min(1, dt * 14); }
+      if (['idle', 'run', 'counter'].includes(u.st)) { const want = sp > .1 ? 'Jog_Fwd_Loop' : 'Sword_Idle'; if (u.st !== 'counter' || sp > .1) u.A.play(want, { speed: sp > .1 ? .8 + sp * .5 : 1 }); u.st = u.st === 'counter' ? 'counter' : sp > .1 ? 'run' : 'idle'; }
+      ux(u).position.set(u.x, hAt(u.x, u.z), u.z); u.A.inner && (u.A.inner.rotation.y = u.a); u.A.update(dt); }
+    inp.k = {};
+    // camera follows your fighter
+    camT.x = damp(camT.x, me.x, 6, dt); camT.z = damp(camT.z, me.z, 6, dt); camT.y = damp(camT.y, hAt(me.x, me.z), 6, dt);
+    const pit = .95, dist = (innerWidth < innerHeight ? 30 : 24) * (o.zoom || 1); cam.position.set(camT.x, camT.y + Math.sin(pit) * dist, camT.z + Math.cos(pit) * dist); cam.lookAt(camT.x, camT.y + .6, camT.z); if (OV) { cam.position.set(OV[0], OV[2], OV[1] + OV[2] * .35); cam.lookAt(OV[0], 0, OV[1]); scene.fog.far = 400; if (cam.far < 400) { cam.far = 400; cam.updateProjectionMatrix(); } }
+    fade.uH.value.set(me.x, hAt(me.x, me.z) + 1, me.z).applyMatrix4(cam.matrixWorldInverse);
+    sun.position.set(camT.x + 10, camT.y + 22, camT.z + 6); sun.target.position.copy(camT);
+  }
+  function frame(now) { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; const held = o.hold && o.hold(); host.style.visibility = held === 'hide' ? 'hidden' : ''; if (held === 'hide') return; if (!paused && !held) step(dt); R3.render(scene, cam); }
+  raf = requestAnimationFrame(frame);
+  host.querySelector('[data-k=swap]').addEventListener('click', () => { const mine = units.filter(u => u.team === me.team && live(u)); if (mine.length < 2) return; me = mine[(mine.indexOf(me) + 1) % mine.length]; msg('Now playing ' + me.name); });
+  setTimeout(() => msg('Find the enemy and SLASH!'), 600);
+  return {
+    resume(info = {}) { // back from a duel: push the two fighters apart, carry on
+      host.style.display = ''; paused = false; last = performance.now();
+      for (const u of units) { u.reacted = null; if (u.st !== 'idle') act(u, 'idle'); }
+      const [a, d] = [units.find(u => u.id === info.a), units.find(u => u.id === info.d)]; if (a && d) { const k = Math.atan2(a.x - d.x, a.z - d.z); a.kx = Math.sin(k) * 6; a.kz = Math.cos(k) * 6; d.kx = -a.kx; d.kz = -a.kz; a.cd = d.cd = 2.5; }
+      if (!live(me)) { const n = units.find(u => u.team === me.team && live(u)); if (n) { me = n; msg('Now playing ' + me.name); } }
+    },
+    debug: { ov: v => { OV = v; }, units, get me() { return me; }, step, hAt },
+    stop() { cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); R3.dispose(); host.remove(); css.remove(); }
+  };
+}

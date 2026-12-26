@@ -1,0 +1,35 @@
+# Co Realm free-roam mode, Hova's rules (voice, Dec 26 2026)
+
+## Map
+- No grid. Fighters roam freely and really walk around the stage, like Evertail (all 3D, top-down, camera close).
+- The art should look like Evertail, not like the blurry 2D render (that one was "whack").
+- The stage layout (river, cliffs, trees, fair mirrored sides) carries over from the Whisperwood plan.
+
+## Fighting on the map
+- Walk up to an enemy and press ATTACK: your fighter does a sword slash.
+- If the slash lands, you go straight into a duel, and the one who landed it goes first.
+- The target can DODGE (roll out of the way): the slash misses and nothing happens.
+- The target can BLOCK. If the block is timed right it's a PARRY: the hit bounces off the shield and reflects back, the attacker is staggered, and the blocker gets a free hit. Landing that hit starts the duel with the blocker going first.
+- A block that's held but badly timed stops the hit, with no duel.
+
+## Still open (ask Hova)
+- Should free roam be on every map, or only the forest stages?
+- If nobody blocks or dodges, whoever lands the hit goes first in the duel.
+
+## Decks
+- The duelists have to really play their meta decks with the combos (playbooks in decks/playbooks).
+- Master Duel-style tutorials that teach how to play each deck.
+- Tutorials also teach the summon types, the way Master Duel does: Synchro, Xyz, Fusion, Link, Ritual, Pendulum.
+- Aurora teaches it: she flies in as a fairy, like in Evertail, and walks you through summons and each deck's combos.
+- Aurora works like Evertail's: red glow on her chest when listening, blue when speaking; she knows the game, answers free questions, and has her AI brain.
+- Aurora also helps troubleshoot and gives a code block to paste back to Claude (removed at launch).
+
+## Map size
+- Big, like Evertail's (about 100 x 100 m), not a 24-square grid.
+
+## Later
+- Animals you can tame (by fighting them down) and ride, using Evertail's code.
+- Bushes you can cut (no heart drops needed).
+- Fight wild creatures: wear them down to tame and ride them, or finish them for meat.
+- Cook meat at a fire to turn it into health. Apple trees give health too (maybe you need an animal to reach/climb).
+- Jump, like Evertail.

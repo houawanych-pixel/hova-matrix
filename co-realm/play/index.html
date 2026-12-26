@@ -782,6 +782,7 @@ const MAPS = {
     starts: { dusk: [[3, 1], [4, 1], [5, 1], [6, 1]], dawn: [[6, 10], [5, 10], [4, 10], [3, 10]], kingdusk: [4, 0], kingdawn: [5, 11] },
     respawn: { dusk: [[3, 0], [6, 0], [2, 1]], dawn: [[6, 11], [3, 11], [7, 10]] }, amb: 'corealm_amb_meadow_breeze' },
   // Whisperwood forest: one 24x24 mirrored forest cut into four fair 12x12 stages (living forest vs dead forest, river, cliffs)
+  wood_roam: { name: 'Whisperwood Wilds (3D free roam)', roam: true, ownStarts: true, src: 'assets/maps/whisperwood-tl.jpg', cols: 12, rows: 12, flat: true, rect: [10, 12.903, 80, 77.419], starts: null },
   wood_tl: { name: 'Whisperwood: Mossy Ford (12x12)', ownStarts: true, src: 'assets/maps/whisperwood-tl.jpg', cols: 12, rows: 12, flat: true, three: true, rect: [10, 12.903, 80, 77.419],
     heights: ['000111111111', '000011111111', '000001111111', '100000111111', '110000011111', '111000001111', '111100000111', '111110000011', '111111000001', '111111100000', '111111110000', '111111111000'],
     blocked: ['0,0', '1,0', '2,0', '3,0', '4,0', '5,0', '6,0', '7,0', '8,0', '9,0', '10,0', '11,0', '0,1', '1,1', '2,1', '3,1', '7,1', '8,1', '0,2', '1,2', '2,2', '3,2', '0,3', '1,3', '2,3', '3,3', '4,3', '0,4', '3,4', '9,4', '0,5', '9,5', '0,6', '0,7', '1,7', '7,7', '8,7', '0,8', '1,8', '7,8', '8,8', '9,8', '0,9', '4,9', '5,9', '8,9', '9,9', '0,10', '0,11'], water: ['3,2', '2,3', '3,3', '4,3', '3,4', '7,7', '8,7', '7,8', '8,8', '9,8', '8,9', '9,9'],
@@ -886,7 +887,28 @@ function newGame() {
   });
   log(`Match start: ${TEAM_NAME.dawn} vs ${TEAM_NAME.dusk}.`);
   Object.values(G.heroes).forEach(h => { if (h.isKing || h.id in STANDEE) return; STANDEE[h.id] = false; const im = new Image(); im.onload = () => { STANDEE[h.id] = true; if (G && G.mode === 'world') render(); }; im.src = pieceSrc(h); });
+  if (M.roam) return startRoam();
   startHeroTurn();
+}
+
+/* ---- free roam (Whisperwood Wilds): walk the 3D wood, a landed slash starts the duel ---- */
+let ROAM = null;
+function startRoam() {
+  G.roam = true; G.mode = 'roam'; render();
+  const units = Object.values(G.heroes).map(h => ({ id: h.id, team: h.team, name: h.name, char: h.def && h.def.char, isKing: h.isKing }));
+  const playerTeam = G.viewerTeam || 'dawn';
+  if (ROAM) { ROAM.stop(); ROAM = null; }
+  const g0 = G;
+  import('./roam/roam.js').then(m => m.start({ units, playerTeam, hold: () => document.getElementById('title') || (G && G.sheet) ? 'hide' : G && G.duelResult ? 'wait' : '', alive: id => !!(G === g0 && hero(id) && hero(id).alive),
+    onClash: (a, d) => { if (G !== g0 || G.over) return; G.roamLast = { a, d }; beginEngage(hero(a), hero(d)); } })).then(r => { if (G === g0) ROAM = r; else r.stop(); })
+    .catch(e => { console.error(e); log('Free roam could not load: ' + e.message); });
+}
+function roamBack() {
+  if (G.over) { if (ROAM) { ROAM.stop(); ROAM = null; } return; }
+  G.mode = 'roam';
+  // knocked-out fighters come back at their base after a short wait
+  Object.values(G.heroes).forEach(h => { if (!h.alive && !h.isKing && !h.roamWait) { h.roamWait = true; const g0 = G; setTimeout(() => { if (G !== g0 || G.over) return; h.alive = true; h.roamWait = false; h.respawnIn = null; h.pendingRespawn = false; h.lp = h.maxLp = CONFIG.startLP; log(`${h.name} is back at base.`); }, 15000); } });
+  if (ROAM) ROAM.resume(G.roamLast || {});
 }
 
 // Fighters start on their own back row: Crystal in the middle, half the team on each side of it.
@@ -1316,7 +1338,7 @@ function sqOf(h) { const B = G.battle; return B && h.ex ? (B.side[h.id] || null)
 function covered(h, ref) { const s = sqOf(h); return !!s && ref === 'm' + LANE[s]; }
 function defOf(h, m) { let d = CARDS[m.id].def; if (m === h.ex && sqOf(h) === 'R') d += CONFIG.wardDef; return d; }
 function supportsFor(f) {
-  if (!CONFIG.allowSupport) return [];
+  if (!CONFIG.allowSupport || G.roam) return [];
   return Object.values(G.heroes).filter(o => o.alive && !o.isKing && o.team === f.team && o.id !== f.id && adjacent(o, f)).map(o => o.id);
 }
 function atkOf(h, m) {
@@ -1329,7 +1351,7 @@ function atkOf(h, m) {
 }
 
 function joinersFor(f, foe) {
-  if (!CONFIG.allowJoin) return [];
+  if (!CONFIG.allowJoin || G.roam) return [];
   return Object.values(G.heroes).filter(o => o.alive && !o.isKing && o.team === f.team && o.id !== f.id && adjacent(o, foe)).map(o => o.id);
 }
 function beginEngage(a, d) {
@@ -1400,7 +1422,8 @@ async function endEngagement(reason) {
   [...B.sides.A, ...B.sides.D].map(hero).forEach(h => { fieldMons(h).forEach(({ mon }) => { mon.boost = 0; mon.attacked = false; }); if (h.alive) h.abilityCd = 0; });
   G.battle = null; G.mode = 'world'; G.ui = {};
   const wasAuto = G.autoDuel; G.autoDuel = false; duelResult([...B.sides.A, ...B.sides.D].map(hero), wasAuto);
-  if (checkWin()) return render();
+  if (checkWin()) { if (G.roam) roamBack(); return render(); }
+  if (G.roam) { render(); return roamBack(); }
   if (!cur().alive) return nextHero();
   render();
 }
@@ -2335,7 +2358,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v2.9</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.0</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
