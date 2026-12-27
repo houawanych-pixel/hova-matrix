@@ -818,6 +818,7 @@ const MAPS = {
     starts: { dusk: [[3, 1], [4, 1], [5, 1], [6, 1]], dawn: [[6, 10], [5, 10], [4, 10], [3, 10]], kingdusk: [4, 0], kingdawn: [5, 11] },
     respawn: { dusk: [[3, 0], [6, 0], [2, 1]], dawn: [[6, 11], [3, 11], [7, 10]] }, amb: 'corealm_amb_meadow_breeze' },
   // Whisperwood forest: one 24x24 mirrored forest cut into four fair 12x12 stages (living forest vs dead forest, river, cliffs)
+  ice_roam: { name: 'Frostpeak Hollow (3D free roam, 3 lanes, ice)', roam: 'ice', ownStarts: true, src: 'assets/maps/whisperwood-tl.jpg', cols: 12, rows: 12, flat: true, rect: [10, 12.903, 80, 77.419], starts: null },
   wood_roam: { name: 'Whisperwood Wilds (3D free roam)', roam: true, ownStarts: true, src: 'assets/maps/whisperwood-tl.jpg', cols: 12, rows: 12, flat: true, rect: [10, 12.903, 80, 77.419], starts: null },
   wood_tl: { name: 'Whisperwood: Mossy Ford (12x12)', ownStarts: true, src: 'assets/maps/whisperwood-tl.jpg', cols: 12, rows: 12, flat: true, three: true, rect: [10, 12.903, 80, 77.419],
     heights: ['000111111111', '000011111111', '000001111111', '100000111111', '110000011111', '111000001111', '111100000111', '111110000011', '111111000001', '111111100000', '111111110000', '111111111000'],
@@ -939,8 +940,29 @@ function addWanderer(cid, deckId, team) {
   for (let i = 0; i < CONFIG.startHand; i++) drawCard(h, true);
   G.heroes[h.id] = h; G.shownLP[h.id] = h.lp;
 }
+// the Crystal gets its own guard deck in free roam: walls and traps. It never moves or flees,
+// and while nobody attacks it, it keeps building its board, so the longer you wait the harder it gets.
+function crystalDeck(h) {
+  const C = Object.entries(CARDS), walls = C.filter(([k, c]) => c.type === 'monster' && c.level <= 4 && c.def >= 1700 && !c.token && !c.extra).sort((a, b) => b[1].def - a[1].def).slice(0, 8).map(e => e[0]);
+  const traps = C.filter(([k, c]) => c.type === 'trap').slice(0, 7).map(e => e[0]), ids = [];
+  walls.forEach(k => ids.push(k, k)); traps.forEach(k => ids.push(k, k));
+  h.deck = ids.map(makeCard); shuffle(h.deck); h.hand = []; for (let i = 0; i < CONFIG.startHand; i++) drawCard(h, true);
+  h.def.role = 'Crystal Guard'; h.def.ability = Object.assign({}, h.def.ability, { text: 'The Crystal guards its base with walls and traps. It never moves or flees, and it builds its board while nobody attacks it. If it is destroyed, its team loses.' });
+}
+function crystalBuild() { // one quiet build step for each Crystal
+  if (!G.roam || G.over || G.mode !== 'roam') return;
+  Object.values(G.heroes).filter(h => h.isKing && h.alive).forEach(h => {
+    if (h.deck.length) h.hand.push(h.deck.pop());
+    const mi = h.mons.findIndex(m => !m), mon = h.hand.filter(c => CARDS[c.id] && CARDS[c.id].type === 'monster' && CARDS[c.id].level <= 4).sort((a, b) => CARDS[b.id].def - CARDS[a.id].def)[0];
+    if (mi >= 0 && mon) { h.hand.splice(h.hand.indexOf(mon), 1); h.mons[mi] = mkMon(mon, 'grd'); }
+    const si = h.st.findIndex(c => !c), tr = h.hand.find(c => CARDS[c.id] && CARDS[c.id].type === 'trap');
+    if (si >= 0 && tr) { h.hand.splice(h.hand.indexOf(tr), 1); h.st[si] = Object.assign({}, tr, { setTag: -1 }); }
+  });
+}
 function startRoam() {
   G.roam = true; G.mode = 'roam';
+  Object.values(G.heroes).filter(h => h.isKing && !h.deck.length).forEach(h => { try { crystalDeck(h); } catch (e) { console.warn('crystal deck', e); } });
+  clearInterval(G.crystalT); { const g0 = G; G.crystalT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.crystalT); if (!document.hidden) crystalBuild(); }, CONFIG.crystalBuildMs || 30000); }
   const foeTeam = (G.viewerTeam || 'dawn') === 'dawn' ? 'dusk' : 'dawn', taken = new Set(Object.values(G.heroes).map(h => h.def && h.def.char)), pool = Object.keys(CHARS).filter(k => !taken.has(k)), decks = Object.keys(DECKS).filter(k => !k.startsWith('my_') && DECKS[k].src && DECKS[k].src.deck);
   for (let i = 0; i < (CONFIG.wanderers ?? 4) && pool.length; i++) { const cid = pool.splice(Math.random() * pool.length | 0, 1)[0]; try { addWanderer(cid, decks[Math.random() * decks.length | 0], foeTeam); } catch (e) { console.warn('wanderer', cid, e); } }
   render();
@@ -948,7 +970,8 @@ function startRoam() {
   const playerTeam = G.viewerTeam || 'dawn';
   if (ROAM) { ROAM.stop(); ROAM = null; }
   const g0 = G;
-  import('./roam/roam.js').then(m => m.start({ units, playerTeam, info: id => { const h = hero(id); return h ? { deck: h.def && DECKS[h.def.deckId] ? DECKS[h.def.deckId].label.split(' (')[0] : '', lp: h.lp, max: h.maxLp, flees: h.flees || 0 } : {}; },
+  import('./roam/roam.js').then(m => m.start({ theme: map().roam === 'ice' ? 'ice' : 'wood', units, playerTeam, info: id => { const h = hero(id); return h ? { deck: h.def && DECKS[h.def.deckId] ? DECKS[h.def.deckId].label.split(' (')[0] : '', lp: h.lp, max: h.maxLp, flees: h.flees || 0 } : {}; },
+    point: (team, n) => { G.pts = G.pts || {}; G.pts[team] = n; log(`${TEAM_NAME[team]}'s Crystal holds the middle: ${n}/20 points.`); if (n >= 20 && !G.over) { G.over = team; G.mode = 'over'; log(`${TEAM_NAME[team]} wins by holding the middle!`); if (ROAM) { ROAM.stop(); ROAM = null; } render(); } },
     hurt: (id, n) => { const h = hero(id); if (!h || !h.alive || G.over) return; h.lp = Math.max(0, h.lp - n); G.shownLP[h.id] = h.lp; if (h.lp <= 0) { h.alive = false; log(`${h.name} was knocked out by a wild animal!`); G.roamLast = {}; roamBack(); } },
     heal: (id, n) => { const h = hero(id); if (!h || !h.alive) return 0; const was = h.lp; h.lp = Math.min(h.maxLp, h.lp + n); G.shownLP[h.id] = h.lp; return h.lp - was; },
     hold: () => document.getElementById('title') || (G && G.sheet) ? 'hide' : G && G.duelResult ? 'wait' : '', alive: id => !!(G === g0 && hero(id) && hero(id).alive),
@@ -1601,7 +1624,7 @@ function reposition(dx, dy) {
   log(`${h.name} shifts position (still touching the enemy, not a retreat).`); render();
 }
 const roamFlee = h => G.roam ? `Flee (half LP, ${3 - (h.flees || 0)} left)` : `Retreat (-${CONFIG.retreatCost})`;
-const fleeOk = h => !G.roam || (h.flees || 0) < 3;
+const fleeOk = h => !G.roam || (!h.isKing && (h.flees || 0) < 3);
 function retreat(dest) {
   const B = G.battle; const h = hero(B.turnOwner); if (!canOpen(h.id) || B.attackedThisTurn || !fleeOk(h)) return;
   if (G.roam) { // free roam: fleeing costs half your life points, three times a match at most
@@ -2417,7 +2440,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.8</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.9</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();

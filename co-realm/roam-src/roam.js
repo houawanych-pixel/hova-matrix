@@ -18,9 +18,13 @@ const segD = (x, z, P) => { let b = 1e9; for (let i = 0; i < P.length - 1; i++) 
 export const BASE = { dawn: [22, 78], dusk: [W - 22, D - 78] };
 // trails from each base to the fords and the middle
 const TR0 = [[[22, 78], [24, 66], [27, 54], [30, 40]], [[22, 78], [34, 72], [46, 62], [50, 51]], [[22, 78], [38, 84], [58, 84], [72, 76], [W - 30, D - 37.5]]];
-const TRAILS = [...TR0, ...TR0.map(p => p.map(([x, z]) => [W - x, D - z]))];
+const WOOD_TRAILS = [...TR0, ...TR0.map(p => p.map(([x, z]) => [W - x, D - z]))];
+// three lanes like a battle arena: top, middle and bottom, base to base (the bottom lane is the top lane turned round)
+const TOP = [[22, 78], [13, 62], [12, 30], [16, 14], [34, 11], [62, 12], [78, 22]];
+const LANES = [TOP, TOP.map(([x, z]) => [W - x, D - z]), [[22, 78], [36, 64], [50, 50], [64, 36], [78, 22]]];
+let TRAILS = WOOD_TRAILS;
 // Evertail's way: flat meadow, raised plateaus with rock cliffs, a high wooded rim, trails cut through at ground level
-function half(x, z) { return fbm(x * .05 + 21, z * .05); }
+function half(x, z) { return fbm(x * .05 + TH.off, z * .05 + (TH.off - 21) * .7); }
 const RING = [CX, CZ, 6.5];
 const FIRE_SPOTS = [[BASE.dawn[0] + 5, BASE.dawn[1] + 3], [BASE.dusk[0] - 5, BASE.dusk[1] - 3], [CX + RING[2] + 2.5, CZ - 1.5], [CX - RING[2] - 2.5, CZ + 1.5]];
 function shape(x, z) {
@@ -31,7 +35,11 @@ function shape(x, z) {
   if (e < 3 + n * 1.2) lv = 2; else if (e < 6 + n * 2) lv = 1;
   const hl = (half(x, z) + half(W - x, D - z)) * .5; if (hl > .2 && e > 7) lv = Math.max(lv, 1); if (hl > .48 && e > 7) lv = 2;
   for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15 + n * 1.5) lv = 0;
-  if (rr < 2.4) lv = 0;
+  if (TH.lanes) { // high snowy ground between the lanes, cut open at the lanes, the animal camps and the bases
+    lv = e < 3 + n * 1.2 ? 2 : 1; for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15 + n * 1.5) lv = 0;
+    for (const [, hx, hz] of HERDS) if (Math.min(Math.hypot(x - hx, z - hz), Math.hypot(x - W + hx, z - D + hz)) < 5.5 + n) lv = 0;
+    if (Math.hypot(x - CX, z - CZ) < RING[2] + 3 + n) lv = 0; if (rr < 4.2) lv = 0; }
+  else if (rr < 2.4) lv = 0;
   if (Math.hypot(x - RING[0], z - RING[1]) < RING[2] + 1.5 + n) return 0; // the ring stands on an island crossing
   // the river and its fords
   const rd = segD(x, z, RIV), w = 2.5 + n * .8;
@@ -40,17 +48,27 @@ function shape(x, z) {
   return lv * 1.7;
 }
 const H = new Float32Array(GX * GZ), road = new Float32Array(GX * GZ); const at = (i, j) => clamp(j, 0, GZ - 1) * GX + clamp(i, 0, GX - 1);
-function makeLand() { for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const x = i / R, z = j / R, k = at(i, j); H[k] = shape(x, z); let rr = 9; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); road[k] = 1 - ss(.9, 1.9, rr + fbm(x * .8, z * .8) * .5); }
+function makeLand() { for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const x = i / R, z = j / R, k = at(i, j); H[k] = shape(x, z); let rr = 9; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); road[k] = 1 - ss(TH.lanes ? 2.8 : .9, TH.lanes ? 4 : 1.9, rr + fbm(x * .8, z * .8) * .5); }
   { const rm = (x, z) => fbm(x * .21 + 40, z * .21) + fbm((W - x) * .21 + 40, (D - z) * .21) > .5, dist = new Float32Array(GX * GZ).fill(99), q = [];
     for (let k = 0; k < H.length; k++) if (Math.abs(H[k] - 1.7) < .1) { dist[k] = 0; q.push(k); }
     for (let h = 0; h < q.length; h++) { const k = q[h], i = k % GX, j = k / GX | 0; for (const [p2, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = at(i + p2, j + q2); if (dist[n] > dist[k] + 1 && Math.abs(H[n]) < .1 && dist[k] < 6) { dist[n] = dist[k] + 1; q.push(n); } } }
     for (let k = 0; k < H.length; k++) if (dist[k] > 0 && dist[k] <= 6 && Math.abs(H[k]) < .1 && rm((k % GX) / R, (k / GX | 0) / R)) H[k] = 1.7 * (1 - dist[k] / 7); }
   for (let p = 0; p < 2; p++) { const C = H.slice(); for (let j = 1; j < GZ - 1; j++) for (let i = 1; i < GX - 1; i++) { const k = at(i, j), n = [C[k - 1], C[k + 1], C[k - GX], C[k + GX]]; if (n.filter(v => Math.abs(v - C[k]) < .3).length < 2) { n.sort((a, b) => a - b); H[k] = n[1]; } } } }
 export const hAt = (x, z) => { const fx = clamp(x * R, 0, GX - 1.001), fz = clamp(z * R, 0, GZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = H[at(i, j)], b = H[at(i + 1, j)], c = H[at(i, j + 1)], d = H[at(i + 1, j + 1)]; if (Math.max(a, b, c, d) - Math.min(a, b, c, d) > .62) return H[at(Math.round(fx), Math.round(fz))]; return lerp(lerp(H[at(i, j)], H[at(i + 1, j)], u), lerp(H[at(i, j + 1)], H[at(i + 1, j + 1)], u), v); };
-const WATER = -.36, deep = (x, z) => hAt(x, z) < -.6;
+const WATER = -.36, deep = (x, z) => !TH.ice && hAt(x, z) < -.6;
+/* stage themes: same build method, different land */
+const THEMES = {
+  wood: { name: 'Whisperwood Wilds', off: 21, sky: 0x9fc4e0, fog: [40, 75], hemi: [0xe6f0ff, 0x8c8a5a, 1.75], sun: [0xfff0d2, 2.5],
+    trees: ['normal_tree_2', 'normal_tree_3', 'pine_tree_1', 'pine_tree_2', 'maple_tree_1', 'maple_tree_2'], bushes: ['bush', 'bush_flowers', 'bush_large', 'plant_1', 'plant_2', 'flower_1_clump', 'flower_2_clump', 'plant_flowers'],
+    leaf: { normal: [.42, .66, .36], pine: [.3, .62, .5], maple: [1.05, .82, .72], bush: [.42, .68, .34], plant: [.78, 1, .62], flower: [1, 1, 1] }, apples: true },
+  ice: { name: 'Frostpeak Hollow', ice: true, lanes: true, off: 57, sky: 0xc9dbea, fog: [30, 66], hemi: [0xeef6ff, 0x8a9aae, 1.9], sun: [0xf4f8ff, 2.2],
+    trees: ['pine_tree_1', 'pine_tree_2', 'pine_tree_1', 'pine_tree_2', 'pine_tree_1', 'normal_tree_3'], bushes: ['bush', 'bush_large', 'bush', 'plant_2'],
+    leaf: { normal: [1.25, 1.35, 1.45], pine: [1.2, 1.35, 1.45], bush: [1.3, 1.4, 1.5], plant: [1.2, 1.35, 1.5] }, apples: false,
+    beasts: { boar: 'wolf', elephant: 'bear' }, names: { wolf: 'Frost Wolf', bear: 'White Bear', tiger: 'Snow Tiger', horse: 'Black Horse' } } };
+let TH = THEMES.wood;
 
 /* ---------- build the world mesh ---------- */
-const solids = [], BUSH = [], FIRES = [], APPLES = []; let SG = {};
+const solids = [], BUSH = [], FIRES = [], APPLES = [], CRYS = {}; let SG = {};
 const sgAdd = s => { for (let i = (s.x - s.r - 1) >> 2; i <= (s.x + s.r + 1) >> 2; i++) for (let j = (s.z - s.r - 1) >> 2; j <= (s.z + s.r + 1) >> 2; j++) (SG[i + '|' + j] ??= []).push(s); };
 async function buildWorld(scene) {
   solids.length = 0; SG = {}; makeLand();
@@ -59,41 +77,43 @@ async function buildWorld(scene) {
   const P = [], Q = [], U = [], I = [];
   for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), x = i / R, z = j / R, h = H[k], n = fbm(x * .16, z * .16), n2 = noise(x * 1.1, z * 1.1);
     P.push(x, h + noise(x * .5, z * .5) * .04, z); U.push(x / 3.4, z / 3.4);
-    C.setRGB(.25 + n * .07 + n2 * .035, .47 + n * .11 + n2 * .05, .085 + n * .03);
+    if (TH.ice) { const v = .74 + n * .07 + n2 * .03; C.setRGB(v * .95, v * .98, v * 1.04); C.lerp(new THREE.Color(.66, .7, .76), road[k] * .7); if (h < -.2) C.lerp(new THREE.Color(.62, .82, .92), ss(-.2, -.6, h)); }
+    else { C.setRGB(.25 + n * .07 + n2 * .035, .47 + n * .11 + n2 * .05, .085 + n * .03);
     C.lerp(new THREE.Color(.56, .4, .22), road[k] * .85); // dirt trails
-    if (h < -.2) C.lerp(new THREE.Color(.62, .55, .38), ss(-.2, -.7, h)); // wet sand by the river
+    if (h < -.2) C.lerp(new THREE.Color(.62, .55, .38), ss(-.2, -.7, h)); } // wet sand by the river
     const sl = Math.hypot(H[at(i + 1, j)] - H[at(i - 1, j)], H[at(i, j + 1)] - H[at(i, j - 1)]) * R * .5; C.lerp(new THREE.Color(.45, .42, .38), ss(.55, 1, sl) * .8);
     Q.push(C.r, C.g, C.b); }
   for (let j = 0; j < GZ - 1; j++) for (let i = 0; i < GX - 1; i++) { const a = j * GX + i; I.push(a, a + GX, a + 1, a + 1, a + GX, a + GX + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Q, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals(); { const nn = geo.attributes.normal; for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j); let st = 0; for (const [p, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) st = Math.max(st, Math.abs(H[at(i + p, j + q2)] - H[k])); if (st > .62) nn.setXYZ(j * GX + i, 0, 1, 0); } }
-  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: gt, vertexColors: true })); ground.receiveShadow = true; g.add(ground);
+  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(TH.ice ? { vertexColors: true } : { map: gt, vertexColors: true })); ground.receiveShadow = true; g.add(ground);
   { const rt = tex(A + 'rock.webp', 1), rc = rng(3), cols = [0, 1, 2].map(k => { const M = new Mason(), q = rng(k + 3); M.turn(0, 0, 0, [[.36, 0], [.39, .3], [.36, .62], [.38, .86], [.33, .96], [.2, 1]], 7, [1, 1, 1], .22, q); return M.geo(); }), cb = [[], [], []];
     for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), h = H[k]; let lo = h, dx = 0, dz = 0; for (const [p, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const v = H[at(i + p, j + q2)]; if (h - v > .62) { lo = Math.min(lo, v); dx += p; dz += q2; } } if (lo === h) continue; const l = Math.hypot(dx, dz) || 1; cb[rc() * 3 | 0].push([i / R + dx / l * .27 + (rc() - .5) * .14, lo - .15, j / R + dz / l * .27 + (rc() - .5) * .14, h + .03 + rc() * .16 - lo + .15, rc()]); }
     const cm = seeThrough(new THREE.MeshLambertMaterial({ map: rt, vertexColors: true })), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), upv = new V3(0, 1, 0), cc = new THREE.Color();
-    cb.forEach((a, k) => { const im = new THREE.InstancedMesh(cols[k], cm, a.length); a.forEach(([x, y, z, h, s2], i) => { const w2 = .78 + s2 * .42; m4.compose(new V3(x, y, z), qq.setFromAxisAngle(upv, s2 * 19), new V3(w2, h, w2)); im.setMatrixAt(i, m4); const nn = .85 + s2 * .5; im.setColorAt(i, cc.setRGB(1.3 * nn, .86 * nn, .5 * nn)); }); im.castShadow = im.receiveShadow = true; g.add(im); }); }
+    cb.forEach((a, k) => { const im = new THREE.InstancedMesh(cols[k], cm, a.length); a.forEach(([x, y, z, h, s2], i) => { const w2 = .78 + s2 * .42; m4.compose(new V3(x, y, z), qq.setFromAxisAngle(upv, s2 * 19), new V3(w2, h, w2)); im.setMatrixAt(i, m4); const nn = .85 + s2 * .5; im.setColorAt(i, TH.ice ? cc.setRGB(1.05 * nn, 1.15 * nn, 1.3 * nn) : cc.setRGB(1.3 * nn, .86 * nn, .5 * nn)); }); im.castShadow = im.receiveShadow = true; g.add(im); }); }
   // water with a soft moving shine
   const wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: fade.uT },
     vertexShader: 'varying vec3 vp;void main(){vp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'uniform float t;varying vec3 vp;void main(){float w=sin(vp.x*1.3+t*1.4)*sin(vp.z*1.1-t*1.1)*.5+.5;vec3 c=mix(vec3(.13,.36,.43),vec3(.36,.66,.7),w*.35);gl_FragColor=vec4(c,.82);}' });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 1, 1).rotateX(-Math.PI / 2), wm); water.position.set(CX, WATER, CZ); g.add(water);
+  if (TH.ice) wm.fragmentShader = 'uniform float t;varying vec3 vp;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float cr(vec2 p){vec2 i=floor(p),f=fract(p);float d=1.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=vec2(h(i+g),h(i+g+7.));d=min(d,length(g+o-f));}return d;}void main(){float c=smoothstep(.04,.0,abs(cr(vp.xz*.45)-cr(vp.xz*.45+.03)));float s=sin(vp.x*.7+vp.z*.4+t*.3)*.5+.5;vec3 col=mix(vec3(.66,.86,.94),vec3(.86,.96,1.),s*.4)+c*.25;gl_FragColor=vec4(col,.9);}';
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 1, 1).rotateX(-Math.PI / 2), wm); water.position.set(CX, TH.ice ? -.33 : WATER, CZ); g.add(water);
   // trees, bushes, rocks: placed on one half, copied to the other half turned round
   const r = rng(7), bins = {};
   const free = (x, z, m) => !solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + m);
-  const clear = (x, z) => { let rr = 99; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); if (rr < 2.6) return false; if (segD(x, z, RIV) < 4) return false; for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15) return false; if (Math.hypot(x - CX, z - CZ) < RING[2] + 1) return false; if (FIRE_SPOTS.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 2.6)) return false; return true; };
+  const clear = (x, z) => { let rr = 99; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); if (rr < (TH.lanes ? 4.6 : 2.6)) return false; if (segD(x, z, RIV) < 4) return false; for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15) return false; if (Math.hypot(x - CX, z - CZ) < RING[2] + 1) return false; if (FIRE_SPOTS.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 2.6)) return false; return true; };
   const edge = (x, z) => { const h = hAt(x, z); return [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].some(([p, q2]) => Math.abs(hAt(x + p, z + q2) - h) > .5) || h < -.2; };
   const put = (n, x, z, s, a, solid) => { (bins[n] ??= []).push([x, hAt(x, z), z, s, a]); if (solid) solids.push({ x, z, r: solid }); };
   BUSH.length = 0;
-  const TREES = ['normal_tree_2', 'normal_tree_3', 'pine_tree_1', 'pine_tree_2', 'maple_tree_1', 'maple_tree_2'];
+  const TREES = TH.trees;
   for (let t = 0; t < 9000; t++) { const x = 1 + r() * (W - 2), z = 1 + r() * (D - 2); if (x + z > W || edge(x, z)) continue; // north-west half; mirrored below
     const e = Math.min(x, z, W - x, D - z), den = fbm(x * .06 + 5, z * .06) * 1.4 + (e < 9 ? 1.2 : 0) + (hAt(x, z) > 1 ? .35 : 0); if (!clear(x, z) && e > 6) continue;
     const roll = r(), a = r() * TAU;
-    if (r() < ss(-.4, .25, den) * .92 && free(x, z, 1.35)) { const n = TREES[(fbm(x * .03, z * .03) > 0 ? 2 : 0) + (r() * 2 | 0) + (r() < .12 ? 2 : 0)] || TREES[0], s = .85 + r() * .5; put(n, x, z, s, a, .45 * s); put(n, W - x, D - z, s, a + Math.PI, .45 * s); continue; }
+    if (r() < ss(-.4, .25, den) * .92 && free(x, z, 1.35)) { const n = TREES[(fbm(x * .03, z * .03) > 0 ? 2 : 0) + (r() * 2 | 0) + (r() < .12 ? 2 : 0)] || TREES[0], s = .85 + r() * .5; put(n, x, z, s, a, .24 * s); put(n, W - x, D - z, s, a + Math.PI, .24 * s); continue; }
     if (roll < .08 && free(x, z, 1)) { const n = 'rock_' + (1 + (r() * 5 | 0)), s = .7 + r() * .8; put(n, x, z, s, a, .55 * s); put(n, W - x, D - z, s, a + Math.PI, .55 * s); continue; }
-    if (roll < .4) { const n = ['bush', 'bush_flowers', 'bush_large', 'plant_1', 'plant_2', 'flower_1_clump', 'flower_2_clump', 'plant_flowers'][r() * 8 | 0], s = .7 + r() * .5; put(n, x, z, s, a, 0); put(n, W - x, D - z, s, a + Math.PI, 0); } }
+    if (roll < .4) { const n = TH.bushes[r() * TH.bushes.length | 0], s = .7 + r() * .5; put(n, x, z, s, a, 0); put(n, W - x, D - z, s, a + Math.PI, 0); } }
   window.__bins = Object.fromEntries(Object.entries(bins).map(([k, v]) => [k, v.length]));
-  const leaf = { normal: [.42, .66, .36], pine: [.3, .62, .5], maple: [1.05, .82, .72], bush: [.42, .68, .34], plant: [.78, 1, .62], flower: [1, 1, 1] }, mats = {}; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0);
+  const leaf = TH.leaf, mats = {}; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0);
   for (const n in bins) { const o = nat.scene.getObjectByName(n); if (!o) continue; o.updateWorldMatrix(true, true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); });
-    for (const m of parts) { const lf = m.material.alphaTest > 0, fam = n.split('_')[0]; const mat = mats[(lf ? fam : '') + m.material.name] ??= seeThrough(toLambert(m.material, lf && leaf[fam] ? { color: new THREE.Color(...leaf[fam]) } : { color: /rock/.test(n) ? new THREE.Color(1.5, 1.45, 1.4) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0);
+    for (const m of parts) { const lf = m.material.alphaTest > 0, fam = n.split('_')[0]; const mat = mats[(lf ? fam : '') + m.material.name] ??= seeThrough(toLambert(m.material, lf && leaf[fam] ? { color: new THREE.Color(...leaf[fam]) } : { color: /rock/.test(n) ? (TH.ice ? new THREE.Color(1.5, 1.6, 1.75) : new THREE.Color(1.5, 1.45, 1.4)) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0);
       const im = new THREE.InstancedMesh(m.geometry, mat, bins[n].length); bins[n].forEach(([x, y, z, s, a], i) => { m4.compose(new V3(x, y - .05, z), q.setFromAxisAngle(up, a), new V3(s, s, s)).multiply(m.matrixWorld); im.setMatrixAt(i, m4); if (/^bush|^plant/.test(n)) { let b = BUSH.find(b => b.x === x && b.z === z); if (!b) BUSH.push(b = { x, z, y, parts: [], cut: 0 }); b.parts.push([im, i]); } }); im.castShadow = true; im.receiveShadow = true; g.add(im); } }
   // a village round each base: Evertail's houses, the same layout turned round for the other side
   { const hm = {}, HO = [['b12', -9, 3, 5.4, .3], ['b20', -4, 9.5, 4.7, -.4], ['b01', 4.5, 10.5, 5.2, .9], ['b06', -10.5, -4.5, 4.6, 1.7], ['b17', 10.5, 4, 4.6, -.2], ['b09', -3.5, -10.5, 5, 2.4]];
@@ -109,14 +129,14 @@ async function buildWorld(scene) {
       const lt = new THREE.PointLight(0xff9a40, 6, 7, 1.6); lt.position.y = 1; f.add(lt); f.position.set(x, y, z); g.add(f); FIRES.push({ x, z, lt }); solids.push({ x, z, r: .55 }); } }
   // apple trees: slash the trunk to shake an apple loose; each apple gives life points
   { APPLES.length = 0; const tr = nat.scene.getObjectByName('normal_tree_2'), aG = new THREE.SphereGeometry(.13, 8, 6), aM = new THREE.MeshLambertMaterial({ color: 0xd8241c, emissive: 0x3a0503 });
-    const AT = [[30, 70], [46, 76], [20, 56], [56, 92], [36, 46]];
+    const AT = TH.apples ? [[30, 70], [46, 76], [20, 56], [56, 92], [36, 46]] : [];
     for (const [x0, z0] of [...AT, ...AT.map(([x, z]) => [W - x, D - z])]) { let x = x0, z = z0; for (let k = 0; k < 30 && (blocked(x, z, 1.4) || hAt(x, z) < -.2); k++) { x = x0 + Math.cos(k * 2.4) * k * .3; z = z0 + Math.sin(k * 2.4) * k * .3; }
       const t = new THREE.Group(); if (tr) { tr.updateWorldMatrix(true, true); tr.traverse(m => { if (m.isMesh) { const lf = m.material.alphaTest > 0, mm = new THREE.Mesh(m.geometry, seeThrough(toLambert(m.material, { color: lf ? new THREE.Color(.34, .55, .28) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0)); mm.applyMatrix4(m.matrixWorld); mm.castShadow = true; t.add(mm); } }); }
       const bb = new THREE.Box3().setFromObject(t), hgt = bb.max.y - bb.min.y, fruit = [];
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .3, r = .9 + (i % 3) * .35, ap = new THREE.Mesh(aG, aM); ap.position.set(Math.cos(a) * r * 1.3, hgt * (.78 + (i % 2) * .12), Math.sin(a) * r * 1.3); t.add(ap); fruit.push(ap); }
       t.position.set(x, hAt(x, z) - .05, z); g.add(t); solids.push({ x, z, r: .5 }); APPLES.push({ x, z, t, fruit, left: 3, cd: 0, hgt }); } }
   // a crystal at each base (the side's king)
-  const cg = decorGeo('x_crystal'); for (const t in BASE) { const [x, z] = BASE[t], m = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, color: TEAMC[t], emissive: TEAMC[t], emissiveIntensity: .35 })); m.scale.setScalar(1.6); m.position.set(x, hAt(x, z), z); m.castShadow = true; g.add(m); solids.push({ x, z, r: 1.1, king: t }); }
+  const cg = decorGeo('x_crystal'); for (const t in BASE) { const [x, z] = BASE[t], m = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, color: TEAMC[t], emissive: TEAMC[t], emissiveIntensity: .35 })); m.scale.setScalar(1.6); m.position.set(x, hAt(x, z), z); m.castShadow = true; g.add(m); CRYS[t] = { t, m, x, z, inC: 0, pts: 0 }; }
   { const pg = decorGeo('x_pillar'), pm = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex(A + 'rock.webp', 1) }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2, x = RING[0] + Math.cos(a) * (RING[2] - .8), z = RING[1] + Math.sin(a) * (RING[2] - .8), m = new THREE.Mesh(pg, pm); m.position.set(x, hAt(x, z), z); m.scale.setScalar(i % 2 ? .9 : 1.15); m.castShadow = true; g.add(m); solids.push({ x, z, r: .5 }); } }
   SG = {}; solids.forEach(sgAdd);
   return g;
@@ -149,8 +169,9 @@ function makeUnit(scene, u) {
 
 /* ---------- the roam session ---------- */
 export async function start(o) {
+  TH = THEMES[o.theme] || THEMES.wood; TRAILS = TH.lanes ? LANES : WOOD_TRAILS;
   const host = document.createElement('div'); host.id = 'roam'; host.innerHTML = `<canvas></canvas>
-  <div class="rm-top"><b>Whisperwood Wilds</b><span class="rm-msg"></span></div>
+  <div class="rm-top"><b>${TH.name}</b><span class="rm-msg"></span></div>
   <div class="rm-stick"><i></i></div>
   <div class="rm-btns"><button data-k="atk">⚔<small>SLASH</small></button><button data-k="blk">🛡<small>BLOCK</small></button><button data-k="roll">↯<small>DODGE</small></button><button data-k="jump" class="sm">⤒<small>JUMP</small></button><button data-k="swap" class="sm">⇄<small>SWAP</small></button></div>
   <div class="rm-help">Tap SLASH for a 3-hit combo, hold and let go to SPIN, JUMP then SLASH for a jump attack. Land a hit on a dueler to start the duel. DODGE rolls clear; BLOCK as the blade lands to PARRY.</div>`;
@@ -165,16 +186,16 @@ export async function start(o) {
   #roam .rm-help{position:absolute;left:12px;right:12px;bottom:4px;color:#cde;font-size:11px;text-align:center;opacity:.8;pointer-events:none}`;
   document.head.append(css); document.body.append(host);
   const R3 = new THREE.WebGLRenderer({ canvas: host.querySelector('canvas'), antialias: true }); R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fc4e0); scene.fog = new THREE.Fog(0x9fc4e0, 40, 75);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(TH.sky); scene.fog = new THREE.Fog(TH.sky, TH.fog[0], TH.fog[1]);
   const cam = new THREE.PerspectiveCamera(30, 1, .5, 120);
   const size = () => { R3.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); R3.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
-  const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x8c8a5a, 1.75), sun = new THREE.DirectionalLight(0xfff0d2, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(hemi, sun, sun.target);
+  const hemi = new THREE.HemisphereLight(...TH.hemi), sun = new THREE.DirectionalLight(...TH.sun); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(hemi, sun, sun.target);
   const [, w] = await Promise.all([loadClips(), glb('weapons'), buildWorld(scene)]); wep = await glb('weapons');
   // place the fighters around their base
   let wi = 0; const units = o.units.filter(u => !u.isKing).map((u, i, l) => { if (u.wander) { const [hx, hz] = WSPOTS[wi++ % WSPOTS.length]; return makeUnit(scene, { ...u, x: hx, z: hz, home: [hx, hz] }); } const k = l.filter(v => v.team === u.team).indexOf(u), [bx, bz] = BASE[u.team], s = u.team === 'dawn' ? 1 : -1, a = Math.PI / 4 + (k - 1) * .55; return makeUnit(scene, { ...u, x: bx + Math.cos(a) * 4.5 * s, z: bz - Math.sin(a) * 4.5 * s }); });
   // the beasts
   const beasts = [], meat = [], spot = (x, z) => { for (let k = 0; k < 40; k++) { const a = k * 2.4, r = k * .3, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (!blocked(X, Z, .7) && hAt(X, Z) > -.2) return [X, Z]; } return [x, z]; };
-  for (const [t, x, z] of [...HERDS, ...HERDS.map(([t, x, z]) => [t, W - x, D - z])]) { const [X, Z] = spot(x, z), d = BEAST[t], Ab = new Actor(t, 'q', { blob: d.r * 1.15 }); scene.add(Ab.root); beasts.push({ t, d, A: Ab, x: X, z: Z, hx: X, hz: Z, hp: d.hp, a: Math.random() * TAU, st: 'idle', T: Math.random() * 3, kx: 0, kz: 0, cd: 0 }); }
+  for (const [t0, x, z] of [...HERDS, ...HERDS.map(([t, x, z]) => [t, W - x, D - z])]) { const t = (TH.beasts && TH.beasts[t0]) || t0, [X, Z] = spot(x, z), d = { ...BEAST[t], name: (TH.names && TH.names[t]) || BEAST[t].name }, Ab = new Actor(t, 'q', { blob: d.r * 1.15 }); scene.add(Ab.root); beasts.push({ t, d, A: Ab, x: X, z: Z, hx: X, hz: Z, hp: d.hp, a: Math.random() * TAU, st: 'idle', T: Math.random() * 3, kx: 0, kz: 0, cd: 0 }); }
   let carried = 0;
   const kings = Object.fromEntries(o.units.filter(u => u.isKing).map(u => [u.team, u]));
   let me = units.find(u => u.player) || units.find(u => u.team === o.playerTeam);
@@ -206,8 +227,8 @@ export async function start(o) {
   const jump = u => { if (!['idle', 'run'].includes(u.st)) return; u.vy = JUMPV; u.y = 0; act(u, 'jump'); u.A.play('Jump_Loop', { fade: .08 }); };
   const roll = (u, dx, dz) => { if (!['idle', 'run', 'block'].includes(u.st)) return; const l = Math.hypot(dx, dz); u.ra = l > .2 ? Math.atan2(dx, dz) : u.a + Math.PI; u.a = u.ra; act(u, 'roll'); u.A.play('Roll', { once: 1, re: 1, speed: 1.5, fade: .05 }); };
   const block = (u, on) => { if (on && ['idle', 'run'].includes(u.st)) { act(u, 'block'); u.bk0 = T; u.A.play('Block', { fade: .06 }); } else if (!on && u.st === 'block') { act(u, 'idle'); } };
-  const kingNear = u => { const t = u.team === 'dawn' ? 'dusk' : 'dawn', [x, z] = BASE[t]; return kings[t] && o.alive(kings[t].id) && Math.hypot(x - u.x, z - u.z) < 3.2 ? { x, z, id: kings[t].id } : null; };
-  let paused = false, T = 0, OV = null, hudT = 0;
+  const kingNear = u => { const t = u.team === 'dawn' ? 'dusk' : 'dawn', c = CRYS[t]; return c && kings[t] && o.alive(kings[t].id) && Math.hypot(c.x - u.x, c.z - u.z) < 3.2 ? { x: c.x, z: c.z, id: kings[t].id } : null; };
+  let paused = false, T = 0, OV = null, hudT = 0, roundT = 0, round = 1; const ROUND_S = o.roundSec || 20, WIN_PTS = o.winPts || 20;
   const clash = (a, dId, why) => { paused = true; AU && AU.log(`${a.name} starts a duel with ${dId} (${why})`); msg(why || 'DUEL!'); host.querySelector('canvas').style.filter = 'brightness(1.6)'; setTimeout(() => { host.style.display = 'none'; host.querySelector('canvas').style.filter = ''; o.onClash(a.id, dId); }, 650); };
   function strike(u) { // the blade comes down: dodge, parry, block or hit
     const M = MOVES[u.mv], kg = kingNear(u); const tg = units.filter(e => live(e) && e.team !== u.team).find(e => { const dx = e.x - u.x, dz = e.z - u.z; return Math.hypot(dx, dz) < M.reach && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; });
@@ -284,7 +305,7 @@ export async function start(o) {
     ctxB.textContent = t; ctxB.style.display = t ? '' : 'none'; }
   /* your life points and food, top left */
   const hudE = document.createElement('div'); hudE.className = 'rm-hud'; host.append(hudE);
-  function hudUp() { const i = o.info ? o.info(me.id) : {}, mx = i.max || 8000, lp = i.lp ?? mx; hudE.innerHTML = `<b>${me.name}</b><span>${lp} LP</span><i><s style="transform:scaleX(${clamp(lp / mx, 0, 1)})"></s></i>${carried ? `<em>🍖 ${carried}</em>` : ''}${me.ride && me.ride.tame ? `<em>on ${me.ride.d.name}</em>` : ''}`; }
+  function hudUp() { const i = o.info ? o.info(me.id) : {}, mx = i.max || 8000, lp = i.lp ?? mx; const pb = CRYS.dawn ? `<em>Round ${round} · Blue ${CRYS.dawn.pts} · Red ${CRYS.dusk.pts} / ${WIN_PTS}</em>` : ''; hudE.innerHTML = `<b>${me.name}</b><span>${lp} LP</span><i><s style="transform:scaleX(${clamp(lp / mx, 0, 1)})"></s></i>${carried ? `<em>🍖 ${carried}</em>` : ''}${me.ride && me.ride.tame ? `<em>on ${me.ride.d.name}</em>` : ''}<br>${pb}`; }
   /* the computer's fighters */
   function brain(u, dt) {
     u.think -= dt; const foes = units.filter(e => live(e) && e.team !== u.team && !(u.wander && e.wander));
@@ -296,7 +317,7 @@ export async function start(o) {
     { const bb = beasts.find(b => b.d.mean && !b.tame && b.st !== 'dead' && b.st !== 'tired' && b.foe !== undefined && Math.hypot(b.x - u.x, b.z - u.z) < 1.6 + b.d.r); if (bb && u.cd <= 0) { u.a = Math.atan2(bb.x - u.x, bb.z - u.z); u.cd = .8; swing(u); return [0, 0]; } }
     let tg = foes.sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]; let tx, tz;
     if (u.wander) { if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 9 && Math.hypot(tg.x - u.home[0], tg.z - u.home[1]) < 20) { tx = tg.x; tz = tg.z; } else { tg = null; if (!u.wp || Math.hypot(u.wp[0] - u.x, u.wp[1] - u.z) < 1.5 || Math.random() < dt * .08) { const a = Math.random() * TAU, r = 3 + Math.random() * 9; u.wp = [u.home[0] + Math.cos(a) * r, u.home[1] + Math.sin(a) * r]; } [tx, tz] = u.wp; if (Math.hypot(tx - u.x, tz - u.z) < 2.5) return [0, 0]; } }
-    else if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 26) { tx = tg.x; tz = tg.z; } else { const t = u.team === 'dawn' ? 'dusk' : 'dawn'; [tx, tz] = BASE[t]; tg = null; }
+    else if (tg && Math.hypot(tg.x - u.x, tg.z - u.z) < 26) { tx = tg.x; tz = tg.z; } else { const t = u.team === 'dawn' ? 'dusk' : 'dawn'; tx = CRYS[t].x; tz = CRYS[t].z; tg = null; }
     const d = Math.hypot(tx - u.x, tz - u.z);
     if (tg && d < 1.55 && (u.st === 'counter' || (u.cd <= 0 && u.think <= 0))) { u.think = .4 + Math.random() * .8; u.cd = 1.2 + Math.random(); swing(u); if (Math.random() < .5) u.queue = 'a2'; return [0, 0]; }
     if (tg && d > 3 && d < 4.5 && u.cd <= 0 && Math.random() < dt * .8) { u.cd = 2.5; jump(u); u.jumpAt = T + .18; }
@@ -330,9 +351,18 @@ export async function start(o) {
       else if (u.st === 'counter' && T > u.ctr) act(u, 'idle');
       if (u.kx || u.kz) { move(u, u.kx * dt, u.kz * dt); u.kx = damp(u.kx, 0, 8, dt); u.kz = damp(u.kz, 0, 8, dt); if (Math.abs(u.kx) + Math.abs(u.kz) < .05) u.kx = u.kz = 0; }
       const sp = Math.hypot(mx, mz);
-      u.vx = mx * SPEED; u.vz = mz * SPEED; if (sp > .1) { const wet = hAt(u.x, u.z) < -.2 ? .55 : 1; move(u, mx * SPEED * wet * dt, mz * SPEED * wet * dt); if (u.st !== 'block') u.a += angD(u.a, Math.atan2(mx, mz)) * Math.min(1, dt * 14); }
+      u.vx = mx * SPEED; u.vz = mz * SPEED; const onIce = TH.ice && hAt(u.x, u.z) < -.2; if (onIce) { u.ix = damp(u.ix || 0, mx * SPEED * 1.1, 1.4, dt); u.iz = damp(u.iz || 0, mz * SPEED * 1.1, 1.4, dt); if (move(u, u.ix * dt, u.iz * dt)) { u.ix *= -.3; u.iz *= -.3; } } else { u.ix = u.iz = 0; } if (sp > .1 && !onIce) { const wet = hAt(u.x, u.z) < -.2 ? .55 : 1; move(u, mx * SPEED * wet * dt, mz * SPEED * wet * dt); } if (sp > .1 && u.st !== 'block') u.a += angD(u.a, Math.atan2(mx, mz)) * Math.min(1, dt * 14);
       if (['idle', 'run', 'counter'].includes(u.st)) { const want = sp > .1 ? 'Jog_Fwd_Loop' : 'Sword_Idle'; if (u.st !== 'counter' || sp > .1) u.A.play(want, { speed: sp > .1 ? .8 + sp * .5 : 1 }); u.st = u.st === 'counter' ? 'counter' : sp > .1 ? 'run' : 'idle'; }
       ux(u).position.set(u.x, hAt(u.x, u.z) + (u.y || 0), u.z); u.A.inner && (u.A.inner.rotation.y = u.a); u.A.update(dt); }
+    // Crystals float slowly: into the stone ring in the middle when it's safe, back home when enemies come close.
+    // A Crystal that stays in the middle for a whole round scores 1 point; 20 points wins.
+    for (const t in CRYS) { const c = CRYS[t], k = kings[t]; if (!k || !o.alive(k.id)) { c.m.visible = false; continue; } c.m.visible = true;
+      const near = units.some(e => live(e) && e.team !== t && Math.hypot(e.x - c.x, e.z - c.z) < 7), guard = units.some(e => live(e) && e.team === t && Math.hypot(e.x - c.x, e.z - c.z) < 6);
+      const [gx, gz] = near && !guard ? BASE[t] : [CX + (t === 'dawn' ? -1.6 : 1.6), CZ + (t === 'dawn' ? 1.6 : -1.6)], d = Math.hypot(gx - c.x, gz - c.z);
+      if (d > .3) { const sp = Math.min(d, 1.5 * dt); c.x += (gx - c.x) / d * sp; c.z += (gz - c.z) / d * sp; }
+      c.m.position.set(c.x, hAt(c.x, c.z) + .35 + Math.sin(T * 1.6 + (t === 'dawn' ? 0 : 2)) * .18, c.z); c.m.rotation.y += dt * .5;
+      if (Math.hypot(c.x - CX, c.z - CZ) > RING[2]) c.whole = false; }
+    roundT += dt; if (roundT >= ROUND_S) { roundT = 0; round++; const both = CRYS.dawn.whole && CRYS.dusk.whole && CRYS.dawn.m.visible && CRYS.dusk.m.visible; if (both) msg('Both Crystals are in the middle: contested, no points!'); for (const t in CRYS) { const c = CRYS[t]; if (c.whole && c.m.visible && !both) { c.pts++; o.point && o.point(t, c.pts); if (t === me.team) msg(`Your Crystal held the middle: ${c.pts}/${WIN_PTS} points`); else msg(`Enemy Crystal scores: ${c.pts}/${WIN_PTS}`); } c.whole = Math.hypot(c.x - CX, c.z - CZ) <= RING[2]; } }
     for (const b of beasts) { beastStep(b, dt); b.A.update(dt); }
     for (let i = meat.length - 1; i >= 0; i--) { const m = meat[i]; m.m.rotation.y += dt * 2; m.m.position.y = hAt(m.x, m.z) + .35 + Math.sin(T * 3 + i) * .06; if (Math.hypot(m.x - me.x, m.z - me.z) < 1) { scene.remove(m.m); meat.splice(i, 1); carried++; toast(`Got meat (${carried}). Cook it at a campfire for LP!`); } }
     for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.l -= dt; p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = Math.max(0, p.l / .7); if (p.l <= 0) { scene.remove(p.m); puffs.splice(i, 1); } }
@@ -360,7 +390,7 @@ export async function start(o) {
       const [a, d] = [units.find(u => u.id === info.a), units.find(u => u.id === info.d)]; if (a && d) { const k = Math.atan2(a.x - d.x, a.z - d.z); a.kx = Math.sin(k) * 6; a.kz = Math.cos(k) * 6; d.kx = -a.kx; d.kz = -a.kz; a.cd = d.cd = 2.5; }
       if (!live(me)) { const n = units.find(u => u.team === me.team && live(u)); if (n) { me = n; msg('Now playing ' + me.name); } }
     },
-    debug: { apples: () => APPLES, dropped: () => dropped, beasts: () => beasts, meat: () => meat, carried: () => carried, bushes: () => BUSH, fires: () => FIRES, aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
+    debug: { crys: () => CRYS, apples: () => APPLES, dropped: () => dropped, beasts: () => beasts, meat: () => meat, carried: () => carried, bushes: () => BUSH, fires: () => FIRES, aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
     stop() { cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); R3.dispose(); host.remove(); css.remove(); }
   };
 }
