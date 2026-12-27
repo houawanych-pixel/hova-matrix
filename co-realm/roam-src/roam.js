@@ -212,7 +212,7 @@ function makeUnit(scene, u) {
 /* ---------- the roam session ---------- */
 export async function start(o) {
   TH = THEMES[o.theme] || THEMES.wood; TRAILS = TH.lanes ? LANES : WOOD_TRAILS;
-  const host = document.createElement('div'); host.id = 'roam'; host.innerHTML = `<canvas></canvas>
+  const host = document.createElement('div'); host.id = 'roam'; host.innerHTML = `<canvas></canvas><canvas class="rm-edge"></canvas><div class="rm-mini"><canvas width="240" height="240" style="width:100%;height:100%;border-radius:8px"></canvas><b>MAP</b></div>
   <div class="rm-top"><b>${TH.name}</b><span class="rm-msg"></span></div>
   <div class="rm-crys" style="display:none"><span>💎 Your Crystal: what should I do?</span><button data-o="stay" class="on">STAY</button><button data-o="move">PUSH</button><button data-o="retreat">RETREAT</button><button data-o="hide">HIDE</button><button data-o="point">SET POINT</button></div>
   <div class="rm-stick"><i></i></div>
@@ -226,13 +226,17 @@ export async function start(o) {
   #roam .rm-ctx{grid-column:1/3;width:auto!important;height:46px!important;border-radius:23px!important;font-size:15px!important;font-weight:900;background:rgba(40,120,70,.75)!important}
   #roam .rm-tame{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:none;text-align:center;color:#fff;text-shadow:0 2px 3px #000;pointer-events:none}#roam .rm-tame.on{display:block}#roam .rm-tame b{display:block;font-size:18px}#roam .rm-tame i{display:block;width:220px;height:12px;border-radius:6px;background:#0009;margin:6px auto;overflow:hidden}#roam .rm-tame s{display:block;height:100%;background:#ff7a9a;transform-origin:0 50%}#roam .rm-tame::after{content:'';display:block;width:calc(220px * var(--t,0));height:4px;background:#9fdcff;margin:0 auto}
   @media (max-width:560px){#roam .rm-help{display:none}}
-  #roam .rm-help{position:absolute;left:12px;right:12px;bottom:4px;color:#cde;font-size:11px;text-align:center;opacity:.8;pointer-events:none}`;
+  #roam .rm-help{position:absolute;left:12px;right:12px;bottom:4px;color:#cde;font-size:11px;text-align:center;opacity:.8;pointer-events:none;transition:opacity 1.2s}#roam .rm-help.gone{opacity:0}
+  #roam .rm-mini{position:absolute;right:78px;top:8px;width:120px;height:120px;border-radius:10px;border:2px solid #ffffff55;background:#0008;box-shadow:0 2px 10px #0008;pointer-events:none}
+  #roam .rm-mini b{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font-size:9px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px #000}
+  #roam .rm-edge{position:absolute;inset:0;pointer-events:none}
+  @media (max-height:420px){#roam .rm-mini{width:96px;height:96px}}`;
   document.head.append(css); document.body.append(host);
   const R3 = new THREE.WebGLRenderer({ canvas: host.querySelector('canvas'), antialias: true }); R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(TH.sky); scene.fog = new THREE.Fog(TH.sky, TH.fog[0], TH.fog[1]);
   const cam = new THREE.PerspectiveCamera(30, 1, .5, 120);
   const size = () => { R3.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); R3.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
-  const hemi = new THREE.HemisphereLight(...TH.hemi), sun = new THREE.DirectionalLight(...TH.sun); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(hemi, sun, sun.target);
+  const hemi = new THREE.HemisphereLight(...TH.hemi), sun = new THREE.DirectionalLight(...TH.sun); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(hemi, sun, sun.target);
   const [, w] = await Promise.all([loadClips(), glb('weapons'), buildWorld(scene)]); wep = await glb('weapons');
   // place the fighters around their base
   let wi = 0; const units = o.units.filter(u => !u.isKing).map((u, i, l) => { if (u.wander) { const [hx, hz] = WSPOTS[wi++ % WSPOTS.length]; return makeUnit(scene, { ...u, x: hx, z: hz, home: [hx, hz] }); } const k = l.filter(v => v.team === u.team).indexOf(u), [bx, bz] = BASE[u.team], s = u.team === 'dawn' ? 1 : -1, a = Math.PI / 4 + (k - 1) * .55; return makeUnit(scene, { ...u, x: bx + Math.cos(a) * 4.5 * s, z: bz - Math.sin(a) * 4.5 * s }); });
@@ -395,7 +399,7 @@ export async function start(o) {
     return [Math.sin(a) * .85, Math.cos(a) * .85];
   }
   /* loop */
-  let auP = false; const AU = aurora({ scene, host, me: () => me, busy: () => paused, pause: v => { auP = v; last = performance.now(); }, mute: () => !!(o.muted && o.muted()),
+  let auP = false; const AU = aurora({ scene, host, me: () => me, decks: () => (o.decks ? o.decks() : []), setDeck: k => (o.setDeck ? o.setDeck(me.id, k) : 'Deck switching is not ready.'), busy: () => paused, pause: v => { auP = v; last = performance.now(); }, mute: () => !!(o.muted && o.muted()),
     state: () => { const i = o.info ? o.info(me.id) : {}, foes = units.filter(e => live(e) && e.team !== me.team).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)), f = foes[0], dir = f ? ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][((Math.round(Math.atan2(f.x - me.x, -(f.z - me.z)) * 180 / Math.PI / 45) % 8) + 8) % 8] : '';
       return `PLAYER NOW: playing ${me.name} on the ${me.team === 'dawn' ? 'Blue' : 'Red'} team, deck ${i.deck || 'unknown'}, ${i.lp ?? '?'} LP, ${3 - (i.flees || 0)} flees left. Position x ${me.x.toFixed(0)} z ${me.z.toFixed(0)}, doing ${me.st}. Nearest enemy: ${f ? `${f.name}${f.wander ? ' (wanderer)' : ''}, ${Math.hypot(f.x - me.x, f.z - me.z).toFixed(0)} m to the ${dir}` : 'none'}. Allies alive: ${units.filter(u => u.team === me.team && live(u)).map(u => u.name).join(', ')}.`; } });
   const camT = new V3(me.x, 0, me.z); let last = performance.now(), raf;
@@ -451,12 +455,32 @@ export async function start(o) {
     inp.k = {};
     // camera follows your fighter
     camT.x = damp(camT.x, me.x, 6, dt); camT.z = damp(camT.z, me.z, 6, dt); camT.y = damp(camT.y, hAt(me.x, me.z), 6, dt);
-    zoomT -= dt; if (zoomT < 0) zoom = damp(zoom, 1, 3, dt); const pit = .95, dist = (innerWidth < innerHeight ? 20 : 16) * zoom; cam.position.set(camT.x, camT.y + Math.sin(pit) * dist, camT.z + Math.cos(pit) * dist); cam.lookAt(camT.x, camT.y + .6, camT.z); if (OV) { cam.position.set(OV[0], OV[2], OV[1] + OV[2] * .35); cam.lookAt(OV[0], 0, OV[1]); scene.fog.far = 400; if (cam.far < 400) { cam.far = 400; cam.updateProjectionMatrix(); } }
+    zoomT -= dt; if (zoomT < 0) zoom = damp(zoom, 1, 3, dt); const pit = .95, dist = (innerWidth < innerHeight ? 27 : 23) * zoom; cam.position.set(camT.x, camT.y + Math.sin(pit) * dist, camT.z + Math.cos(pit) * dist); cam.lookAt(camT.x, camT.y + .6, camT.z); if (OV) { cam.position.set(OV[0], OV[2], OV[1] + OV[2] * .35); cam.lookAt(OV[0], 0, OV[1]); scene.fog.far = 400; if (cam.far < 400) { cam.far = 400; cam.updateProjectionMatrix(); } }
     fade.uH.value.set(me.x, hAt(me.x, me.z) + 1, me.z).applyMatrix4(cam.matrixWorldInverse);
     sun.position.set(camT.x + 10, camT.y + 22, camT.z + 6); sun.target.position.copy(camT);
     AU.update(dt, cam, hAt);
   }
-  function frame(now) { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; const held = o.hold && o.hold(); host.style.visibility = held === 'hide' ? 'hidden' : ''; if (held === 'hide') return; if (!paused && !held && !auP) step(dt); R3.render(scene, cam); }
+  function frame(now) { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; const held = o.hold && o.hold(); host.style.visibility = held === 'hide' ? 'hidden' : ''; if (held === 'hide') return; if (!paused && !held && !auP) step(dt); R3.render(scene, cam); if ((++hudN & 3) === 0) drawHud(); }
+  let hudN = 0; const mini = host.querySelector('.rm-mini canvas'), mx = mini.getContext('2d'), edge = host.querySelector('.rm-edge'), ex = edge.getContext('2d'), pv = new V3();
+  setTimeout(() => host.querySelector('.rm-help')?.classList.add('gone'), 15000);
+  function drawHud() {
+    const S = 240, k = S / Math.max(W, D), P = (x, z) => [x * k, z * k];
+    mx.clearRect(0, 0, S, S); mx.fillStyle = TH.mini || '#2e4a26'; mx.fillRect(0, 0, S, S);
+    mx.strokeStyle = '#ffffff55'; mx.lineWidth = 2; mx.beginPath(); mx.arc(CX * k, CZ * k, 7 * k, 0, 7); mx.stroke();
+    for (const t in CRYS) { const c = CRYS[t]; if (!c) continue; const [x, y] = P(c.x, c.z); mx.save(); mx.translate(x, y); mx.rotate(.785); mx.fillStyle = t === 'dawn' ? '#4ab8ff' : '#ff5a5a'; mx.strokeStyle = '#fff'; mx.lineWidth = 2; mx.fillRect(-11, -11, 22, 22); mx.strokeRect(-11, -11, 22, 22); mx.restore(); }
+    for (const b of beasts) { if (b.dead) continue; const [x, y] = P(b.x, b.z); mx.fillStyle = '#c99a5b'; mx.fillRect(x - 3, y - 3, 6, 6); }
+    const foes = [];
+    for (const u of units) { if (!live(u) || u.isKing) continue; const [x, y] = P(u.x, u.z), mine = u.team === me.team; mx.fillStyle = u === me ? '#ffffff' : mine ? '#4ab8ff' : u.wander ? '#ffb347' : '#ff4040'; mx.beginPath(); mx.arc(x, y, u === me ? 12 : 9, 0, 7); mx.fill(); mx.strokeStyle = '#000a'; mx.lineWidth = 1.5; mx.stroke(); if (!mine) foes.push(u); }
+    // what the camera can see
+    const vw = (innerWidth / innerHeight) * 16 * zoom * 1.5, vh = 16 * zoom * 1.2, [cx, cy] = P(camT.x, camT.z); mx.strokeStyle = '#ffffffaa'; mx.lineWidth = 1.5; mx.strokeRect(cx - vw * k / 2, cy - vh * k / 2, vw * k, vh * k);
+    // arrows at the screen edge pointing at enemies you can't see
+    const w = edge.clientWidth, h = edge.clientHeight; if (edge.width !== w) edge.width = w; if (edge.height !== h) edge.height = h; ex.clearRect(0, 0, w, h);
+    for (const u of foes) { const d = Math.hypot(u.x - me.x, u.z - me.z); if (d > 60) continue; pv.set(u.x, hAt(u.x, u.z) + 1, u.z).project(cam); let sx = (pv.x + 1) / 2 * w, sy = (1 - pv.y) / 2 * h; const on = pv.z < 1 && sx > 10 && sx < w - 10 && sy > 10 && sy < h - 10;
+      if (on) { ex.fillStyle = u.wander ? '#ffb347' : '#ff4040'; ex.font = '900 13px system-ui'; ex.textAlign = 'center'; ex.fillText(u.name.split(' ')[0], sx, sy - 34); continue; }
+      const ang = Math.atan2(sy - h / 2, sx - w / 2), m = 34, ix = Math.max(m, Math.min(w - m, w / 2 + Math.cos(ang) * w)), iy = Math.max(m, Math.min(h - m, h / 2 + Math.sin(ang) * h));
+      ex.save(); ex.translate(ix, iy); ex.rotate(ang); ex.fillStyle = u.wander ? '#ffb347dd' : '#ff4040dd'; ex.strokeStyle = '#000a'; ex.lineWidth = 2; ex.beginPath(); ex.moveTo(16, 0); ex.lineTo(-8, -11); ex.lineTo(-8, 11); ex.closePath(); ex.fill(); ex.stroke(); ex.restore();
+      ex.fillStyle = '#fff'; ex.font = '800 11px system-ui'; ex.textAlign = 'center'; ex.fillText(`${u.name.split(' ')[0]} ${d | 0}m`, ix - Math.cos(ang) * 26, iy - Math.sin(ang) * 26 + 4); }
+  }
   raf = requestAnimationFrame(frame);
   host.querySelector('[data-k=swap]').addEventListener('click', () => { const mine = units.filter(u => u.team === me.team && live(u)); if (mine.length < 2) return; me = mine[(mine.indexOf(me) + 1) % mine.length]; msg('Now playing ' + me.name); });
   setTimeout(() => msg('Find the enemy and SLASH!'), 600);
