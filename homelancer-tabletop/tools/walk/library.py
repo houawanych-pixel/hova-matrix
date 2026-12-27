@@ -36,8 +36,10 @@ def glb(name, x, y, r, w, h, z=.02):                      # the game's own model
     if name not in K.cache:
         b = set(bpy.data.objects); f = next(f for f in (G + K.GLB[name] + '.glb', G + K.GLB[name].replace('weapons/', 'wing_guns/') + '.glb') if os.path.exists(f)); bpy.ops.import_scene.gltf(filepath=f); o = [q for q in bpy.data.objects if q not in b]; bpy.context.view_layer.update(); ms = [q for q in o if q.type == 'MESH']
         for q in ms:
-            bm = bmesh.new(); bm.from_mesh(q.data); sz = max(max(v.co[k] for v in bm.verts) - min(v.co[k] for v in bm.verts) for k in range(3)); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=sz * 2e-4); bm.to_mesh(q.data); bm.free(); q.data.validate()      # joined up first: the files are cut along every seam, and thinning loose pieces tore the models into shards
-            n = len(q.data.polygons); lim = 6000 if 'fighter' in name else 2200
+            bm = bmesh.new(); bm.from_mesh(q.data); sz = max(max(v.co[k] for v in bm.verts) - min(v.co[k] for v in bm.verts) for k in range(3)); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=sz * 2e-4); torn = sum(e.is_boundary for e in bm.edges) > .1 * len(bm.edges)
+            if torn: bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=sz * (6e-3 if 'fighter' in name else 1.2e-2))      # some models came to us in loose pieces with hairline gaps: closed first
+            bm.to_mesh(q.data); bm.free(); q.data.validate()      # joined up first: the files are cut along every seam, and thinning loose pieces tore the models into shards
+            n = len(q.data.polygons); lim = 6000 if 'fighter' in name else 5000 if torn else 2200
             if n > lim: d = q.modifiers.new('d', 'DECIMATE'); d.ratio = lim / n
         dg = bpy.context.evaluated_depsgraph_get(); keep = []
         for q in ms: me = bpy.data.meshes.new_from_object(q.evaluated_get(dg)); keep.append((me, q.matrix_world.copy()))
