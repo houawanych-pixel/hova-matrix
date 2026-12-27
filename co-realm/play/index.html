@@ -494,17 +494,6 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 .md-field .dtable{transform-origin:0 0;will-change:transform}
 .mdinfo .lp{font-size:28px}
 @media (orientation:landscape) and (max-height:600px){
-.md-field .dtable.ptable{width:calc((100dvh - 10px) * 0.833);margin:calc((100dvh - 10px) * -0.129) auto}
-.md-field .dtable.ptable>[style^="left:0%;top:0%"]{left:-19.5%!important;top:10.265%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:20%;top:0%"]{left:-19.5%!important;top:26.159%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:40%;top:0%"]{left:-19.5%!important;top:42.053%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:60%;top:0%"]{left:102.5%!important;top:10.265%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:80%;top:0%"]{left:102.5%!important;top:26.159%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:0%;top:89.7"]{left:-19.5%!important;top:57.947%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:20%;top:89.7"]{left:-19.5%!important;top:73.841%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:40%;top:89.7"]{left:102.5%!important;top:42.053%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:60%;top:89.7"]{left:102.5%!important;top:57.947%!important;width:17%!important;height:15.2%!important}
-.md-field .dtable.ptable>[style^="left:80%;top:89.7"]{left:102.5%!important;top:73.841%!important;width:17%!important;height:15.2%!important}
 .md-hand{width:calc(50vw - (100dvh - 10px) * 0.59 - 14px)!important}
 .md-bot{top:96px;bottom:auto!important;left:auto;right:6px;width:calc(50vw - (100dvh - 10px) * 0.59 - 14px);flex-wrap:wrap;justify-content:flex-end!important}
 .md-bot .mdinfo{position:fixed;left:6px;top:calc(50% + 6px);margin:0!important}
@@ -516,6 +505,18 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 .md-bot{justify-content:flex-end;gap:6px}.md-bot .mdinfo{margin-right:auto}.md-bot .md-auto,.md-bot .md-spd,.md-bot .md-skill{margin:0}
 .md-bot .md-extra{display:none}}
 .face .gemface{display:block;width:100%;height:100%;background:radial-gradient(circle at 50% 45%,#fff 0 6%,transparent 7%),conic-gradient(from 45deg,var(--g1),var(--g2),var(--g1),var(--g2),var(--g1));clip-path:polygon(50% 4%,92% 38%,74% 94%,26% 94%,8% 38%);filter:drop-shadow(0 0 6px var(--g1))}.dawn .gemface{--g1:#ffd25a;--g2:#ffb020}.dusk .gemface{--g1:#a98bff;--g2:#6a46e8}
+
+/* v5.3 Master Duel layout */
+.ptable .tz.pp b{top:auto!important;bottom:16%!important;right:4%!important}
+.ptable .tz.pp i{bottom:0!important}
+.dtable.ptable{aspect-ratio:1/1.12!important;transform:perspective(1100px) rotateX(14deg);transform-origin:50% 60%;border-radius:10px}
+.ptable .tz.pp .pc{height:78%}
+.ptable .tz.pp.half .pc{height:70%}
+.ptable .tz.pp i{font-size:clamp(6px,1.9vw,9px)}
+.ptable .tz.pp b{font-size:clamp(7px,2vw,10px);padding:0 4px}
+.ptable .emz .lab{font-size:clamp(6px,1.8vw,9px);letter-spacing:.5px;opacity:.75}
+.md-field .dtable.ptable{width:min(100%,calc((100dvh - 290px) * 0.88))!important;margin:6px auto 0!important}
+@media (orientation:landscape) and (max-height:600px){.md-field .dtable.ptable{width:calc((100dvh - 16px) * 0.88)!important;margin:0 auto!important;transform:perspective(1100px) rotateX(10deg)}}
 </style>
 </head>
 <body>
@@ -534,7 +535,7 @@ const CONFIG_DEFAULT = {
   stormRound: 8, stormDamage: 300, restoreAmount: 800, guardMax: 2,
   abilityCooldown: 3, autoPass: true,
   hiddenInfo: true, allowSupport: true, supportLinksPerChain: 1,
-  emberAtk: 300, wardDef: 500, flankBonus: 400,
+  emberAtk: 0, wardDef: 0, wardImmune: false, flankBonus: 400,
   pack: 'corealm', autoSpeed: 1, map: 'wood_roam', teamSize: 3, lineup: 'pip,vesper,hrolf,zahra|scarlet,cassian,marina,kitsu', decks: 'shade,scrapper,shade,windcaller|wyrmlord,windcaller,scrapper,wyrmlord', duelTable: true, cpuTeam: 'dusk', cpuDelay: 650, kingLP: 8000, respawnTurns: 2, tributes: true
 };
 let CONFIG = Object.assign({}, CONFIG_DEFAULT);
@@ -1529,7 +1530,6 @@ function pickCenter(s) {
   const B = G.battle; if (!B || B.stage !== 'center') return;
   const a = hero(B.a), d = hero(B.d);
   B.side[a.id] = s; if (d.ex) B.side[d.id] = s === 'L' ? 'R' : 'L';
-  log(`${a.name}'s Vanguard takes the ${s === 'L' ? 'Left' : 'Right'} center square.`);
   toIntro();
 }
 function toIntro() {
@@ -1937,7 +1937,7 @@ function applyLink(L) {
 function destroyMon(h, ref, byBattle) {
   const B = G.battle, m = getMon(h, ref); if (!m) return false;
   if (B && B.protect[h.id]) { log(`Bulwark Rune protects ${CARDS[m.id].name}.`); fxSlot(m.uid, 'Protected', '#9fd8ff'); return false; }
-  if (!byBattle && m === h.ex && sqOf(h) === 'R') { log(`The Ward square protects ${CARDS[m.id].name} from card effects.`); fxSlot(m.uid, 'Warded', '#9fd8ff'); return false; }
+  if (CONFIG.wardImmune && !byBattle && m === h.ex && sqOf(h) === 'R') { log(`The Ward square protects ${CARDS[m.id].name} from card effects.`); fxSlot(m.uid, 'Warded', '#9fd8ff'); return false; }
   if (!byBattle && m.id === 'nocthra' && !m.quelled) { log("Nocthra can't be destroyed by card effects."); fxSlot(m.uid, 'Immune', '#9fd8ff'); return false; }
   fxSlot(m.uid, 'Destroyed', '#ff6b78'); burst(m.uid, 'shatter'); shatterGhost(m.uid);
   clearMon(h, ref); if (CARDS[m.id].type === 'vanguard') h.extra.push({ uid: m.uid, id: m.id }); else sendToGy(h, m);
@@ -2436,7 +2436,7 @@ function cpuRespond(hid) {
 }
 function cpuBattle() {
   const B = G.battle; if (!B || B.resolving || B.ending) return;
-  if (B.stage === 'center') { if (isCpu(hero(B.a))) pickCenter(Math.random() < 0.5 ? 'L' : 'R'); return; }
+  if (B.stage === 'center') { pickCenter('L'); return; }
   if (B.stage !== 'fight') return;
   if (B.priority) { if (isCpu(hero(B.priority))) cpuRespond(B.priority); return; }
   if (B.phase === 'draw' || B.phase === 'standby') return;
@@ -2526,7 +2526,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v5.2</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v5.3</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
@@ -2660,15 +2660,18 @@ function tableHTML(top, bot) {
   return s + `</div>`;
 }
 // Portrait Master Duel board: 5 across, pile row under each player
-const PT_ROWS = [0.62, 1, 1, 0.8, 1, 1, 0.62]; // opp piles, opp S/T, opp mon, center, my mon, my S/T, my piles
-const PT_TOTAL = PT_ROWS.reduce((a, b) => a + b, 0);
-function pz(c, r) { const y0 = PT_ROWS.slice(0, r).reduce((a, b) => a + b, 0);
-  return `left:${c * 20}%;top:${y0 / PT_TOTAL * 100}%;width:20%;height:${PT_ROWS[r] / PT_TOTAL * 100}%`; }
+// Master Duel layout: rows opp S/T, opp mon, Extra zones, my mon, my S/T; piles sit small in the side columns
+const PT_ROWS = [1, 1, .78, 1, 1], PT_TOTAL = PT_ROWS.reduce((a, b) => a + b, 0), PT_SIDE = 11.5, PT_ZW = (100 - 2 * PT_SIDE) / 5;
+// c: 0-4 = the five zones; 'L' / 'R' = the left / right pile column
+function pz(c, r) { const y0 = PT_ROWS.slice(0, r).reduce((a, b) => a + b, 0), x = c === 'L' ? 0 : c === 'R' ? 100 - PT_SIDE : PT_SIDE + c * PT_ZW, w = (c === 'L' || c === 'R') ? PT_SIDE : PT_ZW;
+  return `left:${x}%;top:${y0 / PT_TOTAL * 100}%;width:${w}%;height:${PT_ROWS[r] / PT_TOTAL * 100}%`; }
+function pzHalf(c, r, half) { const y0 = PT_ROWS.slice(0, r).reduce((a, b) => a + b, 0), x = c === 'L' ? 0 : 100 - PT_SIDE, hh = PT_ROWS[r] / PT_TOTAL * 50;
+  return `left:${x}%;top:${y0 / PT_TOTAL * 100 + (half ? hh : 0)}%;width:${PT_SIDE}%;height:${hh}%`; }
 function ptableHTML(top, bot) {
   let s = `<div class="dtable ptable">`;
   // zone outlines
-  for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) { if (r === 3 && c !== 1 && c !== 3) continue; s += `<div class="pzl ${r === 0 || r === 6 ? 'pile' : r === 3 ? 'center' : (r === 1 || r === 5) ? 'stz' : 'monz'}" style="${pz(c, r)}"></div>`; }
-  const pile = (h, c, r, kind, label, n, artId) => `<div class="tz tzp pp" style="${pz(c, r)}" ${kind ? `onclick="openSheet('pile','${h.id}:${kind}')"` : ''}><div class="pc ${n ? (artId ? 'face' : 'back') : 'empty'}">${n && artId ? artImg(artId) : ''}</div><i>${label}</i>${n ? `<b>${n}</b>` : ''}</div>`;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { if (r === 2 && c !== 1 && c !== 3) continue; s += `<div class="pzl ${r === 2 ? 'center' : (r === 0 || r === 4) ? 'stz' : 'monz'}" style="${pz(c, r)}"></div>`; }
+  const pile = (h, c, r, kind, label, n, artId, half) => `<div class="tz tzp pp${half != null ? ' half' : ''}" style="${half != null ? pzHalf(c, r, half) : pz(c, r)}" ${kind ? `onclick="openSheet('pile','${h.id}:${kind}')"` : ''}><div class="pc ${n ? (artId ? 'face' : 'back') : 'empty'}">${n && artId ? artImg(artId) : ''}</div><i>${label}</i>${n ? `<b>${n}</b>` : ''}</div>`;
   const fieldZ = (h, c, r) => `<div class="tz tzp pp" style="${pz(c, r)}"><div class="pc ${h.equip.field ? 'face' : 'empty'}">${h.equip.field ? artImg(h.equip.field.id) : ''}</div><i>${h.equip.field ? CARDS[h.equip.field.id].name : 'Field'}</i></div>`;
   const lastId = a => a.length ? a[a.length - 1].id : null;
   const put = (h, rowM, rowS) => {
@@ -2676,15 +2679,16 @@ function ptableHTML(top, bot) {
     h.mons.forEach((m, i) => s += `<div class="tz" style="${pz(i, rowM)}">${slotHTML(h, 'm' + i, m)}</div>`);
     h.st.forEach((c, i) => s += `<div class="tz" style="${pz(i, rowS)}">${stHTML(h, i, c)}</div>`);
   };
-  put(top, 2, 1); put(bot, 4, 5);
+  put(top, 1, 0); put(bot, 3, 4);
   const PZ = G.battle && G.battle.ui.mode === 'pickZone' ? G.battle.ui : null;
-  if (PZ) { const who = hero(PZ.owner), rowIdx = who === bot ? (PZ.row === 'st' ? 5 : 4) : (PZ.row === 'st' ? 1 : 2);
+  if (PZ) { const who = hero(PZ.owner), rowIdx = who === bot ? (PZ.row === 'st' ? 4 : 3) : (PZ.row === 'st' ? 0 : 1);
     (PZ.row === 'st' ? who.st : who.mons).forEach((v, i) => { if (!v) s += `<div class="tz zpick" style="${pz(i, rowIdx)}" onclick="pickZone(${i})"></div>`; }); }
   // bottom: Extra · Field · Deck · GY · Banished   (top is mirrored)
-  if (bot) s += pile(bot, 0, 6, 'extra', 'Extra', bot.extra.length) + fieldZ(bot, 1, 6) + pile(bot, 2, 6, 'deck', 'Deck', bot.deck.length) + pile(bot, 3, 6, 'gy', 'GY', bot.gy.length, lastId(bot.gy)) + pile(bot, 4, 6, '', 'Banish', bot.removed.length, lastId(bot.removed));
-  if (top) s += pile(top, 0, 0, '', 'Banish', top.removed.length, lastId(top.removed)) + pile(top, 1, 0, 'gy', 'GY', top.gy.length, lastId(top.gy)) + pile(top, 2, 0, 'deck', 'Deck', top.deck.length) + fieldZ(top, 3, 0) + pile(top, 4, 0, 'extra', 'Extra', top.extra.length);
+  // like Master Duel: your Field zone left of your monsters, Extra below it; Banish + GY right of your monsters, Deck below; the enemy's is turned round
+  if (bot) s += fieldZ(bot, 'L', 3) + pile(bot, 'L', 4, 'extra', 'Extra', bot.extra.length) + pile(bot, 'R', 3, '', 'Banish', bot.removed.length, lastId(bot.removed), 0) + pile(bot, 'R', 3, 'gy', 'GY', bot.gy.length, lastId(bot.gy), 1) + pile(bot, 'R', 4, 'deck', 'Deck', bot.deck.length);
+  if (top) s += fieldZ(top, 'R', 1) + pile(top, 'R', 0, 'extra', 'Extra', top.extra.length) + pile(top, 'L', 1, 'gy', 'GY', top.gy.length, lastId(top.gy), 0) + pile(top, 'L', 1, '', 'Banish', top.removed.length, lastId(top.removed), 1) + pile(top, 'L', 0, 'deck', 'Deck', top.deck.length);
   const cHTML = centerHTML(true);
-  s += `<div class="tz emz" style="${pz(1, 3)}">${cHTML.L}</div><div class="tz emz" style="${pz(3, 3)}">${cHTML.R}</div>`;
+  s += `<div class="tz emz" style="${pz(1, 2)}">${cHTML.L}</div><div class="tz emz" style="${pz(3, 2)}">${cHTML.R}</div>`;
   return s + `</div>`;
 }
 // Full card view (like a real card)
@@ -2820,13 +2824,13 @@ function centerHTML(parts) {
   const B = G.battle, A = hero(B.a), D = hero(B.d);
   const at = s => { const o = [A, D].find(h => h.ex && B.side[h.id] === s); return o; };
   const cell = s => {
-    const o = at(s); const label = s === 'L' ? 'LEFT' : 'RIGHT';
+    const o = at(s); const label = 'EXTRA ZONE';
     if (B.stage === 'center') {
       const dEx = D.ex;
       return `<div class="cslot slot click" onclick="pickCenter('${s}')"><span class="lab">${label} · ${SQUARE[s].short}</span><div style="padding:0 8px;text-align:center;line-height:1.35">${SQUARE[s].fx()}<br>covers lane ${LANE[s] + 1}</div></div>`;
     }
-    if (!o) return `<div class="cslot"><span class="lab">${label} · ${SQUARE[s].short}</span>Open</div>`;
-    return `<div class="cslot" style="border-color:var(--${o.team})"><span class="lab">${label} · ${SQUARE[s].short} · ${o.def.short}</span>${slotHTML(o, 'ex', o.ex)}</div>`;
+    if (!o) return `<div class="cslot"><span class="lab">${label}</span></div>`;
+    return `<div class="cslot" style="border-color:var(--${o.team})"><span class="lab">${o.def.short}</span>${slotHTML(o, 'ex', o.ex)}</div>`;
   };
   if (parts) return { L: cell('L'), R: cell('R') };
   return `<div class="zl" style="text-align:center;margin:6px 0 0;color:var(--gold)">Extra Monster Zones · shared center</div><div class="center">${cell('L')}<div class="vs">VS</div>${cell('R')}</div>`;
