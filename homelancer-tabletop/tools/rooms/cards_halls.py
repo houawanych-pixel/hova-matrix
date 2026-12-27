@@ -29,4 +29,12 @@ def halls(deck,letter,**k):
     for c in H:
         d=copy.deepcopy(c); d.update(id=letter+c['id'],deck=deck,**k); o.append(d)
     return o
-HALLS=halls('ship','S')+halls('base','F')+halls('unity','U')+halls('orion','O')
+# Owner, Dec 27, 2026: fewer halls, and wider ones. Six squares across, with cover in the middle, so a hall is a place to fight and not a tube.
+W_={'W':(8,5,14.5,11,0),'E':(9.5,5,16,11,0),'N':(9,4,15,11,0),'S':(9,5,15,12,0)}; ISLE=('crates',11,7,2,1)
+WIDE={'21':[('pipe',10,5.02,4,.8),ISLE,('crate',9.2,10.2,1,1),('servers',13.2,10.55,1.6,.8,180)],'22':[ISLE,('crate',9.2,5.1,1,1),('ammo',13.6,5.2,1,.8,-90),('term',13.8,9.9,.8,1,-90),('crate',9.2,9.9,1,1)],
+      '23':[('servers',9.6,5.05,2.4,.8),('crates',12.6,5.1,2,1),ISLE,('locker',10.4,10.1,3,.85,180)],'28':[('crates',12.9,5.1,1,2),('locker',9.6,5.05,2.4,.85),('ammo',11.6,10.1,2,.85,180)]}
+GATE=[('servers',9.6,5.05,2.2,.8),('locker',9.6,10.1,2.2,.85,180),('term2',13.9,5.1,.9,1)]
+SH=halls('ship','S')
+for c in SH:
+    if c.get('tile'): c['shape']=[W_[d] for d in c['doors']]; c['props']=copy.deepcopy(WIDE.get(c['id'][1:],GATE))
+HALLS=SH+halls('base','F')+halls('unity','U')+halls('orion','O')

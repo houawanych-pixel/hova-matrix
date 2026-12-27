@@ -1,5 +1,7 @@
-# The board game's rooms as a 3D ship. The overhead card is the blueprint: its floor shape, doors, furniture and lights are used as they are, and the walls are pulled up from its edge.
-# python3 build.py <dump.json> <floor> <out.glb>     needs bpy, the room card tools (tools/rooms with its tex folder) and Homelancer Digital
+# The 3D room library: every room card as one 3D piece, built once (owner, Dec 27, 2026). The overhead card is the blueprint: its floor shape, doors, furniture and lights are used as they are, and the walls are pulled up from its edge.
+# A ship, station or facility is the same pieces snapped together door to door, the way the cards lie on the table. Pieces share one folder of textures.
+# No flicker: no two surfaces lie in the same place, walls run on past the floor and the ceiling so there are no hairline gaps, and check.py proves it.
+# python3 library.py <out folder> <card,card,...>     needs bpy, the room card tools (tools/rooms with its tex folder) and Homelancer Digital
 import bpy, sys, os, json, math, random, time
 import numpy as np
 from mathutils import Matrix, Vector
@@ -10,7 +12,8 @@ ROOMS = os.environ.get('HL_ROOMS', '/home/claude/tabletop/rooms'); sys.path.inse
 import render as K, layouts as L
 from props import PROPS
 G = K.G; WALLS = G + '../tools/art_src/imperial_walls_full/'
-src, FL, OUT = json.load(open(sys.argv[1])), int(sys.argv[2]), sys.argv[3]
+OUT, ID = sys.argv[1], sys.argv[2]
+if ',' in ID: import subprocess; sys.exit(max(subprocess.run([sys.executable, __file__, OUT, i]).returncode for i in ID.split(',')))
 LOW, HIGH, DOOR = 2.3, 5.2, 1.55          # squares: a square is 1.5 m, so 3.5 m rooms for people, 7.8 m rooms for mechs, 2.3 m doors
 WTEX = {'S07': 'engine', 'S14': 'engine', 'S19': 'mech_engine', 'S12': 'engine', 'S15': 'armory', 'S20': 'command', 'S16': 'quarters', 'S09': 'quarters', 'S10': 'medical', 'S13': 'other', 'S05': 'mech_cargo', 'S08': 'mech_hangar'}
 bpy.ops.wm.read_factory_settings(use_empty=True); K.S = S = bpy.context.scene; K.mats = {}; K.cache = {}
@@ -62,61 +65,60 @@ def plane(P, z, m, up=True, step=.75, scale=8, off=(0, 0)):  # a floor or a ceil
     if not F: return
     o = _mesh('f', V, F, m); u = o.data.uv_layers.new(name='UVMap')
     for l in o.data.loops: v = o.data.vertices[l.vertex_index].co; u.data[l.index].uv = ((v.x + off[0]) / scale, (v.y + off[1]) / scale)
-def wall(a, b, H, tex, u0, aspect, mech):                 # one straight panel wall, floor to ceiling, with its posts, skirting and top beam in relief
-    a, b = Vector((*a, 0)), Vector((*b, 0)); D = b - a; n = D.length; t = D / n; N = Vector((-t.y, t.x, 0)); st = max(1, round(n / .9)); sv = 4 if mech else 3; V = []; F = []
-    for i in range(st + 1):
-        for j in range(sv + 1): V.append(a + t * (n * i / st) + Vector((0, 0, H * j / sv)))
-    q = sv + 1
-    for i in range(st):
-        for j in range(sv): F.append((i * q + j, i * q + j + 1, (i + 1) * q + j + 1, (i + 1) * q + j))
+def wall(a, b, H, tex, u0, aspect, mech, hole=None):      # one straight panel wall, floor to ceiling, with its posts, skirting and top beam in relief. hole: where the door is, from and to along the wall
+    a, b = Vector((*a, 0)), Vector((*b, 0)); D = b - a; n = D.length; t = D / n; N = Vector((-t.y, t.x, 0)); st = max(1, round(n / .9)); V = []; F = []
+    X = [n * i / st for i in range(st + 1)]; Z = [-.05, 0, .75, DOOR] + ([2.4, 3.3, 4.2] if H > 3 else []) + [H, H + .05]
+    if hole: X = sorted({0, n, *hole, (hole[0] + hole[1]) / 2, *[x for x in X if min(abs(x - h) for h in hole) > .3]})
+    for x in X:
+        for z in Z: V.append(a + t * x + Vector((0, 0, z)))
+    q = len(Z)
+    for i in range(len(X) - 1):
+        for j in range(q - 1):
+            if hole and hole[0] - .01 < (X[i] + X[i + 1]) / 2 < hole[1] + .01 and Z[j + 1] <= DOOR: continue
+            F.append((i * q + j, i * q + j + 1, (i + 1) * q + j + 1, (i + 1) * q + j))
     o = _mesh('w', V, F, tex); u = o.data.uv_layers.new(name='UVMap')
     for l in o.data.loops: v = o.data.vertices[l.vertex_index].co; u.data[l.index].uv = (((v - a).dot(t) + u0) / (H * aspect), v.z / H)
-    if n < .5: return
-    A = K.At(0, 0, 0, 1, 1); A.M = Matrix(((t.x, N.x, 0, a.x), (t.y, N.y, 0, a.y), (0, 0, 1, 0), (0, 0, 0, 1)))
-    A.cut(0, 0, n, .07, 0, .16, 'black', .02); A.cut(0, 0, n, .16 if mech else .1, H - (.34 if mech else .16), H, 'dark', .03)
-    k = max(1, round(n / (3.6 if mech else 2.6))); w = .13 if mech else .09
-    if n > 1.6:
-        for i in range(k + 1): x = min(max(n * i / k, w), n - w); A.prism([(x - w, 0), (x + w, 0), (x + w * .6, w * 1.3), (x - w * .6, w * 1.3)], .1, H - .1, 'post' if mech else 'gun')
+    for x0, x1 in ([(0, hole[0] - .05), (hole[1] + .05, n)] if hole else [(0, n)]):
+        m = x1 - x0
+        if m < .5: continue
+        A = K.At(0, 0, 0, 1, 1); A.M = Matrix(((t.x, N.x, 0, a.x + t.x * x0), (t.y, N.y, 0, a.y + t.y * x0), (0, 0, 1, 0), (0, 0, 0, 1)))
+        A.cut(0, 0, m, .07, 0, .16, 'black', .02); k = max(1, round(m / (3.6 if mech else 2.6))); w = .13 if mech else .09
+        if m > 1.6:
+            for i in range(k + 1): x = min(max(m * i / k, w + .03), m - w - .03); A.prism([(x - w, 0), (x + w, 0), (x + w * .6, w * 1.3), (x - w * .6, w * 1.3)], .1, H - .1, 'post' if mech else 'gun')
+    if n > .5: A = K.At(0, 0, 0, 1, 1); A.M = Matrix(((t.x, N.x, 0, a.x), (t.y, N.y, 0, a.y), (0, 0, 1, 0), (0, 0, 0, 1))); A.cut(0, 0, n, .16 if mech else .1, H - (.34 if mech else .16), H, 'dark', .03)
 def lights(P, H, card, mech):
     out = []
     for x, y, *q in card.get('lamps', []): out.append((x, 16 - y, q[0] if q else th['lamp'], q[1] if len(q) > 1 else 90))
     return out
-def place(r):                                             # card (y up, 24 x 16) to the ship, by its quarter turns
-    x, y = r['px'], -r['py']; k = r['r'] % 4; R = Matrix.Rotation(-math.pi / 2 * k, 4, 'Z')
-    off = {0: (-8, -12), 1: (-4, 8), 2: (16, 4), 3: (12, -16)}[k] if r['t'] else {0: (0, -16), 1: (0, 0), 2: (24, 0), 3: (16, -24)}[k]
-    return Matrix.Translation((x + off[0], y + off[1], 0)) @ R
-CARD = {c['id']: c for c in L.CARDS}; flip = lambda P: affine_transform(P, [1, 0, 0, -1, 0, 16]); SIDEBOX = {'N': lambda d, w: box(12 - w, 16 - d, 12 + w, 16), 'S': lambda d, w: box(12 - w, 0, 12 + w, d), 'W': lambda d, w: box(0, 8 - w, d, 8 + w), 'E': lambda d, w: box(24 - d, 8 - w, 24, 8 + w)}
+CARD = {c['id']: c for c in L.CARDS}; flip = lambda P: affine_transform(P, [1, 0, 0, -1, 0, 16])
 for n in set(WTEX.values()) | {'other', 'mech_hangar'}: flat('W_' + n, (255, 255, 255), tex=WALLS + f'imperial_{n}.jpg')
 for n in ('imperial_floor', 'imperial_mech_floor', 'imperial_ceiling', 'imperial_mech_ceiling'): flat('T_' + n, (255, 255, 255), tex=WALLS + n + '.jpg')
 TALL = {'S19': 4.4}                                         # the reactor is the big sight on the ship
 ASP = {}
 for n in list(K.mats):
     if n.startswith('W_'): i = K.mats[n].node_tree.nodes['Image Texture'].image; ASP[n] = i.size[0] / i.size[1]
-mods = []; rnd = random.Random(3); LAMPS = []
-for r in [r for r in src['rooms'] if r['floor'] == FL]:
-    card = CARD[r['src']]; mech = r['mech']; tall = r['src'] in TALL; H = HT[0] = HIGH if mech else TALL.get(r['src'], LOW); M = place(r); was = set(bpy.data.objects); P = flip(L.floor(card)); tile = r['t']
-    if tile: P = P.intersection(box(8, 4, 16, 12))
-    edge = {}
-    for d in r['doors']:                                  # a doorway nobody uses is walled up, hallway and all
-        s = d['d']; e = 4 if tile else 0; B = SIDEBOX[s]; mv = {'N': (0, -e), 'S': (0, e), 'W': (8 if tile else 0, 0), 'E': (-8 if tile else 0, 0)}[s]; shift = lambda q: affine_transform(q, [1, 0, 0, 1, *mv])
-        if d['seal'] is not None and d['seal']['d']: P = P.difference(shift(B(d['seal']['d'] + .01, d['seal']['e'] + .02)))
-        elif d['seal'] is None: edge[s] = shift(B(.02, 1.02))
-    if P.geom_type != 'Polygon': P = max(P.geoms, key=lambda g: g.area)
-    P = Polygon(P.exterior).simplify(.01) if not P.interiors else P.simplify(.01); tn = WTEX.get(r['src'], 'mech_hangar' if mech else 'other'); tw = 'W_' + tn
-    ft = 'T_' + card.get('floor', 'imperial_floor.png')[:-4]; plane(P, 0, ft if ft in K.mats else 'T_imperial_floor', True, .75, card.get('fscale', 8)); plane(P, H, 'T_imperial_mech_ceiling' if mech or tall else 'T_imperial_ceiling', False, 1.5, 10 if mech else 7)
+mods = []; rnd = random.Random(ID); LAMPS = []
+card = CARD[ID]; mech = bool(card.get('mech')); tall = ID in TALL; H = HT[0] = HIGH if mech else TALL.get(ID, LOW); M = Matrix.Identity(4); P = flip(L.floor(card)); tile = bool(card.get('tile'))
+if not card.get('wide'): sys.exit(ID + ' still has the old skinny doorways: widen it in tools/rooms/layouts.py first')
+x0, y0, x1, y1 = (8, 4, 16, 12) if tile else (0, 0, 24, 16); P = P.intersection(box(x0 + .5, y0 + .5, x1 - .5, y1 - .5)); P = max(getattr(P, 'geoms', [P]), key=lambda g: g.area)   # the walls stand half a square inside the card's edge, so two rooms share one wall a square thick
+EDGE = {'N': (12, y1, 0), 'S': (12, y0, 180), 'E': (x1, 8, -90), 'W': (x0, 8, 90)}
+if 1:
+    P = Polygon(P.exterior).simplify(.01) if not P.interiors else P.simplify(.01); tn = WTEX.get(ID, 'mech_hangar' if mech else 'other'); tw = 'W_' + tn
+    ft = 'T_' + card.get('floor', 'imperial_floor.png')[:-4]; ft = ft if ft in K.mats else 'T_imperial_floor'; plane(P, 0, ft, True, .75, card.get('fscale', 8)); plane(P, H, 'T_imperial_mech_ceiling' if mech or tall else 'T_imperial_ceiling', False, 1.5, 10 if mech else 7)
+    holes = 0
     for ring in [P.exterior, *P.interiors]:
-        c = list(ring.coords); ccw = ring.is_ccw; c = c if ccw else c[::-1]; u = 0
+        c = list(ring.coords); c = c if ring.is_ccw else c[::-1]; u = 0
         for a, b in zip(c, c[1:]):
-            mid = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); op = any(g.contains(mid) for g in edge.values()); n = math.hypot(b[0] - a[0], b[1] - a[1])
-            if op:                                        # a real door: only the wall over it
-                if H > DOOR: t = ((b[0] - a[0]) / n, (b[1] - a[1]) / n); o = _mesh('h', [(a[0], a[1], DOOR), (b[0], b[1], DOOR), (b[0], b[1], H), (a[0], a[1], H)], [(3, 2, 1, 0)], tw); uv = o.data.uv_layers.new(name='UVMap'); [setattr(uv.data[k], 'uv', q) for k, q in enumerate(((0, 1), (n / (H * ASP[tw]), 1), (n / (H * ASP[tw]), DOOR / H), (0, DOOR / H)))]
-            else: wall(a, b, H, tw, u, ASP[tw], mech or tall)
-            u += n
-    for d in r['doors']:                                  # frames: the light on them is the key card's color
-        if d['seal'] is not None: continue
-        s = d['d']; e = 4 if tile else 0; cx, cy, a = {'N': (12, 16 - e, 0), 'S': (12, e, 180), 'E': (24 - (8 if tile else 0), 8, -90), 'W': (8 if tile else 0, 8, 90)}[s]; A = K.At(cx, cy, a, 2, 1); lk = d['lock'] or (d['key'] if d['key'] in 'YORP' else None); col = {'Y': 'Lyel', 'O': 'Lorg', 'R': 'Lredk', 'P': 'Lpur'}.get(lk, 'Lstart' if d['start'] else 'Lplain')
-        for q in (-1, 1): A.cut(min(q * .86, q * 1), -.5, max(q * .86, q * 1), 0, 0, DOOR, 'steel', .05); A.cut(min(q * .89, q * .97), -.54, max(q * .89, q * .97), -.5, .12, DOOR - .1, col, .01)
-        A.cut(-1, -.5, 1, 0, DOOR - .1, DOOR + .06, 'steel', .05); A.cut(-.5, -.55, .5, -.5, DOOR - .03, DOOR + .03, col, .01); A.cut(-1, -.34, 1, 0, 0, .03, 'dark', .02)
+            n = math.hypot(b[0] - a[0], b[1] - a[1]); t = ((b[0] - a[0]) / n, (b[1] - a[1]) / n); hole = None
+            for d in card['doors']:                       # the doorway: the wall goes on over it and beside it
+                ex, ey, q = EDGE[d]; k = (ex - a[0]) * t[0] + (ey - a[1]) * t[1]; off = abs((ex - a[0]) * t[1] - (ey - a[1]) * t[0])
+                if abs(off - .5) < .02 and k - 1 > -.01 and k + 1 < n + .01: hole = (k - 1, k + 1); holes += 1
+            wall(a, b, H, tw, u, ASP[tw], mech or tall, hole); u += n
+    if holes != len(card['doors']): sys.exit(f"{ID}: {holes} doorways found, the card has {len(card['doors'])}")
+    for d in card['doors']:                               # the frames. The light on them is put in by the game: it's the key card's color
+        cx, cy, a = EDGE[d]; A = K.At(cx, cy, a, 2, 1); plane(affine_transform(box(-1, -.5, 1, 0), [math.cos(math.radians(a)), -math.sin(math.radians(a)), math.sin(math.radians(a)), math.cos(math.radians(a)), cx, cy]), 0, ft, True, .75, card.get('fscale', 8))
+        for q in (-1, 1): A.cut(min(q * .86, q * 1.08), -.72, max(q * .86, q * 1.08), 0, -.02, DOOR - .1, 'steel', .05)
+        A.cut(-1.08, -.72, 1.08, 0, DOOR - .1, DOOR + .1, 'steel', .05)
     if not tile or card['kind'] == 'hall':
         for p in card['props']:
             n, x, y, w, h = p[:5]; q = p[5] if len(p) > 5 else 0; o = p[6] if len(p) > 6 else {}; cx, cy = x + w / 2, 16 - (y + h / 2); a, b = (h, w) if q % 180 == 90 else (w, h)
@@ -130,9 +132,7 @@ for r in [r for r in src['rooms'] if r['floor'] == FL]:
     if not ls: c = P.representative_point() if not tile else Point(12, 8); ls = [(c.x, c.y, th['lamp'], 70)]
     for x, y, c, e in ls:
         if not P.contains(Point(x, y)): continue
-        A = K.At(x, y, 0, 1, 1); big = 1.1 if mech else .62; warm = 'Lred2' if c[0] > 220 and c[2] < 80 else 'Lcyan' if c[2] > c[0] + 40 else 'Lwarm'; A.cut(-big - .1, -.3, big + .1, .3, H - .12, H, 'CLdark', .1); A.cut(-big, -.2, big, .2, H - .15, H - .12, 'CL' + warm, .05); LAMPS.append((M @ Vector((x, y, H - .35)), c, e * (2.6 if mech else 1.5 if tall else .62)))
-    bpy.context.view_layer.update()
-    for o in set(bpy.data.objects) - was: o.matrix_world = M @ o.matrix_world
+        A = K.At(x, y, 0, 1, 1); big = 1.1 if mech else .62; warm = 'Lred2' if c[0] > 220 and c[2] < 80 else 'Lcyan' if c[2] > c[0] + 40 else 'Lwarm'; A.cut(-big - .1, -.3, big + .1, .3, H - .12, H + .02, 'CLdark', .1); A.cut(-big, -.2, big, .2, H - .15, H - .12, 'CL' + warm, .05); LAMPS.append((M @ Vector((x, y, H - .35)), c, e * (2.6 if mech else 1.5 if tall else .95)))
 print('built', len(bpy.data.objects), 'pieces', flush=True)
 dg = bpy.context.evaluated_depsgraph_get(); by = {}                     # everything with one material becomes one mesh
 import bmesh
@@ -142,6 +142,27 @@ for o in list(bpy.data.objects):
     if flipd: me.flip_normals()
     by.setdefault(me.materials[0].name if me.materials else 'steel', []).append(me)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from coplane import clashes
+ALL = []                                                   # no flicker: undersides on the floor go, and wherever two surfaces lie in the same place the smaller one comes forward one centimeter
+for n, ms in by.items():
+    for me in ms:
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.99 and max(v.co.z for v in f.verts) < .06], context='FACES'); bm.to_mesh(me); bm.free(); ALL.append(me)
+for go in range(8):
+    V = []; TR = []; own = []; loc = []
+    for k, me in enumerate(ALL):
+        v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); f = np.empty(len(me.polygons) * 3, np.int32); me.loops.foreach_get('vertex_index', f); v = v.reshape(-1, 3).astype(float); f = f.reshape(-1, 3); V.append(v); TR.append(v[f]); own += [k] * len(f); loc.append(f)
+    X = np.concatenate(TR); own = np.array(own); loc = np.concatenate(loc); C = clashes(X, .0055); print('pass', go, 'clashes', len(C), flush=True)
+    if not C: break
+    c = np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]); L = np.linalg.norm(c, axis=1); nn = c / np.maximum(L, 1e-9)[:, None]; gid = {}; G = np.array([gid.setdefault((o, *np.round(u * 50).astype(int), round(float(u @ p) / .01)), len(gid)) for o, u, p in zip(own, nn, X[:, 0])]); size = np.bincount(G, L); mv = set()
+    for a, b, _ in C: mv.add(int(min(G[a], G[b], key=lambda g: (size[g], g)) if G[a] != G[b] else -1))
+    drop = {}                                              # a piece folded onto itself: one of the two goes
+    for a, b, _ in C:
+        if G[a] == G[b]: t = a if L[a] < L[b] else b; drop.setdefault(int(own[t]), set()).add(int(t - np.searchsorted(own, own[t])))
+    for g in mv - {-1}:
+        t = np.where(G == g)[0]; k = own[t[0]]; vs = np.unique(loc[t]); u = nn[t[0]] * .0072
+        for q in vs: ALL[k].vertices[int(q)].co += Vector(u)
+    for k, F in drop.items(): bm = bmesh.new(); bm.from_mesh(ALL[k]); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.faces[f] for f in F], context='FACES_ONLY'); bm.to_mesh(ALL[k]); bm.free()
 objs = []
 for n, ms in by.items():
     bm = bmesh.new(); uvn = any(m.uv_layers for m in ms)
@@ -163,5 +184,11 @@ for o in objs:                                             # the light of the ro
 print('light baked', round(time.time() - t), 's', flush=True)
 for o in list(bpy.data.objects):
     if o.type == 'LIGHT': bpy.data.objects.remove(o)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_normals=False, export_tangents=False, export_vertex_color='ACTIVE', export_image_format='WEBP', export_image_quality=78, export_yup=True, export_apply=True)
-print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB', flush=True)
+import hashlib
+for i in list(bpy.data.images):                            # a texture is named after what's in it, so every room shares the same files
+    if not i.size[0]: continue
+    p = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(p); f = '/tmp/hl_tex/x' + hashlib.md5((p * 255).astype(np.uint8).tobytes()).hexdigest()[:10] + '.png'; os.makedirs('/tmp/hl_tex', exist_ok=True); i.file_format = 'PNG'; i.save(filepath=f); q = bpy.data.images.load(f, check_existing=True); q.name = os.path.basename(f)[:-4]
+    if q != i: i.user_remap(q)
+os.makedirs(OUT, exist_ok=True); OUT = os.path.join(OUT, ID + '.gltf')
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLTF_SEPARATE', export_texture_dir='tex', export_normals=False, export_tangents=False, export_vertex_color='ACTIVE', export_image_format='WEBP', export_image_quality=78, export_yup=True, export_apply=True)
+print('DONE', ID, os.path.getsize(OUT[:-5] + '.bin') // 1024, 'KB', flush=True)
