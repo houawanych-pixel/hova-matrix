@@ -521,10 +521,12 @@ const CONFIG_DEFAULT = {
   abilityCooldown: 3, autoPass: true,
   hiddenInfo: true, allowSupport: true, supportLinksPerChain: 1,
   emberAtk: 300, wardDef: 500, flankBonus: 400,
-  pack: 'corealm', autoSpeed: 1, map: 'autumn', teamSize: 3, lineup: 'pip,vesper,hrolf,zahra|scarlet,cassian,marina,kitsu', decks: 'shade,scrapper,shade,windcaller|wyrmlord,windcaller,scrapper,wyrmlord', duelTable: true, cpuTeam: 'dusk', cpuDelay: 650, kingLP: 8000, respawnTurns: 2, tributes: true
+  pack: 'corealm', autoSpeed: 1, map: 'wood_roam', teamSize: 3, lineup: 'pip,vesper,hrolf,zahra|scarlet,cassian,marina,kitsu', decks: 'shade,scrapper,shade,windcaller|wyrmlord,windcaller,scrapper,wyrmlord', duelTable: true, cpuTeam: 'dusk', cpuDelay: 650, kingLP: 8000, respawnTurns: 2, tributes: true
 };
 let CONFIG = Object.assign({}, CONFIG_DEFAULT);
 try { Object.assign(CONFIG, JSON.parse(localStorage.getItem('corealm.public2') || '{}')); } catch (e) {}
+// v3.7: the free-roam wood is the default map now (switch everyone over once; they can still pick another in Duel Prep)
+if (!CONFIG.roamDefault1) { CONFIG.map = 'wood_roam'; CONFIG.roamDefault1 = true; try { localStorage.setItem('corealm.public2', JSON.stringify(CONFIG)); } catch (e) {} }
 if ((CONFIG.rulesV || 0) < 25) { CONFIG.moveRange = 1; CONFIG.rulesV = 25; } // v2.5: on foot 1, fast mounts 2, fliers 1 over anything
 
 const CARDS = {
@@ -2402,7 +2404,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.6</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v3.7</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();

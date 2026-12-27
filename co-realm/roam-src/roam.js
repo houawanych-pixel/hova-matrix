@@ -22,6 +22,7 @@ const TRAILS = [...TR0, ...TR0.map(p => p.map(([x, z]) => [W - x, D - z]))];
 // Evertail's way: flat meadow, raised plateaus with rock cliffs, a high wooded rim, trails cut through at ground level
 function half(x, z) { return fbm(x * .05 + 21, z * .05); }
 const RING = [CX, CZ, 6.5];
+const FIRE_SPOTS = [[BASE.dawn[0] + 5, BASE.dawn[1] + 3], [BASE.dusk[0] - 5, BASE.dusk[1] - 3], [CX + RING[2] + 2.5, CZ - 1.5], [CX - RING[2] - 2.5, CZ + 1.5]];
 function shape(x, z) {
   const n = fbm(x * .13, z * .13), e = Math.min(x, z, W - x, D - z);
   let rr = 99; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P) + n * .4);
@@ -78,7 +79,7 @@ async function buildWorld(scene) {
   // trees, bushes, rocks: placed on one half, copied to the other half turned round
   const r = rng(7), bins = {};
   const free = (x, z, m) => !solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + m);
-  const clear = (x, z) => { let rr = 99; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); if (rr < 2.6) return false; if (segD(x, z, RIV) < 4) return false; for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15) return false; if (Math.hypot(x - CX, z - CZ) < RING[2] + 1) return false; return true; };
+  const clear = (x, z) => { let rr = 99; for (const P of TRAILS) rr = Math.min(rr, segD(x, z, P)); if (rr < 2.6) return false; if (segD(x, z, RIV) < 4) return false; for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15) return false; if (Math.hypot(x - CX, z - CZ) < RING[2] + 1) return false; if (FIRE_SPOTS.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 2.6)) return false; return true; };
   const edge = (x, z) => { const h = hAt(x, z); return [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].some(([p, q2]) => Math.abs(hAt(x + p, z + q2) - h) > .5) || h < -.2; };
   const put = (n, x, z, s, a, solid) => { (bins[n] ??= []).push([x, hAt(x, z), z, s, a]); if (solid) solids.push({ x, z, r: solid }); };
   BUSH.length = 0;
@@ -100,7 +101,7 @@ async function buildWorld(scene) {
       ps.updateWorldMatrix(true, true); ps.traverse(m => { if (m.isMesh) { const mm = new THREE.Mesh(m.geometry, hm[m.material.name] ??= seeThrough(toLambert(m.material, { color: new THREE.Color(1.18, 1.14, 1.08) }))); mm.applyMatrix4(m.matrixWorld); mm.castShadow = mm.receiveShadow = true; o2.add(mm); } });
       const bb = new THREE.Box3().setFromObject(o2), sz = bb.getSize(new V3()), c = bb.getCenter(new V3()); o2.children.forEach(m => m.position.sub(new V3(c.x, bb.min.y, c.z))); const k = w2 / Math.max(sz.x, sz.z); o2.scale.setScalar(k); o2.position.set(x, hAt(x, z) - .06, z); o2.rotation.y = a2 + (f < 0 ? Math.PI : 0); g.add(o2); solids.push({ x, z, r: Math.min(sz.x, sz.z) * k * .5 + .2 }); } } }
   // campfires to cook meat: one in each village, one beside the stone ring (Evertail's fire look)
-  { FIRES.length = 0; const spots = [[BASE.dawn[0] + 5, BASE.dawn[1] + 3], [BASE.dusk[0] - 5, BASE.dusk[1] - 3], [CX + RING[2] + 2.5, CZ - 1.5], [CX - RING[2] - 2.5, CZ + 1.5]];
+  { FIRES.length = 0; const spots = FIRE_SPOTS;
     const logG = new THREE.CylinderGeometry(.09, .11, .9, 7).rotateZ(Math.PI / 2), logM = new THREE.MeshLambertMaterial({ color: 0x6b4426 }), stG = new THREE.DodecahedronGeometry(.16, 0), stM = new THREE.MeshLambertMaterial({ color: 0x8a8580 });
     const fl = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: fade.uT }, vertexShader: 'varying vec2 vu;void main(){vu=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;varying vec2 vu;void main(){vec2 p=vu-vec2(.5,.1);float f=sin(p.y*9.-t*9.+sin(p.x*7.+t*5.))*.08;float d=length(vec2(p.x*(1.7+p.y*2.),p.y*.75-f));float a=smoothstep(.42,.05,d)*smoothstep(1.,.5,vu.y);vec3 c=mix(vec3(1.,.35,.05),vec3(1.,.9,.45),smoothstep(.3,.05,d));gl_FragColor=vec4(c*a,a);}' });
     for (const [x, z] of spots) { const y = hAt(x, z), f = new THREE.Group(); for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(logG, logM); l.rotation.y = i * 2.1; l.position.y = .1; l.castShadow = true; f.add(l); } for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(stG, stM), a = i / 9 * TAU; st.position.set(Math.cos(a) * .55, .08, Math.sin(a) * .55); f.add(st); }
@@ -160,6 +161,7 @@ export async function start(o) {
   #roam .rm-hud{position:absolute;left:10px;top:8px;color:#fff;text-shadow:0 1px 3px #000;font-size:13px;pointer-events:none;min-width:150px}#roam .rm-hud b{display:block;font-size:15px}#roam .rm-hud span{font-size:20px;font-weight:900}#roam .rm-hud i{display:block;height:7px;border-radius:4px;background:#0008;margin-top:3px;overflow:hidden}#roam .rm-hud s{display:block;height:100%;background:linear-gradient(90deg,#ffcf4a,#7ee06a);transform-origin:0 50%}#roam .rm-hud em{display:inline-block;margin:4px 6px 0 0;font-style:normal;font-weight:800;background:#0007;border-radius:8px;padding:1px 7px}
   #roam .rm-ctx{grid-column:1/3;width:auto!important;height:46px!important;border-radius:23px!important;font-size:15px!important;font-weight:900;background:rgba(40,120,70,.75)!important}
   #roam .rm-tame{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:none;text-align:center;color:#fff;text-shadow:0 2px 3px #000;pointer-events:none}#roam .rm-tame.on{display:block}#roam .rm-tame b{display:block;font-size:18px}#roam .rm-tame i{display:block;width:220px;height:12px;border-radius:6px;background:#0009;margin:6px auto;overflow:hidden}#roam .rm-tame s{display:block;height:100%;background:#ff7a9a;transform-origin:0 50%}#roam .rm-tame::after{content:'';display:block;width:calc(220px * var(--t,0));height:4px;background:#9fdcff;margin:0 auto}
+  @media (max-width:560px){#roam .rm-help{display:none}}
   #roam .rm-help{position:absolute;left:12px;right:12px;bottom:4px;color:#cde;font-size:11px;text-align:center;opacity:.8;pointer-events:none}`;
   document.head.append(css); document.body.append(host);
   const R3 = new THREE.WebGLRenderer({ canvas: host.querySelector('canvas'), antialias: true }); R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -188,9 +190,9 @@ export async function start(o) {
   // pinch to zoom the map; it eases back to the normal view a moment after you let go
   let zoom = 1, zoomT = 0; { const cv = host.querySelector('canvas'), P = new Map(); let d0 = 0, z0 = 1;
     cv.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = zoom; } });
-    cv.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0) { const [a, b] = [...P.values()]; zoom = clamp(z0 * d0 / Math.hypot(a[0] - b[0], a[1] - b[1]), .45, 2.2); zoomT = 2.5; } });
+    cv.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0) { const [a, b] = [...P.values()]; zoom = clamp(z0 * d0 / Math.hypot(a[0] - b[0], a[1] - b[1]), .35, 2.4); zoomT = 2.5; } });
     const end = e => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-    cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * (1 + e.deltaY * .001), .45, 2.2); zoomT = 2.5; }, { passive: false }); }
+    cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * (1 + e.deltaY * .001), .35, 2.4); zoomT = 2.5; }, { passive: false }); }
   const msgEl = host.querySelector('.rm-msg'); let msgT; const msg = t => { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, 1400); };
   /* actions */
   const live = u => !u.gone && o.alive(u.id);
@@ -342,7 +344,7 @@ export async function start(o) {
     inp.k = {};
     // camera follows your fighter
     camT.x = damp(camT.x, me.x, 6, dt); camT.z = damp(camT.z, me.z, 6, dt); camT.y = damp(camT.y, hAt(me.x, me.z), 6, dt);
-    zoomT -= dt; if (zoomT < 0) zoom = damp(zoom, 1, 3, dt); const pit = .95, dist = (innerWidth < innerHeight ? 30 : 24) * zoom; cam.position.set(camT.x, camT.y + Math.sin(pit) * dist, camT.z + Math.cos(pit) * dist); cam.lookAt(camT.x, camT.y + .6, camT.z); if (OV) { cam.position.set(OV[0], OV[2], OV[1] + OV[2] * .35); cam.lookAt(OV[0], 0, OV[1]); scene.fog.far = 400; if (cam.far < 400) { cam.far = 400; cam.updateProjectionMatrix(); } }
+    zoomT -= dt; if (zoomT < 0) zoom = damp(zoom, 1, 3, dt); const pit = .95, dist = (innerWidth < innerHeight ? 20 : 16) * zoom; cam.position.set(camT.x, camT.y + Math.sin(pit) * dist, camT.z + Math.cos(pit) * dist); cam.lookAt(camT.x, camT.y + .6, camT.z); if (OV) { cam.position.set(OV[0], OV[2], OV[1] + OV[2] * .35); cam.lookAt(OV[0], 0, OV[1]); scene.fog.far = 400; if (cam.far < 400) { cam.far = 400; cam.updateProjectionMatrix(); } }
     fade.uH.value.set(me.x, hAt(me.x, me.z) + 1, me.z).applyMatrix4(cam.matrixWorldInverse);
     sun.position.set(camT.x + 10, camT.y + 22, camT.z + 6); sun.target.position.copy(camT);
     AU.update(dt, cam, hAt);
