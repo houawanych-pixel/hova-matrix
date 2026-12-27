@@ -947,10 +947,11 @@ function addWanderer(cid, deckId, team) {
 // and while nobody attacks it, it keeps building its board, so the longer you wait the harder it gets.
 function crystalDeck(h) {
   const C = Object.entries(CARDS), walls = C.filter(([k, c]) => c.type === 'monster' && c.level <= 4 && c.def >= 1700 && !c.token && !c.extra).sort((a, b) => b[1].def - a[1].def).slice(0, 8).map(e => e[0]);
-  const traps = C.filter(([k, c]) => c.type === 'trap').slice(0, 7).map(e => e[0]), ids = [];
-  walls.forEach(k => ids.push(k, k)); traps.forEach(k => ids.push(k, k));
+  const traps = C.filter(([k, c]) => c.type === 'trap').slice(0, 5).map(e => e[0]), ids = [];
+  const heals = C.filter(([k, c]) => c.type === 'spell' && (c.heal || c.fx === 'quickmend') && !c.token).sort((a, b) => (b[1].heal || 1000) - (a[1].heal || 1000)).slice(0, 3).map(e => e[0]);
+  walls.forEach(k => ids.push(k, k)); traps.forEach(k => ids.push(k, k)); heals.forEach(k => ids.push(k, k, k));
   h.deck = ids.map(makeCard); shuffle(h.deck); h.hand = []; for (let i = 0; i < CONFIG.startHand; i++) drawCard(h, true);
-  h.def.role = 'Crystal Guard'; h.def.ability = Object.assign({}, h.def.ability, { text: 'The Crystal guards its base with walls and traps. It never moves or flees, and it builds its board while nobody attacks it. If it is destroyed, its team loses.' });
+  h.def.role = 'Crystal Guard'; h.def.ability = Object.assign({}, h.def.ability, { text: 'The Crystal guards with walls, traps and healing spells, and has double life. It never flees, it builds its board and heals itself while nobody attacks it. If it is destroyed, its team loses.' });
 }
 function crystalBuild() { // one quiet build step for each Crystal
   if (!G.roam || G.over || G.mode !== 'roam') return;
@@ -958,12 +959,15 @@ function crystalBuild() { // one quiet build step for each Crystal
     if (h.deck.length) h.hand.push(h.deck.pop());
     const mi = h.mons.findIndex(m => !m), mon = h.hand.filter(c => CARDS[c.id] && CARDS[c.id].type === 'monster' && CARDS[c.id].level <= 4).sort((a, b) => CARDS[b.id].def - CARDS[a.id].def)[0];
     if (mi >= 0 && mon) { h.hand.splice(h.hand.indexOf(mon), 1); h.mons[mi] = mkMon(mon, 'grd'); }
+    const hl = h.hand.find(c => CARDS[c.id] && CARDS[c.id].type === 'spell' && (CARDS[c.id].heal || CARDS[c.id].fx === 'quickmend'));
+    if (hl && h.lp < h.maxLp) { h.hand.splice(h.hand.indexOf(hl), 1); heal(h, CARDS[hl.id].heal || 1000); h.gy.push(hl); }
     const si = h.st.findIndex(c => !c), tr = h.hand.find(c => CARDS[c.id] && CARDS[c.id].type === 'trap');
     if (si >= 0 && tr) { h.hand.splice(h.hand.indexOf(tr), 1); h.st[si] = Object.assign({}, tr, { setTag: -1 }); }
   });
 }
 function startRoam() {
   G.roam = true; G.mode = 'roam';
+  Object.values(G.heroes).filter(h => h.isKing && !h.roamLp2).forEach(h => { h.roamLp2 = true; h.maxLp *= 2; h.lp *= 2; G.shownLP[h.id] = h.lp; });
   Object.values(G.heroes).filter(h => h.isKing && !h.deck.length).forEach(h => { try { crystalDeck(h); } catch (e) { console.warn('crystal deck', e); } });
   clearInterval(G.crystalT); { const g0 = G; G.crystalT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.crystalT); if (!document.hidden) crystalBuild(); }, CONFIG.crystalBuildMs || 30000); }
   const foeTeam = (G.viewerTeam || 'dawn') === 'dawn' ? 'dusk' : 'dawn', taken = new Set(Object.values(G.heroes).map(h => h.def && h.def.char)), pool = Object.keys(CHARS).filter(k => !taken.has(k)), decks = Object.keys(DECKS).filter(k => !k.startsWith('my_') && DECKS[k].src && DECKS[k].src.deck);
@@ -2443,7 +2447,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v4.1</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v4.2</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();

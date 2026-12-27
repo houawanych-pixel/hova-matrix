@@ -162,14 +162,16 @@ async function buildWorld(scene) {
 }
 const around = (x, z) => SG[(x >> 2) + '|' + (z >> 2)] || [];
 function blocked(x, z, r, h0) { if (x < 2 || z < 2 || x > W - 2 || z > D - 2 || deep(x, z)) return true; if (h0 !== undefined && Math.abs(hAt(x, z) - h0) > .62) return true; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of SG[((x >> 2) + i) + '|' + ((z >> 2) + j)] || []) if (Math.hypot(s.x - x, s.z - z) < s.r + r) return true; return false; }
-function move(o, dx, dz, r = .35) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .2)); dx /= n; dz /= n; let hit = false; for (let i = 0; i < n; i++) { const h0 = hAt(o.x, o.z); if (!blocked(o.x + dx, o.z, r, h0)) o.x += dx; else hit = true; if (!blocked(o.x, o.z + dz, r, hAt(o.x, o.z))) o.z += dz; else hit = true; } return hit; }
+// high ground: you can't climb a cliff from below, but anyone up top can jump or walk off it and drop down
+function step1(o, nx, nz, r) { const h0 = hAt(o.x, o.z), e = h0 + (o.canFall ? o.y || 0 : 0), hn = hAt(nx, nz); if (blocked(nx, nz, r)) return false; if (hn - e > .62) return false; if (!o.canFall && h0 - hn > .62) return false; if (o.canFall && e - hn > .62) o.y = e - hn; o.x = nx; o.z = nz; return true; }
+function move(o, dx, dz, r = .35) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .2)); dx /= n; dz /= n; let hit = false; for (let i = 0; i < n; i++) { if (!step1(o, o.x + dx, o.z, r)) hit = true; if (!step1(o, o.x, o.z + dz, r)) hit = true; } return hit; }
 
 /* ---------- fighters ---------- */
 let wep; const wnode = n => { const o = wep.scene.getObjectByName(n).clone(true); o.traverse(m => { if (m.isMesh) { m.material = toLambert(m.material, { color: 0xffffff }); m.castShadow = true; } }); const g = new THREE.Group(); g.add(o); return g; };
 const ringG = new THREE.RingGeometry(.48, .62, 32).rotateX(-Math.PI / 2);
 // the move set: left slash, right slash, thrust; spin (hold and let go); jump slash. hit/end are in clip seconds
 const MOVES = { a1: { c: 'SlashA', sp: 1.35, hit: .2, end: .42, reach: 1.7, arc: 1.25, lunge: 3.4, next: 'a2' }, a2: { c: 'SlashB', sp: 1.4, hit: .19, end: .45, reach: 1.7, arc: 1.35, lunge: 3, next: 'a3' },
-  a3: { c: 'Sword_Attack', sp: 1.35, hit: .32, end: .62, reach: 2.2, arc: .65, lunge: 5.5 }, spin: { c: 'SlashC', sp: 1.75, hit: .38, end: .92, reach: 2.1, arc: 4 }, jump: { c: 'DashSlash', sp: 1.3, hit: .25, end: .55, reach: 2, arc: 1.2, lunge: 6.5 } };
+  a3: { c: 'Sword_Attack', sp: 1.35, hit: .32, end: .62, reach: 2.2, arc: .65, lunge: 5.5 }, spin: { c: 'SlashC', sp: 1.75, hit: .25, hits: [.25, .5, .75], end: .92, reach: 2.1, arc: 4 }, jump: { c: 'DashSlash', sp: 1.3, hit: .25, end: .55, reach: 2, arc: 1.2, lunge: 6.5 } };
 const SLASH = MOVES.a1, JUMPV = 5.6, GRAV = 16;
 const PARRY = .3, ROLL = .42, ROLLSP = 7.5, SPEED = 4.6;
 // wild animals (Evertail's beasts and numbers): fight them in real time, wear them down, then ride to tame or spin for meat
@@ -191,9 +193,10 @@ export async function start(o) {
   TH = THEMES[o.theme] || THEMES.wood; TRAILS = TH.lanes ? LANES : WOOD_TRAILS;
   const host = document.createElement('div'); host.id = 'roam'; host.innerHTML = `<canvas></canvas>
   <div class="rm-top"><b>${TH.name}</b><span class="rm-msg"></span></div>
+  <div class="rm-crys" style="display:none"><span>💎 Your Crystal: what should I do?</span><button data-o="stay" class="on">STAY</button><button data-o="move">PUSH</button><button data-o="retreat">RETREAT</button><button data-o="hide">HIDE</button><button data-o="point">SET POINT</button></div>
   <div class="rm-stick"><i></i></div>
   <div class="rm-btns"><button data-k="atk">⚔<small>SLASH</small></button><button data-k="blk">🛡<small>BLOCK</small></button><button data-k="roll">↯<small>DODGE</small></button><button data-k="jump" class="sm">⤒<small>JUMP</small></button><button data-k="swap" class="sm">⇄<small>SWAP</small></button></div>
-  <div class="rm-help">Tap SLASH for a 3-hit combo, hold and let go to SPIN, JUMP then SLASH for a jump attack. Land a hit on a dueler to start the duel. DODGE rolls clear; BLOCK as the blade lands to PARRY.</div>`;
+  <div class="rm-help">Tap SLASH for a 3-hit combo, hold and let go to SPIN, JUMP then SLASH for a jump attack. Land 3 hits on a dueler to start the duel (a spin can land all 3). Press JUMP again in the air to open your glider. Walk up to your Crystal and TALK to give it an order: STAY, PUSH, RETREAT, HIDE or SET POINT (one order each round). It stays put until you tell it. Your hits cost them 300 LP; theirs cost you 100. DODGE rolls clear; BLOCK as the blade lands to PARRY.</div>`;
   const css = document.createElement('style'); css.textContent = `#roam{position:fixed;inset:0;z-index:60;background:#0d1a10;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif}#roam canvas{width:100%;height:100%;display:block}
   #roam .rm-top{position:absolute;top:8px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 4px #000;pointer-events:none}#roam .rm-top b{display:block;font-size:15px;letter-spacing:.08em}#roam .rm-msg{display:block;font-size:22px;font-weight:800;margin-top:6px;color:#ffe9a0;transition:opacity .3s}
   #roam .rm-stick{position:absolute;left:22px;bottom:34px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25)}#roam .rm-stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
@@ -242,8 +245,11 @@ export async function start(o) {
     if (u.ride) return;
     if (u.st === 'atk') { if (MOVES[u.mv].next && u.t * MOVES[u.mv].sp > MOVES[u.mv].hit * .6) u.queue = MOVES[u.mv].next; return; }
     if (u.st === 'jump') mv = 'jump'; else if (!['idle', 'run', 'block', 'counter'].includes(u.st)) return;
-    aim(u); const M = MOVES[mv]; u.ctrHit = u.ctr > T; u.mv = mv; u.queue = null; u.run = Math.hypot(u.vx || 0, u.vz || 0) > 3; u.st = 'atk'; u.t = 0; u.did = false; u.A.play(M.c, { once: 1, re: 1, speed: M.sp, fade: .06 }); };
-  const jump = u => { if (!['idle', 'run'].includes(u.st)) return; u.vy = JUMPV; u.y = 0; act(u, 'jump'); u.A.play('Jump_Loop', { fade: .08 }); };
+    aim(u); const M = MOVES[mv]; u.ctrHit = u.ctr > T; u.mv = mv; u.queue = null; u.run = Math.hypot(u.vx || 0, u.vz || 0) > 3; u.st = 'atk'; u.t = 0; u.did = false; u.hn = 0; u.A.play(M.c, { once: 1, re: 1, speed: M.sp, fade: .06 }); };
+  const WING = (() => { const sh = new THREE.Shape(); sh.moveTo(0, .55); sh.quadraticCurveTo(.5, .42, 1.25, .05); sh.lineTo(1.1, -.12); sh.quadraticCurveTo(.75, -.05, .55, -.3); sh.quadraticCurveTo(.3, -.12, 0, -.28); sh.quadraticCurveTo(-.3, -.12, -.55, -.3); sh.quadraticCurveTo(-.75, -.05, -1.1, -.12); sh.lineTo(-1.25, .05); sh.quadraticCurveTo(-.5, .42, 0, .55);
+    const g = new THREE.ShapeGeometry(sh, 10); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, -Math.abs(p.getX(i)) * .18 + .06 * Math.cos(p.getZ(i) * 2)); g.computeVertexNormals(); return g; })();
+  const glideOn = (u, on) => { u.glide = on; if (on && !u.wing) { const w = new THREE.Group(), cloth = new THREE.Mesh(WING, new THREE.MeshLambertMaterial({ color: TEAMC[u.team] || 0xd9b56a, side: THREE.DoubleSide })); cloth.castShadow = true; const bar = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-1.15, -.2, .02), new THREE.Vector3(0, .05, .05), new THREE.Vector3(1.15, -.2, .02)]), 12, .025, 5), new THREE.MeshLambertMaterial({ color: 0x5a3b22 })); w.add(cloth, bar); w.position.y = 2.15; u.A.root.add(w); u.wing = w; } if (u.wing) u.wing.visible = on; };
+  const jump = u => { if (u.st === 'jump' && !u.glide && u.y > .5) { glideOn(u, true); u.vy = Math.max(u.vy, -.4); u.gy = hAt(u.x, u.z) + u.y; if (u === me) msg('GLIDER!'); return; } if (u.st === 'jump' && u.glide) { glideOn(u, false); return; } if (!['idle', 'run'].includes(u.st)) return; u.vy = JUMPV; u.y = 0; act(u, 'jump'); u.A.play('Jump_Loop', { fade: .08 }); };
   const roll = (u, dx, dz) => { if (!['idle', 'run', 'block'].includes(u.st)) return; const l = Math.hypot(dx, dz); u.ra = l > .2 ? Math.atan2(dx, dz) : u.a + Math.PI; u.a = u.ra; act(u, 'roll'); u.A.play('Roll', { once: 1, re: 1, speed: 1.5, fade: .05 }); };
   const block = (u, on) => { if (on && ['idle', 'run'].includes(u.st)) { act(u, 'block'); u.bk0 = T; u.A.play('Block', { fade: .06 }); } else if (!on && u.st === 'block') { act(u, 'idle'); } };
   const kingNear = u => { const t = u.team === 'dawn' ? 'dusk' : 'dawn', c = CRYS[t]; return c && kings[t] && o.alive(kings[t].id) && Math.hypot(c.x - u.x, c.z - u.z) < 3.2 ? { x: c.x, z: c.z, id: kings[t].id } : null; };
@@ -251,7 +257,7 @@ export async function start(o) {
   const clash = (a, dId, why) => { paused = true; AU && AU.log(`${a.name} starts a duel with ${dId} (${why})`); msg(why || 'DUEL!'); host.querySelector('canvas').style.filter = 'brightness(1.6)'; setTimeout(() => { host.style.display = 'none'; host.querySelector('canvas').style.filter = ''; o.onClash(a.id, dId); }, 650); };
   function strike(u) { // the blade comes down: dodge, parry, block or hit
     const M = MOVES[u.mv], kg = kingNear(u); const tg = units.filter(e => live(e) && e.team !== u.team).find(e => { const dx = e.x - u.x, dz = e.z - u.z; return Math.hypot(dx, dz) < M.reach && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; });
-    if (!tg) { if (kg && Math.abs(angD(u.a, Math.atan2(kg.x - u.x, kg.z - u.z))) < 1.4) { clash(u, kg.id, 'CRYSTAL ATTACK!'); return; }
+    if (!tg) { if (kg && Math.abs(angD(u.a, Math.atan2(kg.x - u.x, kg.z - u.z))) < 1.4) { const cr = CRYS[u.team === 'dawn' ? 'dusk' : 'dawn']; const c = (cr.hitBy && cr.hitBy.id === u.id && T - cr.hitBy.t < 6 ? cr.hitBy.n : 0) + 1; o.hurt && o.hurt(kg.id, 300); cr.hitBy = { id: u.id, n: c, t: T }; if (c < 3) { if (u === me) msg(`CRYSTAL HIT ${c}/3`); return; } cr.hitBy = null; clash(u, kg.id, 'CRYSTAL ATTACK!'); return; }
       const inArc = (x, z, r) => { const dx = x - u.x, dz = z - u.z; return Math.hypot(dx, dz) < M.reach + r && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; };
       for (const b of beasts) if (b.st !== 'dead' && b.st !== 'ridden' && !b.tame && inArc(b.x, b.z, b.d.r)) hitBeast(b, u, DMG[u.mv] || 1, u.mv === 'spin');
       for (const b of BUSH) if (!b.cut && inArc(b.x, b.z, .3)) cutBush(b);
@@ -262,7 +268,11 @@ export async function start(o) {
     if (tg.st === 'block' && face) {
       if (T - tg.bk0 < PARRY) { act(u, 'stagger'); u.A.play('Knockback', { once: 1, re: 1, speed: .9, fade: .05 }); u.kx = Math.sin(tg.a) * 1.5; u.kz = Math.cos(tg.a) * 1.5; tg.ctr = T + 1.6; act(tg, 'counter'); tg.A.play('ShieldBash', { once: 1, re: 1, speed: 1.4 }); if (u === me || tg === me) msg('PARRY! Hit back!'); return; }
       u.kx = Math.sin(tg.a) * 5; u.kz = Math.cos(tg.a) * 5; tg.kx = -u.kx * .3; tg.kz = -u.kz * .3; u.queue = null; if (u === me || tg === me) msg('BLOCKED'); return; }
-    clash(u, tg.id, u.ctrHit ? 'COUNTER! You go first' : 'HIT! Duel!');
+    // it takes 3 landed hits to start the duel (a spin can land up to 3); each hit costs 300 LP. Hits from the same attacker count if they come within 6 seconds
+    { const w = 1, c = (tg.hitBy && tg.hitBy.id === u.id && T - tg.hitBy.t < 6 ? tg.hitBy.n : 0) + w; tg.hitBy = { id: u.id, n: c, t: T }; const dmg = tg.team === me.team ? 100 : 300; o.hurt && o.hurt(tg.id, dmg); if (!live(tg)) { tg.hitBy = null; return; }
+      if (c < 3) { const k = Math.atan2(tg.x - u.x, tg.z - u.z); tg.kx = Math.sin(k) * 3; tg.kz = Math.cos(k) * 3; tg.A.flash = .25; if (tg.st === 'atk') { tg.st = 'idle'; tg.queue = null; } if (u === me || tg === me) msg(`HIT ${c}/3  -${dmg} LP`); return; } }
+    tg.hitBy = null;
+    clash(u, tg.id, u.ctrHit ? 'COUNTER! You go first' : 'THIRD HIT! Duel!');
   }
   /* apples */
   const dropped = [];
@@ -293,7 +303,7 @@ export async function start(o) {
       else if (b.d.mean && mine && (dm < 7 || b.foe === mine) && Math.hypot(b.x - b.hx, b.z - b.hz) < 22) { // charge and bite
         mx = (mine.x - b.x) / dm; mz = (mine.z - b.z) / dm; sp = dm > 1.3 ? b.d.sp : 0;
         if (dm < 1.4 + b.d.r && b.cd <= 0) { b.cd = 1.6 + Math.random(); b.lunge = .25; const blk = mine.st === 'block' && Math.abs(angD(mine.a, Math.atan2(b.x - mine.x, b.z - mine.z))) < 1.5, dodge = mine.st === 'roll' || mine.st === 'jump';
-          if (!blk && !dodge) { o.hurt && o.hurt(mine.id, b.d.bite); mine.kx = mx * 5; mine.kz = mz * 5; mine.A.flash = .3; if (mine === me) toast(`${b.d.name} bites! -${b.d.bite} LP`); if (mine !== me && ['idle', 'run'].includes(mine.st)) { mine.a = Math.atan2(b.x - mine.x, b.z - mine.z); swing(mine); } } else { b.kx = -mx * 5; b.kz = -mz * 5; } } }
+          if (!blk && !dodge) { o.hurt && o.hurt(mine.id, 100); mine.kx = mx * 5; mine.kz = mz * 5; mine.A.flash = .3; if (mine === me) toast(`${b.d.name} bites! -100 LP`); if (mine !== me && ['idle', 'run'].includes(mine.st)) { mine.a = Math.atan2(b.x - mine.x, b.z - mine.z); swing(mine); } } else { b.kx = -mx * 5; b.kz = -mz * 5; } } }
       else { if (!b.wp || Math.hypot(b.wp[0] - b.x, b.wp[1] - b.z) < 1 || b.T > 8) { const a = Math.random() * TAU, r = Math.random() * 7; b.wp = [b.hx + Math.cos(a) * r, b.hz + Math.sin(a) * r]; b.T = 0; b.rest = Math.random() < .5 ? 2 + Math.random() * 3 : 0; }
         if (b.rest > 0) b.rest -= dt; else { const d = Math.hypot(b.wp[0] - b.x, b.wp[1] - b.z) || 1; mx = (b.wp[0] - b.x) / d; mz = (b.wp[1] - b.z) / d; sp = b.d.sp * .35; } } }
     if (b.lunge > 0) { b.lunge -= dt; sp = b.d.sp * 1.8; }
@@ -315,12 +325,22 @@ export async function start(o) {
       b.A.play(u.rs > 4 ? 'Run' : u.rs > .3 ? 'Walk' : 'Survey', { speed: u.rs > 4 ? u.rs / 7 : Math.max(.4, u.rs / 1.6) }); b.hop = 0; }
     u.x = b.x; u.z = b.z; u.a = b.a; u.y = d.back - .34 + (b.hop || 0); b.A.root.position.set(b.x, hAt(b.x, b.z) + (b.hop || 0) * .3, b.z); if (b.A.inner) b.A.inner.rotation.y = b.a; }
   /* context button: RIDE / GET OFF / COOK */
+  host.querySelectorAll('.rm-crys button').forEach(b => b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); const c = CRYS[me.team]; if (!c) return; const od = b.dataset.o; host.querySelector('.rm-crys').style.display = 'none'; talkOpen = false; if (c.ordRound === round) { msg('Your Crystal already took an order this round. Wait for the next round.'); return; } if (od !== 'point') c.ordRound = round;
+    if (od === 'point') { placing = true; msg('Walk to a spot and press PLACE POINT'); return; } c.order = od; if (od === 'hide') c.hideAt = hideSpot(me.team); host.querySelectorAll('.rm-crys button').forEach(x => x.classList.toggle('on', x === b));
+    msg({ stay: 'Crystal: I will STAY here', move: 'Crystal: PUSHING to the middle', retreat: 'Crystal: RETREATING home', hide: 'Crystal: going to HIDE in the trees' }[od]); }));
+  let talkOpen = false, placing = false; const ptM = new THREE.Mesh(new THREE.TorusGeometry(.9, .07, 6, 28), new THREE.MeshBasicMaterial({ color: TEAMC[me.team], transparent: true, opacity: .85 })); ptM.rotation.x = -Math.PI / 2; ptM.visible = false; scene.add(ptM);
+  // HIDE: the spot on your own half with the most tree trunks around it
+  const hideSpot = t => { const [bx, bz] = BASE[t]; let best = [bx, bz], bn = -1; for (let i = 0; i < 400; i++) { const x = 6 + Math.random() * (W - 12), z = 6 + Math.random() * (D - 12); if (Math.hypot(x - bx, z - bz) > Math.hypot(x - (W - bx), z - (D - bz))) continue; if (blocked(x, z, 1) || deep(x, z)) continue; let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of SG[((x >> 2) + a) + '|' + ((z >> 2) + b)] || []) if (Math.hypot(q.x - x, q.z - z) < 5) n++; if (n > bn) { bn = n; best = [x, z]; } } return best; };
+  { const st = document.createElement('style'); st.textContent = '#roam .rm-crys{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;max-width:92vw;display:flex;flex-wrap:wrap;justify-content:center;gap:7px;align-items:center;background:rgba(10,14,30,.78);border:2px solid rgba(120,170,255,.6);border-radius:14px;padding:10px;z-index:5;pointer-events:auto}#roam .rm-crys span{color:#fff;font:700 13px system-ui;width:100%;text-align:center}#roam .rm-crys button{width:auto;height:38px;border-radius:19px;padding:0 14px;font:700 12px system-ui;background:rgba(20,20,30,.6);border:2px solid rgba(255,255,255,.35)}#roam .rm-crys button.on{background:rgba(70,140,255,.75);border-color:#fff}'; host.appendChild(st); }
   const ctxB = document.createElement('button'); ctxB.className = 'rm-ctx'; host.querySelector('.rm-btns').prepend(ctxB); let ctxF = null;
   ctxB.addEventListener('pointerdown', e => { e.preventDefault(); ctxF && ctxF(); });
-  function context() { ctxF = null; let t = '';
-    if (me.ride) { t = 'GET OFF'; ctxF = () => dismount(me); }
+  function context() { ctxF = null; let t = ''; const myC = CRYS[me.team], nearC = myC && myC.m.visible && Math.hypot(myC.x - me.x, myC.z - me.z) < 3.6;
+    if (!nearC && talkOpen) { talkOpen = false; host.querySelector('.rm-crys').style.display = 'none'; }
+    if (placing) { t = 'PLACE POINT'; ctxF = () => { placing = false; myC.ordRound = round; myC.order = 'point'; myC.pt = [me.x, me.z]; host.querySelectorAll('.rm-crys button').forEach(x => x.classList.toggle('on', x.dataset.o === 'point')); msg('Crystal: heading to your point'); }; }
+    else if (nearC && !me.ride) { t = talkOpen ? 'CLOSE' : 'TALK'; ctxF = () => { talkOpen = !talkOpen; host.querySelector('.rm-crys').style.display = talkOpen ? '' : 'none'; }; }
+    else if (me.ride) { t = 'GET OFF'; ctxF = () => dismount(me); }
     else { const b = beasts.find(b => (b.tame && b.owner === me || b.st === 'tired') && b.st !== 'ridden' && b.st !== 'dead' && Math.hypot(b.x - me.x, b.z - me.z) < 1.4 + b.d.r); const f = FIRES.find(f => Math.hypot(f.x - me.x, f.z - me.z) < 2.2);
-      if (b) { t = b.tame ? 'RIDE' : 'CLIMB ON'; ctxF = () => mount(me, b); } else if (f && carried > 0) { t = 'COOK'; ctxF = () => { carried--; const n = o.heal ? o.heal(me.id, 1500) : 0; puff(f.x, hAt(f.x, f.z) + 1, f.z, 0xffc070, 14); toast(`Cooked meat! +${n} LP` + (carried ? ` (${carried} left)` : '')); hudUp(); }; } else if (f && !carried) t = ''; }
+      if (b) { t = b.tame ? 'RIDE' : 'CLIMB ON'; ctxF = () => mount(me, b); } else if (f && carried > 0) { t = 'COOK'; ctxF = () => { carried--; const n = o.heal ? o.heal(me.id, 300) : 0; puff(f.x, hAt(f.x, f.z) + 1, f.z, 0xffc070, 14); toast(`Cooked meat! +${n} LP` + (carried ? ` (${carried} left)` : '')); hudUp(); }; } else if (f && !carried) t = ''; }
     ctxB.textContent = t; ctxB.style.display = t ? '' : 'none'; }
   /* your life points and food, top left */
   const hudE = document.createElement('div'); hudE.className = 'rm-hud'; host.append(hudE);
@@ -355,14 +375,17 @@ export async function start(o) {
   function step(dt) {
     T += dt; fade.uT.value = T;
     for (const u of units) { if (!live(u)) { if (!u.gone && ux(u).visible) ux(u).visible = false; continue; } if (!ux(u).visible) { ux(u).visible = true; if (u.home) { u.x = u.home[0]; u.z = u.home[1]; } else { const [bx, bz] = BASE[u.team]; u.x = bx + (u.team === 'dawn' ? 3 : -3); u.z = bz + (u.team === 'dawn' ? -3 : 3); } act(u, 'idle'); }
-      let mx = 0, mz = 0; u.t += dt; u.cd -= dt;
+      let mx = 0, mz = 0; u.t += dt; u.cd -= dt; u.canFall = true;
+      if (u.y > 0 && !u.ride && ['idle', 'run', 'block', 'counter'].includes(u.st)) { u.vy = u.vy || 0; act(u, 'jump'); u.A.play('Jump_Loop', { fade: .08 }); }
+      if (u.ride && u.y > 0) u.y = Math.max(0, u.y - 9 * dt);
       if (u.ride) { if (u === me) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (inp.sx || 0); mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + (inp.sz || 0); } rideStep(u, dt, mx, mz); ux(u).position.set(u.x, hAt(u.x, u.z) + (u.y || 0), u.z); u.A.inner && (u.A.inner.rotation.y = u.a); u.A.play('Driving_Loop'); u.A.update(dt); continue; }
       if (u === me) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (inp.sx || 0); mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + (inp.sz || 0); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
         if (inp.atkH) inp.atkT += dt; if (inp.k.spin && ['idle', 'run', 'counter'].includes(u.st)) swing(u, 'spin'); else if (inp.k.atk) swing(u); if (inp.k.jump) jump(u); if (inp.k.roll) roll(u, mx, mz); block(u, !!inp.blk && u.st !== 'atk' && u.st !== 'jump'); u.A.glow = inp.atkH && inp.atkT > .5 ? [.35, .3, .1] : null; }
       else [mx, mz] = brain(u, dt);
       if (u.st === 'atk') { const M = MOVES[u.mv], ct = u.t * M.sp; if (M.lunge && !u.did) { const k = (u.run ? 1.5 : 1) * M.lunge; move(u, Math.sin(u.a) * k * dt, Math.cos(u.a) * k * dt); }
         if (u.y > 0 || u.vy) { u.vy -= GRAV * dt; u.y += u.vy * dt; if (u.y <= 0) { u.y = 0; u.vy = 0; } }
-        if (!u.did && ct >= M.hit) { u.did = true; strike(u); } if (ct > M.end && u.queue && u.st === 'atk') { const q = u.queue; act(u, 'idle'); swing(u, q); } else if (ct > M.end + .12 && u.st === 'atk' && !u.y) act(u, u.ctr > T ? 'counter' : 'idle'); mx = mz = 0; }
+        { const hs = M.hits || [M.hit]; while (!u.did && (u.hn || 0) < hs.length && ct >= hs[u.hn || 0]) { u.hn = (u.hn || 0) + 1; if (u.hn >= hs.length) u.did = true; strike(u); if (u.st !== 'atk' || paused) break; } } if (ct > M.end && u.queue && u.st === 'atk') { const q = u.queue; act(u, 'idle'); swing(u, q); } else if (ct > M.end + .12 && u.st === 'atk' && !u.y) act(u, u.ctr > T ? 'counter' : 'idle'); mx = mz = 0; }
+      else if (u.st === 'jump' && u.glide) { u.y = u.gy - hAt(u.x, u.z); u.vy = Math.max(u.vy - 3 * dt, -1.1); u.y += u.vy * dt; u.gy = hAt(u.x, u.z) + u.y; mx *= 1.25; mz *= 1.25; if (u.wing) { u.wing.rotation.z = -(mx * Math.cos(u.a) - mz * Math.sin(u.a)) * .25; } if (u.y <= 0) { u.y = 0; u.vy = 0; glideOn(u, false); act(u, 'idle'); } }
       else if (u.st === 'jump') { u.vy -= GRAV * dt; u.y += u.vy * dt; mx *= .8; mz *= .8; if (u.y <= 0) { u.y = 0; u.vy = 0; act(u, 'idle'); } }
       else if (u.st === 'roll') { const k = 1 - u.t / ROLL; move(u, Math.sin(u.ra) * ROLLSP * k * dt, Math.cos(u.ra) * ROLLSP * k * dt); mx = mz = 0; if (u.t > ROLL) act(u, 'idle'); }
       else if (u.st === 'stagger') { mx = mz = 0; if (u.t > 1.1) act(u, 'idle'); }
@@ -377,8 +400,10 @@ export async function start(o) {
     // A Crystal that stays in the middle for a whole round scores 1 point; 20 points wins.
     for (const t in CRYS) { const c = CRYS[t], k = kings[t]; if (!k || !o.alive(k.id)) { c.m.visible = false; continue; } c.m.visible = true;
       const near = units.some(e => live(e) && e.team !== t && Math.hypot(e.x - c.x, e.z - c.z) < 7), guard = units.some(e => live(e) && e.team === t && Math.hypot(e.x - c.x, e.z - c.z) < 6);
-      const [gx, gz] = near && !guard ? BASE[t] : [CX + (t === 'dawn' ? -1.6 : 1.6), CZ + (t === 'dawn' ? 1.6 : -1.6)], d = Math.hypot(gx - c.x, gz - c.z);
-      if (d > .3) { const sp = Math.min(d, 1.5 * dt); c.x += (gx - c.x) / d * sp; c.z += (gz - c.z) / d * sp; }
+      const ord = t === me.team ? c.order || 'stay' : null, home = BASE[t];
+      if (t === me.team) { ptM.visible = ord === 'point' && !!c.pt; if (ptM.visible) ptM.position.set(c.pt[0], hAt(c.pt[0], c.pt[1]) + .08, c.pt[1]); }
+      const [gx, gz] = ord === 'stay' ? [c.x, c.z] : ord === 'retreat' ? home : ord === 'hide' ? c.hideAt || home : ord === 'point' ? c.pt || [c.x, c.z] : ord === 'move' ? [CX + (t === 'dawn' ? -1.6 : 1.6), CZ + (t === 'dawn' ? 1.6 : -1.6)] : near && !guard ? home : [CX + (t === 'dawn' ? -1.6 : 1.6), CZ + (t === 'dawn' ? 1.6 : -1.6)], d = Math.hypot(gx - c.x, gz - c.z);
+      if (d > .3) { const sp = Math.min(d, SPEED / 2 * dt), a0 = Math.atan2(gx - c.x, gz - c.z); for (const k of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3]) { const a = a0 + k * (c.side ||= 1), lx = c.x + Math.sin(a) * 1.4, lz = c.z + Math.cos(a) * 1.4; if (!blocked(lx, lz, .6) && Math.abs(hAt(lx, lz) - hAt(c.x, c.z)) < .9) { c.x += Math.sin(a) * sp; c.z += Math.cos(a) * sp; if (k) c.stuck = (c.stuck || 0) + dt; if (c.stuck > 4) { c.side = -c.side; c.stuck = 0; } break; } } }
       c.m.position.set(c.x, hAt(c.x, c.z) + .35 + Math.sin(T * 1.6 + (t === 'dawn' ? 0 : 2)) * .18, c.z); c.m.rotation.y += dt * .5;
       if (Math.hypot(c.x - CX, c.z - CZ) > RING[2]) c.whole = false; }
     roundT += dt; if (roundT >= ROUND_S) { roundT = 0; round++; const both = CRYS.dawn.whole && CRYS.dusk.whole && CRYS.dawn.m.visible && CRYS.dusk.m.visible; if (both) msg('Both Crystals are in the middle: contested, no points!'); for (const t in CRYS) { const c = CRYS[t]; if (c.whole && c.m.visible && !both) { c.pts++; o.point && o.point(t, c.pts); if (t === me.team) msg(`Your Crystal held the middle: ${c.pts}/${WIN_PTS} points`); else msg(`Enemy Crystal scores: ${c.pts}/${WIN_PTS}`); } c.whole = Math.hypot(c.x - CX, c.z - CZ) <= RING[2]; } }
@@ -386,7 +411,7 @@ export async function start(o) {
     for (let i = meat.length - 1; i >= 0; i--) { const m = meat[i]; m.m.rotation.y += dt * 2; m.m.position.y = hAt(m.x, m.z) + .35 + Math.sin(T * 3 + i) * .06; if (Math.hypot(m.x - me.x, m.z - me.z) < 1) { scene.remove(m.m); meat.splice(i, 1); carried++; toast(`Got meat (${carried}). Cook it at a campfire for LP!`); } }
     for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.l -= dt; p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = Math.max(0, p.l / .7); if (p.l <= 0) { scene.remove(p.m); puffs.splice(i, 1); } }
     for (let i = dropped.length - 1; i >= 0; i--) { const d = dropped[i], gy = hAt(d.x, d.z) + .13; if (d.m.position.y > gy) { d.vy -= 14 * dt; d.m.position.y = Math.max(gy, d.m.position.y + d.vy * dt); }
-      const who = units.find(u => live(u) && !u.wander && Math.hypot(u.x - d.x, u.z - d.z) < 1); if (who && d.m.position.y <= gy + .05) { scene.remove(d.m); dropped.splice(i, 1); const n = o.heal ? o.heal(who.id, 500) : 0; puff(d.x, gy + .3, d.z, 0xff6a5a, 8); if (who === me) msg(`Ate an apple! +${n} LP`); } }
+      const who = units.find(u => live(u) && !u.wander && Math.hypot(u.x - d.x, u.z - d.z) < 1); if (who && d.m.position.y <= gy + .05) { scene.remove(d.m); dropped.splice(i, 1); const n = o.heal ? o.heal(who.id, 100) : 0; puff(d.x, gy + .3, d.z, 0xff6a5a, 8); if (who === me) msg(`Ate an apple! +${n} LP`); } }
     for (const t of APPLES) { if (t.wob > 0) { t.wob -= dt; t.t.rotation.z = Math.sin(t.wob * 40) * t.wob * .06; } else t.t.rotation.z = 0; if (t.left < 3 && T > t.cd + 45) { t.left++; t.cd = T; const f = t.fruit.find(f => !f.visible); if (f) f.visible = true; } }
     for (const f of FIRES) f.lt.intensity = 5 + Math.sin(T * 13 + f.x) * .8 + Math.sin(T * 7.3) * .6;
     context(); if ((hudT -= dt) < 0) { hudT = .25; hudUp(); }
@@ -405,7 +430,7 @@ export async function start(o) {
   return {
     resume(info = {}) { // back from a duel: push the two fighters apart, carry on
       host.style.display = ''; paused = false; last = performance.now();
-      for (const u of units) { if (u.ride) dismount(u); u.reacted = null; u.y = u.vy = 0; u.queue = null; if (u.st !== 'idle') act(u, 'idle'); }
+      for (const u of units) { if (u.ride) dismount(u); u.reacted = null; u.y = u.vy = 0; if (u.glide) glideOn(u, false); u.queue = null; if (u.st !== 'idle') act(u, 'idle'); }
       const [a, d] = [units.find(u => u.id === info.a), units.find(u => u.id === info.d)]; if (a && d) { const k = Math.atan2(a.x - d.x, a.z - d.z); a.kx = Math.sin(k) * 6; a.kz = Math.cos(k) * 6; d.kx = -a.kx; d.kz = -a.kz; a.cd = d.cd = 2.5; }
       if (!live(me)) { const n = units.find(u => u.team === me.team && live(u)); if (n) { me = n; msg('Now playing ' + me.name); } }
     },

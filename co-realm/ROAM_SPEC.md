@@ -58,3 +58,12 @@
 - Crystals float: into the middle stone ring when safe, back home when enemies are near. A whole round (20 s) in the middle = 1 point; both in the middle = contested, no points. 20 points wins; destroying the enemy Crystal still wins.
 - Crystal has its own guard deck (walls + traps), never flees, and builds its board while nobody attacks it.
 - You can walk in among the trees now (only trunks block).
+
+## v4.2 (Dec 26)
+- 3 landed hits start a duel; a spin can land up to 3 hits. Whoever lands the 3rd hit goes first.
+- On the map your hits cost the enemy 300 LP; enemy hits and animal bites cost you 100.
+- Apple +100 LP, cooked meat +300 LP.
+- Glider: press JUMP again in the air. High ground: can't climb a cliff from below, can drop or glide off it.
+- Crystal stays put until you walk up and TALK: STAY, PUSH, RETREAT, HIDE, SET POINT. One order per round. Moves at half a runner's speed and steers around trees.
+- Crystals have double LP and healing spells in their deck; they heal themselves while building.
+- Next: build your own Crystal deck (optional) in the deck builder.
