@@ -973,17 +973,33 @@ function crystalBuild() { // one quiet build step for each Crystal
 }
 function roamDraw() { // every 20-second round on the map, every dueler draws 1 card (hand max 7); an empty deck just skips the draw
   if (!G.roam || G.over || G.mode !== 'roam') return;
+  G.nextDrawAt = Date.now() + (CONFIG.roamDrawMs || 20000);
+  Object.values(G.heroes).forEach(h => { h.roamSummoned = false; });
+  // computer duelers also build a little on the map: 1 summon and 1 set card per round
+  const myHero = ROAM && ROAM.meId && ROAM.meId();
+  Object.values(G.heroes).filter(h => !h.isKing && h.alive && h.id !== myHero && !h.wander).forEach(h => { try {
+    const mon = h.hand.filter(c => CARDS[c.id] && CARDS[c.id].type === 'monster' && canNormalSummon(h, CARDS[c.id]) && !tributeNeed(CARDS[c.id])).sort((a, b) => (CARDS[b.id].atk || 0) - (CARDS[a.id].atk || 0))[0];
+    if (mon && !(CARDS[mon.id].onSummonEat)) { h.hand.splice(h.hand.indexOf(mon), 1); const sl = h.mons.indexOf(null); h.mons[sl] = mkMon(mon, 'atk'); h.roamSummoned = true; }
+    const si = h.st.indexOf(null), tr = h.hand.find(c => CARDS[c.id] && (CARDS[c.id].type === 'trap' || (CARDS[c.id].type === 'spell' && CARDS[c.id].where === 'battle')));
+    if (si >= 0 && tr) { h.hand.splice(h.hand.indexOf(tr), 1); h.st[si] = Object.assign({}, tr, { setTag: -1 }); } } catch (e) { console.warn('roam build', h.id, e); } });
   const myId = ROAM && ROAM.meId && ROAM.meId();
   Object.values(G.heroes).filter(h => !h.isKing && h.alive && h.deck.length).forEach(h => {
     if (h.hand.length >= 7) { if (h.id === myId) ROAM.toast('Hand full (7 cards): no draw this round'); return; }
     const c = drawCard(h, true); if (c && h.id === myId && ROAM.toast) ROAM.toast(`You drew a card: ${CARDS[c.id] ? CARDS[c.id].name : 'card'} (${h.hand.length}/7)`); });
   if (typeof render === 'function' && !G.sheet) render();
 }
+function roamHud() {
+  const host = document.getElementById('roam'); if (!host) return; let el = host.querySelector('.rm-field');
+  if (!el) { el = document.createElement('button'); el.className = 'rm-field'; el.style.cssText = 'position:absolute;left:12px;top:96px;z-index:6;width:auto;height:34px;border-radius:17px;padding:0 12px;font:700 13px system-ui;color:#fff;background:rgba(20,20,40,.7);border:2px solid rgba(255,215,120,.7)';
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (G.mode === 'roam') openSheet('myfield'); }); host.appendChild(el); }
+  const h = hero(ROAM && ROAM.meId && ROAM.meId()); if (!h) return; const left = Math.max(0, Math.ceil(((G.nextDrawAt || Date.now()) - Date.now()) / 1000));
+  el.textContent = `🃏 MY FIELD · ${h.hand.length}/7 · draw ${left}s`;
+}
 function startRoam() {
   G.roam = true; G.mode = 'roam';
   Object.values(G.heroes).filter(h => h.isKing && !h.roamLp2).forEach(h => { h.roamLp2 = true; h.maxLp *= 2; h.lp *= 2; G.shownLP[h.id] = h.lp; });
   Object.values(G.heroes).filter(h => h.isKing && !h.deck.length).forEach(h => { try { crystalDeck(h); } catch (e) { console.warn('crystal deck', e); } });
-  clearInterval(G.crystalT); { const g0 = G; G.crystalT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.crystalT); if (!document.hidden) crystalBuild(); }, CONFIG.crystalBuildMs || 30000); clearInterval(G.drawT); G.drawT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.drawT); if (!document.hidden) roamDraw(); }, CONFIG.roamDrawMs || 20000); }
+  clearInterval(G.crystalT); { const g0 = G; G.crystalT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.crystalT); if (!document.hidden) crystalBuild(); }, CONFIG.crystalBuildMs || 30000); G.nextDrawAt = Date.now() + (CONFIG.roamDrawMs || 20000); clearInterval(G.hudT); G.hudT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.hudT); if (G.mode !== 'roam' || G.sheet || document.hidden || G.duelResult) { G.nextDrawAt += 500; return; } if (Date.now() >= G.nextDrawAt) roamDraw(); try { roamHud(); } catch (e) {} }, 500); }
   const foeTeam = (G.viewerTeam || 'dawn') === 'dawn' ? 'dusk' : 'dawn', taken = new Set(Object.values(G.heroes).map(h => h.def && h.def.char)), pool = Object.keys(CHARS).filter(k => !taken.has(k)), decks = Object.keys(DECKS).filter(k => !k.startsWith('my_') && DECKS[k].src && DECKS[k].src.deck);
   for (let i = 0; i < (CONFIG.wanderers ?? 4) && pool.length; i++) { const cid = pool.splice(Math.random() * pool.length | 0, 1)[0]; try { addWanderer(cid, decks[Math.random() * decks.length | 0], foeTeam); } catch (e) { console.warn('wanderer', cid, e); } }
   render();
@@ -1358,6 +1374,24 @@ function equipCard(h, card) {
 }
 
 /* world card plays (one Action each) */
+function roamFieldOptions(h, c) { // building your own side of the field on the map: 1 summon per round, set as many as fit
+  const d = CARDS[c.id], o = [];
+  if (d.type === 'monster' && !h.roamSummoned && canNormalSummon(h, d) && !d.onSummonEat) o.push(...summonOpts(h, d));
+  if ((d.type === 'trap' || (d.type === 'spell' && d.where === 'battle')) && h.st.includes(null)) o.push(['set', 'Set']);
+  if (d.type === 'equip') o.push(['equip', 'Equip']);
+  if (d.type === 'spell' && d.where === 'any' && playableNow(h, d, c)) o.push(['activate', 'Activate']);
+  return o;
+}
+function roamPlay(uid, how) {
+  const h = hero(ROAM && ROAM.meId()); if (!h || G.mode !== 'roam') return;
+  const i = h.hand.findIndex(c => c.uid === uid); if (i < 0) return;
+  const c = h.hand[i], d = CARDS[c.id]; h.hand.splice(i, 1);
+  if (how === 'summonA' || how === 'summonG') { payTributes(h, tributeNeed(d)); const sl = h.mons.indexOf(null); h.mons[sl] = mkMon(c, how === 'summonA' ? 'atk' : 'grd'); h.roamSummoned = true; log(`${h.name} summons ${d.name}.`); onSummon(h, h.mons[sl]); }
+  else if (how === 'set') { const sl = h.st.indexOf(null); h.st[sl] = Object.assign({}, c, { setTag: -1 }); log(`${h.name} sets a card face-down.`); }
+  else if (how === 'equip') equipCard(h, c);
+  else if (how === 'activate') { log(`${h.name} activates ${d.name}.`); payDiscardLevel(h, d, c); worldSpell(h, d); sendToGy(h, c); }
+  render();
+}
 function worldCardOptions(h, c) {
   const d = CARDS[c.id], o = [];
   if (h.acted) return o;
@@ -2473,7 +2507,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v4.6</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v4.7</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
@@ -3018,6 +3052,13 @@ function renderSheet() {
       <button onclick="closeSheet();setupExample()">Example battle (brief §8 chain)</button>
       <button onclick="openSheet('settings')">Settings (playtest config)</button>
       <button onclick="openSheet('rules')">Quick rules</button></div>`;
+  } else if (S.kind === 'myfield') {
+    const h = hero(ROAM && ROAM.meId()); const left = Math.max(0, Math.ceil(((G.nextDrawAt || Date.now()) - Date.now()) / 1000));
+    body = `<h3>${h.name}'s field</h3><div class="hint">Build your side while it's quiet. 1 summon each round, set as many cards as fit. Your board stays for your next duel. The map is paused while this is open.</div>
+      <div class="hint">Hand ${h.hand.length}/7 · Next draw: ${left}s (the timer waits while this is open) · ${h.roamSummoned ? 'Summon used this round' : 'Summon ready'}</div>
+      <div class="zl">On your field</div>` + ([...h.mons.filter(Boolean).map(m => cardRow(m, `<span class="chip">${m.stance === 'atk' ? 'Attack' : 'Guard'}</span>`)), ...h.st.filter(Boolean).map(c => cardRow(c, '<span class="chip">Set</span>'))].join('') || '<div class="hint">Nothing yet.</div>')
+      + `<div class="zl">Your hand</div>` + (h.hand.map(c => { const op = roamFieldOptions(h, c); return cardRow(c, op.map(([k, l]) => `<button class="cardpill ib-${k}" onclick="roamPlay('${c.uid}','${k}')">${iconSvg(k)}<span>${ICON_LABEL[k] || l}</span></button>`).join('') || '<span class="hint">Not now</span>'); }).join('') || '<div class="hint">No cards.</div>')
+      + `<div class="row" style="margin-top:10px"><button class="primary" onclick="G.sheet=null;render()">Back to the map</button></div>`;
   } else if (S.kind === 'hand') {
     const h = cur();
     body = `<h3>${h.name}'s hand ${h.acted ? '<span class="chip">Action used</span>' : ''}</h3>`;
