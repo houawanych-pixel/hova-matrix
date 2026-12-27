@@ -655,6 +655,30 @@ Object.assign(DUEL_CARDS, {
   // Limited staples (Master Duel Limited 1 / Limited 2 list, Dec 2026) with our own names and wording
   tempeststorm: { name: 'Tempest Sweep', type: 'spell', speed: 1, where: 'battle', fx: 'stormall', limit: 1, text: 'Battle only: destroy every set card on every board.' },
   hastyrevival: { name: 'Hasty Revival', type: 'spell', speed: 1, where: 'any', fx: 'rebornown', cost: 800, limit: 1, text: 'Pay 800 LP: summon the strongest monster from your own discard pile.' },
+  // ---- Limited staples (our own versions)
+  hearthkindling: { name: 'Hearth Kindling', type: 'spell', speed: 1, where: 'any', fx: 'kindling', limit: 1, text: 'Add the lowest-Level monster in your deck to your hand.' },
+  graveofferings: { name: 'Grave Offerings', type: 'spell', speed: 1, where: 'any', fx: 'offerings', limit: 1, text: 'Send the strongest monster from your deck to the graveyard (ready for a revival).' },
+  strictlesson: { name: 'Strict Lesson', type: 'spell', speed: 1, where: 'any', fx: 'lesson', limit: 1, text: 'Draw 2 cards, then send the weakest card in your hand to the graveyard.' },
+  crushingplanet: { name: 'Crushing Planet Wraith', type: 'spell', speed: 1, where: 'battle', fx: 'planet', limit: 1, text: 'The strongest enemy monster loses 1,500 ATK for the rest of the duel.' },
+  wagerofsouls: { name: 'Wager of Souls', type: 'spell', speed: 1, where: 'any', fx: 'wager', limit: 1, text: 'Lose 1,000 LP: summon the highest-Level monster from your hand with no tribute.' },
+  bannerduel: { name: 'Banner Duel', type: 'trap', speed: 2, where: 'battle', fx: 'bannerduel', limit: 1, text: 'Every player keeps only their strongest monster; the rest go to the graveyard.' },
+  warlordstandoff: { name: 'Warlord Standoff', type: 'trap', speed: 2, where: 'battle', fx: 'standoff', limit: 1, text: 'Each enemy keeps only one set card; the others are destroyed.' },
+  tuningground: { name: 'Tuning Ground', type: 'trap', speed: 2, where: 'battle', fx: 'tuneground', limit: 1, text: 'Summon a tuner from your graveyard.' },
+  lonecrown: { name: 'Lone Crown', type: 'trap', speed: 2, where: 'battle', fx: 'lonecrown', limit: 1, text: 'Destroy the monster each enemy summoned most recently.' },
+  voidcharge: { name: 'Void Charge', type: 'trap', speed: 2, where: 'battle', fx: 'voidcharge', limit: 1, text: 'Each enemy loses 300 LP for every card in their banished pile.' },
+  borderinspector: M('Border Inspector', 4, 1800, 1000, { onSummonPeek: true, limit: 1, text: 'When summoned: look at every enemy hand.' }),
+  dawnglowherald: M('Dawnglow Herald', 2, 800, 600, { tuner: true, onSummonDraw: 1, limit: 1, text: 'Tuner. When summoned: draw 1 card.' }),
+  psyframegamma: M('Psy-Frame Gamma', 2, 1000, 0, { tuner: true, onSummonGust: true, limit: 1, text: 'Tuner. When summoned: blow the strongest enemy monster back to its owner\'s hand.' }),
+  cavernofheaven: M('Cavern of Heaven', 9, 3200, 2800, { onSummonQuell: true, limit: 1, text: 'Tribute summon. When summoned: every enemy monster is negated this duel (boosts gone, shields off).' }),
+  blazephoenix: M('Blaze Phoenix Bombard', 6, 2400, 1800, { onSummonBurn: 800, limit: 1, text: 'When summoned: every enemy loses 800 LP.' }),
+  perfecthydradrive: M('Perfect Hydradrive Dragon', 8, 3000, 2800, { extra: true, tune: true, onSummonBreak: 1, limit: 1, text: 'Tune Summon (Level 8). When Tune Summoned: destroy the strongest enemy monster.' }),
+  snowtalemaiden: M('Snow Tale Maiden', 4, 1850, 1000, { onSummonGust: true, limit: 1, text: 'When summoned: blow the strongest enemy monster back to its owner\'s hand.' }),
+  gravevisage: M('Grave Visage', 3, 1200, 1800, { onSummonDraw: 1, onSummonPeel: 3, limit: 1, text: 'When summoned: draw 1, and banish the top 3 cards of every enemy deck.' }),
+  sealedtitan: M('The Sealed Titan', 3, 1000, 1000, { sealed: true, limit: 1, text: 'If you hold The Sealed Titan and all 4 of its limbs in your hand at once, you win the duel.' }),
+  titanrarm: M('Sealed Titan Right Arm', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand wins the duel.' }),
+  titanlarm: M('Sealed Titan Left Arm', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand wins the duel.' }),
+  titanrleg: M('Sealed Titan Right Leg', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand wins the duel.' }),
+  titanlleg: M('Sealed Titan Left Leg', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand wins the duel.' }),
   // ---- Ashcoil: fire serpent mages. They tuck allies away in a burning shrine (set aside, safe from the board) and call them all back at once.
   acadept: M('Ashcoil Adept', 1, 600, 400, { coil: true, tuner: true, onSummonShrine: ['acwarden', 'acsage', 'acadept'], text: 'Tuner. When summoned: place an Ashcoil monster from your deck into your ember shrine.' }),
   acwarden: M('Ashcoil Warden', 4, 1800, 1200, { coil: true, onSummonShrine: ['acsage', 'acadept'], text: 'When summoned: place an Ashcoil monster from your deck into your ember shrine.' }),
@@ -886,6 +910,8 @@ DECKS.skydrift = { label: 'Meta: Skydrift (summon again)', src: Object.assign({}
 DECKS.ashcoil = { label: 'Meta: Ashcoil (ember shrine)', src: Object.assign({}, HEROES[0], { deck: { acadept: 3, acwarden: 3, acsage: 3, acrise: 1, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, emberclaw: 3, surge: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1, veilfang: 2 }, extra: ['acwyrm', 'acwyrm', 'acwyrm', 'aurelion'] }) };
 DECKS.houndline = { label: 'Meta: Houndline (patrol and negate)', src: Object.assign({}, HEROES[0], { deck: { hlpup: 3, hlguard: 3, hlhowl: 1, hlleash: 3, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, rebootrejection: 2, recoil: 2, quickmend: 1, lastword: 1, bulwark: 2, veilfang: 2, shellback: 1 }, extra: ['hlchief', 'hlchief', 'hlchief', 'aurelion'] }) };
 DECKS.valorbrand = { label: 'Meta: Valorbrand (hand power)', src: Object.assign({}, HEROES[0], { deck: { vlsquire: 3, vlknight: 3, vlbanner: 1, vlchampion: 3, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 2, veilfang: 2 }, extra: ['aurelion'] }) };
+DECKS.sealedtitan = { label: 'Meta: Sealed Titan (gather 5 pieces to win)', src: Object.assign({}, HEROES[0], { deck: { sealedtitan: 1, titanrarm: 1, titanlarm: 1, titanrleg: 1, titanlleg: 1, hearthkindling: 1, strictlesson: 1, greedlessurn: 1, twinfatepot: 1, dayofcalm: 1, pot: 1, shellback: 3, bulwark: 3, waboku: 2, negateattack: 2, drainingshield: 2, quickmend: 2 }, extra: ['aurelion'] }) };
+DECKS.pulsetune.src.extra.push('perfecthydradrive');
 DECKS.vexblade = { label: 'Meta: Vexblade (Stack Summons)', src: Object.assign({}, HEROES[0], { deck: { vbfrost: 3, vbvolt: 3, vbedge: 3, vbover: 3, vbcross: 1, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['vbbreak', 'vbbreak', 'vbtwin', 'vbtwin', 'aurelion'] }) };
 /* ---- deck builder: your own decks, saved on this device */
 const DB_KEY = 'corealm.mydecks';
@@ -899,7 +925,7 @@ function loadMyDecks() {
 loadMyDecks();
 const deckCount = o => Object.values(o).reduce((a, b) => a + b, 0);
 // Side deck: up to 15 cards a character can swap into its deck during a match (on the map)
-const SIDE_POOL = ['tempeststorm', 'swiftverdict', 'silencefield', 'magmacolossus', 'deepbehemoth', 'stormleviathan', 'rulersfall', 'evenscales', 'mst', 'darkhole', 'traphole', 'solemn', 'magicjammer', 'spellbinding', 'waboku', 'drainingshield', 'mirrorforce', 'raigeki', 'reborn', 'pot', 'negateattack', 'skulldice', 'dianketo', 'cylinder', 'seventools', 'featherduster'];
+const SIDE_POOL = ['hearthkindling', 'graveofferings', 'strictlesson', 'crushingplanet', 'wagerofsouls', 'bannerduel', 'warlordstandoff', 'tuningground', 'lonecrown', 'voidcharge', 'borderinspector', 'dawnglowherald', 'psyframegamma', 'cavernofheaven', 'blazephoenix', 'snowtalemaiden', 'gravevisage', 'tempeststorm', 'swiftverdict', 'silencefield', 'magmacolossus', 'deepbehemoth', 'stormleviathan', 'rulersfall', 'evenscales', 'mst', 'darkhole', 'traphole', 'solemn', 'magicjammer', 'spellbinding', 'waboku', 'drainingshield', 'mirrorforce', 'raigeki', 'reborn', 'pot', 'negateattack', 'skulldice', 'dianketo', 'cylinder', 'seventools', 'featherduster'];
 function defaultSide(main, extra) { const out = []; for (const id of SIDE_POOL) { if (!CARDS[id] || out.length >= 15) continue; const have = (main[id] || 0) + (extra || []).filter(x => x === id).length; if (have < 3) out.push(id); } return out; }
 function sideOf(deckId) { const my = deckId && deckId.startsWith('my_') ? myDecks()[deckId] : null; if (my) return (my.side || []).slice(0, 15); const D = DECKS[deckId]; return D ? defaultSide(D.src.deck, D.src.extra) : []; }
 function saveCfg() { try { localStorage.setItem('corealm.public2', JSON.stringify(CONFIG)); } catch (e) {} }
@@ -1161,6 +1187,7 @@ function drawCard(h, silent) {
   if (!h.deck.length) { log(`${h.name} has no cards to draw and loses 1,000 LP.`); loseLP(h, 1000, 'Deck-out', false); return null; }
   const c = h.deck.pop(); h.hand.push(c);
   if (!silent) log(`${h.name} draws a card.`);
+  titanCheck(h);
   return c;
 }
 
@@ -1389,7 +1416,7 @@ function useAbilityWorld(h) {
   if (ab.key === 'stoneward') { h.maxLp += 1000; heal(h, 1000); }
   if (ab.key === 'harpiecall') summonFrom(h, 'harpie', true);
 }
-function mkMon(card, stance) { return { uid: card.uid, id: card.id, stance, boost: 0, perm: 0, attacked: false, veilUsed: false }; }
+function mkMon(card, stance) { mkMon.n = (mkMon.n || 0) + 1; return { uid: card.uid, id: card.id, stance, boost: 0, perm: 0, attacked: false, veilUsed: false, tag: mkMon.n }; }
 function onSummon(h, m) {
   summonAnim(m.uid, CARDS[m.id].type === 'vanguard' || levelOf(CARDS[m.id]) >= 7); flashSet(m.uid); burst(m.uid, CARDS[m.id].type === 'vanguard' || levelOf(CARDS[m.id]) >= 7 ? 'summon big' : 'summon'); const d = CARDS[m.id];
   if (d.onSummonDraw) { log(`${d.name} triggers: draw ${d.onSummonDraw}.`); for (let i = 0; i < d.onSummonDraw; i++) drawCard(h, true); }
@@ -1398,6 +1425,9 @@ function onSummon(h, m) {
       if (!best) { if (!k) log(`${d.name}: no enemy monster to offer up.`); break; } const vm = best.fm.mon; fxSlot(vm.uid, 'Offered', '#ffb050'); burst(vm.uid, 'shatter'); clearMon(best.e, best.fm.ref); if (CARDS[vm.id].type === 'vanguard') best.e.extra.push({ uid: vm.uid, id: vm.id }); else sendToGy(best.e, vm); log(`${d.name} devours ${best.e.name}'s ${CARDS[vm.id].name}!`); }
     if (d.selfBurn) loseLP(h, d.selfBurn, d.name, false); }
   if (d.regrant) grantSummon(h, d.name);
+  if (d.onSummonBurn && G.battle) enemies(h.id).forEach(e => { log(`${d.name} bombards ${e.name} for ${d.onSummonBurn}.`); loseLP(e, d.onSummonBurn, d.name, false); });
+  if (d.onSummonPeel && G.battle) enemies(h.id).forEach(e => { const got = e.deck.splice(-d.onSummonPeel); e.removed.push(...got); log(`${d.name} banishes ${got.length} cards off ${e.name}'s deck.`); });
+  if (d.onSummonQuell && G.battle) { let n = 0; enemies(h.id).forEach(e => fieldMons(e).forEach(({ mon }) => { mon.quelled = true; mon.boost = 0; mon.perm = 0; mon.veilUsed = true; n++; fxSlot(mon.uid, 'Negated', '#c9a0ff'); })); log(`${d.name}: ${n} enemy monster${n === 1 ? ' is' : 's are'} negated!`); }
   if (d.onSummonShrine) { const i = h.deck.findIndex(c => d.onSummonShrine.includes(c.id)); if (i >= 0) { h.shrine = h.shrine || []; const c = h.deck.splice(i, 1)[0]; h.shrine.push(c); log(`${d.name} places ${CARDS[c.id].name} into the ember shrine (${h.shrine.length}).`); } }
   if (d.onSummonGust && G.battle) skyGust(h, d.name);
   if (d.onSummonPeek && G.battle) enemies(h.id).forEach(e => log(`${d.name} hears ${e.name}'s hand: ${e.hand.map(c => CARDS[c.id].name).join(', ') || 'empty'}.`));
@@ -1432,7 +1462,30 @@ function skyGust(h, why) {
   if (!best) { log(`${why}: no enemy monster to blow away.`); return; }
   clearMon(best.e, best.fm.ref); if (!isToken(best.fm.mon.id)) best.e.hand.push({ uid: best.fm.mon.uid, id: best.fm.mon.id }); log(`${why} blows ${CARDS[best.fm.mon.id].name} back to ${best.e.name}'s hand.`);
 }
+const TITAN = ['sealedtitan', 'titanrarm', 'titanlarm', 'titanrleg', 'titanlleg'];
+function titanCheck(h) {
+  if (!G.battle || !h.hand || !TITAN.every(id => h.hand.some(c => c.id === id))) return false;
+  log(`${h.name} holds all five pieces of The Sealed Titan! The Titan wakes and ends the duel!`); pop('The Sealed Titan', 1, h.team, 'All 5 pieces');
+  enemies(h.id).forEach(e => loseLP(e, e.lp, 'The Sealed Titan', false)); return true;
+}
+function stapleFx(h, fx) {
+  const foes = enemies(h.id);
+  switch (fx) {
+    case 'kindling': { const l = h.deck.filter(c => CARDS[c.id].type === 'monster' && !CARDS[c.id].extra).sort((a, b) => levelOf(CARDS[a.id]) - levelOf(CARDS[b.id])); if (l[0]) { h.deck.splice(h.deck.indexOf(l[0]), 1); h.hand.push(l[0]); log(`Hearth Kindling adds ${CARDS[l[0].id].name} to the hand.`); titanCheck(h); } else log('Hearth Kindling finds no monster.'); return true; }
+    case 'offerings': { const l = h.deck.filter(c => CARDS[c.id].type === 'monster').sort((a, b) => (CARDS[b.id].atk || 0) - (CARDS[a.id].atk || 0)); if (l[0]) { h.deck.splice(h.deck.indexOf(l[0]), 1); h.gy.push(l[0]); log(`Grave Offerings sends ${CARDS[l[0].id].name} to the graveyard.`); } return true; }
+    case 'lesson': { drawCard(h, true); drawCard(h, true); const w = h.hand.slice().sort((a, b) => cardPower(a) - cardPower(b))[0]; if (w) { h.hand.splice(h.hand.indexOf(w), 1); h.gy.push(w); log(`Strict Lesson: draw 2, then ${CARDS[w.id].name} goes to the graveyard.`); } return true; }
+    case 'planet': { let best = null; for (const e of foes) for (const fm of fieldMons(e)) { const a = atkOf(e, fm.mon); if (!best || a > best.a) best = { e, fm, a }; } if (best) { best.fm.mon.perm = (best.fm.mon.perm || 0) - 1500; flashSet(best.fm.mon.uid); log(`Crushing Planet Wraith: ${CARDS[best.fm.mon.id].name} loses 1,500 ATK.`); } return true; }
+    case 'wager': { const l = h.hand.filter(c => CARDS[c.id].type === 'monster').sort((a, b) => levelOf(CARDS[b.id]) - levelOf(CARDS[a.id])); if (l[0] && h.mons.includes(null)) { loseLP(h, 1000, 'Wager of Souls', false); h.hand.splice(h.hand.indexOf(l[0]), 1); placeMon(h, l[0], 'atk', 'Wager of Souls: '); } else log('Wager of Souls: no monster to summon.'); return true; }
+    case 'bannerduel': { [h, ...foes].forEach(p => { const l = fieldMons(p).sort((a, b) => atkOf(p, b.mon) - atkOf(p, a.mon)); l.slice(1).forEach(x => { clearMon(p, x.ref); sendToGy(p, x.mon); }); }); log('Banner Duel: everyone keeps only their strongest monster.'); return true; }
+    case 'standoff': { foes.forEach(e => { let kept = false; e.st.forEach((c, i) => { if (!c) return; if (!kept) { kept = true; return; } e.st[i] = null; e.gy.push(c); }); }); log('Warlord Standoff: each enemy keeps one set card.'); return true; }
+    case 'tuneground': { const i = h.gy.findIndex(c => CARDS[c.id] && CARDS[c.id].tuner); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.gy.splice(i, 1)[0], 'atk', 'Tuning Ground: '); else log('Tuning Ground finds no tuner.'); return true; }
+    case 'lonecrown': { foes.forEach(e => { const l = fieldMons(e).sort((a, b) => (b.mon.tag || 0) - (a.mon.tag || 0)); if (l[0]) destroyMon(e, l[0].ref); }); log('Lone Crown strikes the newest enemy monster.'); return true; }
+    case 'voidcharge': { foes.forEach(e => { const dmg = 300 * e.removed.length; log(`Void Charge: ${e.name} loses ${dmg} LP (${e.removed.length} banished).`); loseLP(e, dmg, 'Void Charge', false); }); return true; }
+  }
+  return false;
+}
 function glyphFx(h, fx) {
+  if (stapleFx(h, fx)) return true;
   if (fx === 'acrise') { const sh = h.shrine || []; let n = 0; while (sh.length && h.mons.includes(null)) { placeMon(h, sh.shift(), 'atk', 'Rekindle: '); n++; } if (!n) log('The ember shrine is empty.'); return true; }
   if (fx === 'hlhowl') { const i = h.deck.findIndex(c => CARDS[c.id].hound && !CARDS[c.id].extra); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Rally Howl: '); else log('Rally Howl finds no hound.'); return true; }
   if (fx === 'vlbanner') { const n = Math.max(1, Math.floor(h.hand.filter(c => CARDS[c.id].valor).length / 2)); for (let k = 0; k < n; k++) drawCard(h, true); log(`Valorbrand Banner: draw ${n}.`); return true; }
@@ -2076,7 +2129,7 @@ function applyLink(L) {
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
     case 'reborn': rebornFor(h, fighters()); return;
     case 'rebornown': rebornFor(h, [h]); return;
-    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': case 'acrise': case 'hlhowl': case 'vlbanner': glyphFx(h, L.eff); return;
+    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': case 'acrise': case 'hlhowl': case 'vlbanner': case 'kindling': case 'offerings': case 'lesson': case 'planet': case 'wager': case 'bannerduel': case 'standoff': case 'tuneground': case 'lonecrown': case 'voidcharge': glyphFx(h, L.eff); return;
     case 'tunecall': { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); return; }
     case 'bladecall': { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); return; }
     case 'pick3': { const top = h.deck.splice(-3); if (!top.length) return; top.sort((a, b) => (CARDS[b.id].atk || (CARDS[b.id].type !== 'monster' ? 1800 : 0)) - (CARDS[a.id].atk || (CARDS[a.id].type !== 'monster' ? 1800 : 0))); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); return; }
@@ -2699,7 +2752,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.3</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.4</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
