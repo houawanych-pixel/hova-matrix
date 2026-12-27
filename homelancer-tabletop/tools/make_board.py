@@ -1,6 +1,6 @@
 # Homelancer tabletop: one star system as a 12 x 12 in board cut into six 4 x 6 in cards (300 dpi).
 # Everything placed from the game's own layout (Data.SYSTEM_LAYOUT, map squares A-J x 1-10).
-import math, random, sys, os
+import math, random, sys, os, json
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
 SKY = os.environ["HL_SKY"]   # assets/sky/solara.jpg in homelancer-digital
@@ -30,6 +30,7 @@ SYS = {"name": "SOLARA", "galaxy": "F3", "code": "SOL", "sun": (4.0, 4.0), "sun_
   "lanes": [("hub", "North Choke Point"), ("North Choke Point", "New Terra"), ("North Choke Point", "Liberator Freeport"),
     ("New Terra", "Jump Gate · Vega"), ("hub", "Liberty Crossing"), ("Liberty Crossing", "Jump Gate · Veranthos"),
     ("Liberty Crossing", "Liberator Freeport"), ("Liberty Crossing", "Haven Station"), ("Haven Station", "Jump Gate · Veranthos")]}
+if os.environ.get('HL_SYS'): SYS = json.load(open(os.environ['HL_SYS']))   # another star system, in the same style
 SQ_M = 100000.0   # metres per map square
 
 pts = {"hub": SYS["stations"][0][1]}
@@ -120,6 +121,7 @@ for cx in range(0 if os.environ.get("HL_WEB") == "1" else 10):
         d.text((cx * Q + 10 * S, cy * Q + 8 * S), "ABCDEFGHIJ"[cx] + str(cy + 1), font=f_sq, fill=CY + (150,))
 
 LAB = {"OUTER DRIFT": (7.5, 8.62), "ASH WISPS": (0.62, 7.5), "FROST VEIL": (7.13, 0.62), "SOLARA STAR": (2.87, 3.37), "LANTERN CLOUD": (3.8, 6.0), "NEW TERRA": (6.19, 2.76), "NORTH CHOKE POINT": (4.76, 3.5), "ION SHOALS": (8.12, 1.02), "LIBERTY HAZE": (6.2, 7.5), "CROSSING ROCKS": (3.9, 7.38), "SOLARA BELT": (4.38, 4.5), "LIBERTY HUB": (5.32, 5.11), "JUMP GATE|TO VERANTHOS": (4.88, 8.11)}   # label spots (squares from the corner) where the game's things overlap
+if os.environ.get('HL_SYS'): LAB = {k: tuple(v) for k, v in SYS.get('labels', {}).items()}
 BOXES = []
 WEB = os.environ.get("HL_WEB") == "1"   # the web board: names are drawn live by the page
 def label(x, y, title, sub=None, anchor="la", col=(240, 250, 255)):
@@ -143,7 +145,7 @@ def dashed_circle(cx, cy, r, col, w, seg=60, on=0.55):
         d.arc([cx - r, cy - r, cx + r, cy + r], math.degrees(a0), math.degrees(a1), fill=col, width=w)
 for name, c, rad, kind, col in SYS["clouds"]:
     cx, cy = P(*c); r = max(rad / SQ_M * Q, Q * 0.38)
-    dashed_circle(cx, cy, r, col + (190,), 2 * S, seg=int(24 + r / Q * 20))
+    dashed_circle(cx, cy, r, tuple(col) + (190,), 2 * S, seg=int(24 + r / Q * 20))
     if kind == "rocks":   # wireframe rocks inside a rock cloud
         for k in range(int(10 + r / Q * (30 if r > Q else 14))):
             a = rng.random() * math.tau; dd = r * math.sqrt(rng.random()) * 0.85
@@ -232,10 +234,10 @@ def holo_paste(file, cx, cy, wpx, tint=None):
     board.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
     d = ImageDraw.Draw(board)
     return im.width, im.height
-STATION_ART = {"Liberty Hub": "hub.png", "Liberator Freeport": "freeport.png", "Haven Station": "haven.png"}
+STATION_ART = {"Liberty Hub": "hub.png", "Liberator Freeport": "freeport.png", "Haven Station": "haven.png", **SYS.get("art", {})}
 for name, p, sub in SYS["stations"]:
     cx, cy = P(*p)
-    w_, h_ = holo_paste(STATION_ART[name], cx, cy, Q * 0.62)
+    w_, h_ = holo_paste(STATION_ART[name], cx, cy, Q * SYS.get('size', {}).get(name, 0.62))
     label(cx + w_ * 0.5 + 8 * S, cy - 24 * S, name.upper(), "STATION · " + sub.upper())
 for name, p in SYS["gates"]:
     cx, cy = P(*p)
@@ -259,7 +261,7 @@ for name, p in SYS["junctions"]:
 ft = fnt("InterDisplay-Bold.otf", 88); fs = fnt("Inter-SemiBold.otf", 26)
 for dx, dy in ((3, 3), (-3, 3), (0, 4)): d.text((B / 2 + dx * S, Q * 0.18 + dy * S), SYS["name"], font=ft, fill=(0, 0, 0, 200), anchor="ma")
 d.text((B / 2, Q * 0.18), SYS["name"], font=ft, fill=(240, 250, 255, 255), anchor="ma")
-d.text((B / 2, Q * 0.18 + 100 * S), "GALAXY " + SYS["galaxy"] + "  ·  UNITY SPACE", font=fs, fill=CY + (255,), anchor="ma")
+d.text((B / 2, Q * 0.18 + 100 * S), "GALAXY " + SYS["galaxy"] + "  ·  " + SYS.get("space", "UNITY SPACE"), font=fs, fill=CY + (255,), anchor="ma")
 d.text((B - 40 * S, B - 92 * S), "HOMELANCER", font=fnt("InterDisplay-Bold.otf", 40), fill=(240, 250, 255, 255), anchor="ra")
 d.text((B - 40 * S, B - 46 * S), "homelancergame.com", font=fnt("Inter-SemiBold.otf", 26), fill=CY + (255,), anchor="ra")
 

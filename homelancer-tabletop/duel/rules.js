@@ -24,7 +24,7 @@ function move(G, k) { if (!reach(G).has(k)) return false; const u = me(G); [u.c,
 const hidden = (G, b) => G.map.cover.has(key(b.c, b.r));                                     // in a cloud or rocks: half damage
 const canFire = G => G.over === null && !G.acted && cheb(me(G), foe(G)) <= RANGE;
 function fire(G, n) {                                                                        // n missiles, or n = 0 for the guns once the missiles are gone
-  const u = me(G); if (!canFire(G) || (n ? n > Math.min(u.tubes, u.missiles) : u.missiles > 0)) return null;
+  const u = me(G); if (!canFire(G) || (n ? n > Math.min(u.tubes, u.missiles) : Math.min(u.tubes, u.missiles) > 0)) return null;
   G.acted = G.moved = true; u.missiles -= n; return { n: n || 1, guns: !n, cover: hidden(G, foe(G)) };
 }
 function drop(G, shot, m) { const b = foe(G); m = shot.guns ? 0 : Math.max(0, Math.min(m, b.mines, shot.n)); b.mines -= m; shot.mined = m; shot.left = shot.n - m; return shot; }

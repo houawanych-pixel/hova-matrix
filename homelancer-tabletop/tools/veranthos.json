@@ -1,0 +1,449 @@
+{
+ "name": "VERANTHOS",
+ "galaxy": "F4",
+ "code": "VER",
+ "space": "UNITY CAPITAL",
+ "sun": [
+  2.25,
+  2.71
+ ],
+ "sun_col": [
+  242,
+  247,
+  255
+ ],
+ "planets": [
+  [
+   "Veranthos Prime",
+   [
+    3.99,
+    4.35
+   ],
+   0.3,
+   [
+    110,
+    140,
+    190
+   ],
+   "Large city world · 3x3 map"
+  ],
+  [
+   "Concord",
+   [
+    2.61,
+    6.58
+   ],
+   0.22,
+   [
+    190,
+    215,
+    240
+   ],
+   "Medium ice world · 2x2 map"
+  ],
+  [
+   "Bastion",
+   [
+    7.71,
+    6.0
+   ],
+   0.15,
+   [
+    190,
+    130,
+    80
+   ],
+   "Small desert world · 1 map"
+  ]
+ ],
+ "stations": [
+  [
+   "Senate Station",
+   [
+    6.0,
+    6.0
+   ],
+   "Unity capital"
+  ],
+  [
+   "Diplomatic Summit Station",
+   [
+    6.96,
+    4.61
+   ],
+   "Unity"
+  ],
+  [
+   "Fleet Headquarters",
+   [
+    6.0,
+    7.62
+   ],
+   "Unity"
+  ],
+  [
+   "Customs Station",
+   [
+    4.19,
+    6.0
+   ],
+   "Unity"
+  ],
+  [
+   "Liberator Relay",
+   [
+    9.53,
+    7.34
+   ],
+   "Liberator"
+  ]
+ ],
+ "gates": [
+  [
+   "Jump Gate · Solara",
+   [
+    6.0,
+    2.95
+   ]
+  ],
+  [
+   "Jump Gate · Federis",
+   [
+    8.72,
+    3.68
+   ]
+  ],
+  [
+   "Jump Gate · Rimgate",
+   [
+    3.55,
+    8.52
+   ]
+  ],
+  [
+   "Jump Gate · Heart",
+   [
+    6.0,
+    9.22
+   ]
+  ],
+  [
+   "Jump Gate · Outcast Belt",
+   [
+    9.44,
+    6.0
+   ]
+  ],
+  [
+   "Jump Gate · Dark Nursery",
+   [
+    8.72,
+    8.31
+   ]
+  ]
+ ],
+ "belt": [
+  "Veranthos Belt",
+  [
+   2.23,
+   9.32
+  ],
+  0.36
+ ],
+ "junctions": [
+  [
+   "East Choke Point",
+   [
+    8.72,
+    6.0
+   ]
+  ],
+  [
+   "South Choke Point",
+   [
+    6.0,
+    8.52
+   ]
+  ],
+  [
+   "Summit Turnoff",
+   [
+    6.0,
+    4.61
+   ]
+  ],
+  [
+   "Relay Turnoff",
+   [
+    8.72,
+    7.34
+   ]
+  ]
+ ],
+ "clouds": [
+  [
+   "Veranthos Rubble",
+   [
+    8.07,
+    2.4
+   ],
+   29351,
+   "rocks",
+   [
+    217,
+    191,
+    102
+   ]
+  ],
+  [
+   "Veranthos Reach",
+   [
+    8.07,
+    2.4
+   ],
+   78745,
+   "storm",
+   [
+    77,
+    153,
+    242
+   ]
+  ],
+  [
+   "Veranthos Haze",
+   [
+    2.82,
+    6.84
+   ],
+   44445,
+   "storm",
+   [
+    217,
+    115,
+    77
+   ]
+  ],
+  [
+   "Veranthos Shards",
+   [
+    2.66,
+    3.73
+   ],
+   21373,
+   "rocks",
+   [
+    102,
+    204,
+    153
+   ]
+  ],
+  [
+   "Veranthos Mists",
+   [
+    7.78,
+    8.31
+   ],
+   45273,
+   "storm",
+   [
+    140,
+    77,
+    217
+   ]
+  ],
+  [
+   "Veranthos Veil",
+   [
+    2.43,
+    4.49
+   ],
+   36596,
+   "storm",
+   [
+    217,
+    191,
+    102
+   ]
+  ],
+  [
+   "Veranthos Haze ",
+   [
+    7.26,
+    7.46
+   ],
+   32903,
+   "storm",
+   [
+    140,
+    77,
+    217
+   ]
+  ]
+ ],
+ "lanes": [
+  [
+   "Concord",
+   "Customs Station"
+  ],
+  [
+   "Customs Station",
+   "Senate Station"
+  ],
+  [
+   "Customs Station",
+   "Veranthos Prime"
+  ],
+  [
+   "Senate Station",
+   "Bastion"
+  ],
+  [
+   "Bastion",
+   "East Choke Point"
+  ],
+  [
+   "East Choke Point",
+   "Jump Gate · Outcast Belt"
+  ],
+  [
+   "Jump Gate · Solara",
+   "Summit Turnoff"
+  ],
+  [
+   "Summit Turnoff",
+   "Senate Station"
+  ],
+  [
+   "Summit Turnoff",
+   "Diplomatic Summit Station"
+  ],
+  [
+   "Senate Station",
+   "Fleet Headquarters"
+  ],
+  [
+   "Fleet Headquarters",
+   "South Choke Point"
+  ],
+  [
+   "South Choke Point",
+   "Jump Gate · Heart"
+  ],
+  [
+   "Jump Gate · Rimgate",
+   "South Choke Point"
+  ],
+  [
+   "Jump Gate · Federis",
+   "East Choke Point"
+  ],
+  [
+   "East Choke Point",
+   "Relay Turnoff"
+  ],
+  [
+   "Relay Turnoff",
+   "Jump Gate · Dark Nursery"
+  ],
+  [
+   "Relay Turnoff",
+   "Liberator Relay"
+  ],
+  [
+   "Jump Gate · Outcast Belt",
+   "Liberator Relay"
+  ],
+  [
+   "Liberator Relay",
+   "Jump Gate · Dark Nursery"
+  ],
+  [
+   "Jump Gate · Dark Nursery",
+   "Jump Gate · Heart"
+  ],
+  [
+   "Jump Gate · Rimgate",
+   "Concord"
+  ]
+ ],
+ "art": {
+  "Senate Station": "senate.png",
+  "Diplomatic Summit Station": "trade.png",
+  "Fleet Headquarters": "fleethq.png",
+  "Customs Station": "customs.png",
+  "Liberator Relay": "relay.png"
+ },
+ "labels": {
+  "VERANTHOS REACH": [
+   7.27,
+   0.72
+  ],
+  "VERANTHOS RUBBLE": [
+   7.3,
+   1.72
+  ],
+  "VERANTHOS HAZE": [
+   2.55,
+   6.2
+  ],
+  "VERANTHOS HAZE ": [
+   6.13,
+   5.98
+  ],
+  "VERANTHOS MISTS": [
+   7.22,
+   7.02
+  ],
+  "CONCORD": [
+   0.68,
+   5.42
+  ],
+  "VERANTHOS PRIME": [
+   2.72,
+   3.72
+  ],
+  "BASTION": [
+   7.24,
+   5.13
+  ],
+  "SENATE STATION": [
+   5.5,
+   5.22
+  ],
+  "DIPLOMATIC SUMMIT STATION": [
+   5.16,
+   3.02
+  ],
+  "SUMMIT TURNOFF": [
+   4.05,
+   3.5
+  ],
+  "CUSTOMS STATION": [
+   2.02,
+   4.55
+  ],
+  "EAST CHOKE POINT": [
+   7.78,
+   4.42
+  ],
+  "JUMP GATE|TO OUTCAST BELT": [
+   8.72,
+   5.1
+  ],
+  "RELAY TURNOFF": [
+   6.88,
+   6.22
+  ],
+  "LIBERATOR RELAY": [
+   8.86,
+   6.2
+  ],
+  "JUMP GATE|TO RIMGATE": [
+   2.15,
+   7.84
+  ]
+ },
+ "size": {
+  "Senate Station": 1.3
+ }
+}
