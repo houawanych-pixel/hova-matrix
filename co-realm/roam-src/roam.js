@@ -1,7 +1,7 @@
 /* Co Realm free roam: walk the 3D land, slash an enemy to start the card duel.
    Built on Evertail's engine (core.js: actors, clips, ground look). */
 import { A, THREE, V3, TAU, clamp, lerp, damp, ss, angD, noise, fbm, rng, glb, tex, Actor, loadClips, seeThrough, toLambert, fade, Mason } from './core.js';
-import { decorGeo } from './decor.js';
+import { decorGeo, DECOR } from './decor.js';
 import { aurora } from './aurora.js';
 
 const W = 100, D = 100, R = 2, GX = W * R + 1, GZ = D * R + 1, CX = W / 2, CZ = D / 2;
@@ -15,6 +15,7 @@ const RIV0 = [[-4, 22], [14, 26], [28, 36], [40, 44], [50, 50]];
 const RIV = [...RIV0, ...RIV0.slice(0, -1).reverse().map(([x, z]) => [W - x, D - z])];
 const FORDS = [[30, 37.5], [W - 30, D - 37.5], [50, 50]];
 const segD = (x, z, P) => { let b = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; };
+export const VUL = [];
 export const BASE = { dawn: [22, 78], dusk: [W - 22, D - 78] };
 // trails from each base to the fords and the middle
 const TR0 = [[[22, 78], [24, 66], [27, 54], [30, 40]], [[22, 78], [34, 72], [46, 62], [50, 51]], [[22, 78], [38, 84], [58, 84], [72, 76], [W - 30, D - 37.5]]];
@@ -60,6 +61,11 @@ function makeLand() { for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) 
   if (TH.hills) for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), x = i / R, z = j / R; if (H[k] < -.25) continue;
     let flat = ss(10, 17, Math.min(...Object.values(BASE).map(b => Math.hypot(x - b[0], z - b[1])))) * ss(RING[2] + 1, RING[2] + 5, Math.hypot(x - CX, z - CZ));
     H[k] += (fbm(x * .045 + TH.off, z * .045) + fbm((W - x) * .045 + TH.off, (D - z) * .045) + .5) * .5 * TH.hills * flat; }
+  // desert dunes: long wind ridges, gentle on the wind side and steep on the lee side, only on the low sand
+  if (TH.dunes) for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), x = i / R, z = j / R; if (H[k] < -.2 || H[k] > 1.2) continue;
+    const du = (x, z) => { const w = (x * .7 + z * .3) * .16 + fbm(x * .03 + 40, z * .03) * 2.2, f = w - Math.floor(w); return (f < .78 ? f / .78 : (1 - f) / .22) * (.5 + .5 * fbm(x * .05 + 9, z * .05 + 3)); };
+    const e = Math.min(x, z, W - x, D - z), lane = Math.min(...TRAILS.map(P => segD(x, z, P))), keep = ss(2, 6, lane) * ss(3, 9, e) * ss(10, 18, Math.min(...Object.values(BASE).map(b => Math.hypot(x - b[0], z - b[1])))) * ss(RING[2] + 1, RING[2] + 6, Math.hypot(x - CX, z - CZ));
+    H[k] += (du(x, z) + du(W - x, D - z)) * .32 * keep; }
   for (let p = 0; p < 2; p++) { const C = H.slice(); for (let j = 1; j < GZ - 1; j++) for (let i = 1; i < GX - 1; i++) { const k = at(i, j), n = [C[k - 1], C[k + 1], C[k - GX], C[k + GX]]; if (n.filter(v => Math.abs(v - C[k]) < .3).length < 2) { n.sort((a, b) => a - b); H[k] = n[1]; } } } }
 export const hAt = (x, z) => { const fx = clamp(x * R, 0, GX - 1.001), fz = clamp(z * R, 0, GZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = H[at(i, j)], b = H[at(i + 1, j)], c = H[at(i, j + 1)], d = H[at(i + 1, j + 1)]; if (Math.max(a, b, c, d) - Math.min(a, b, c, d) > .62) return H[at(Math.round(fx), Math.round(fz))]; return lerp(lerp(H[at(i, j)], H[at(i + 1, j)], u), lerp(H[at(i, j + 1)], H[at(i + 1, j + 1)], u), v); };
 const WATER = -.36, deep = (x, z) => !TH.ice && !TH.dry && hAt(x, z) < -.6;
@@ -77,7 +83,7 @@ THEMES.lava = { name: 'Cinder Peak', lava: true, lanes: true, off: 83, hills: 1.
   leaf: { normal: [.75, .2, .1], pine: [.6, .18, .1], bush: [.9, .3, .12], plant: [1.1, .35, .12], flower: [1.2, .5, .2] }, apples: false, rockC: [.55, .5, .5], cliffC: [.55, .42, .38],
   beasts: { horse: 'boar', elephant: 'bear' }, names: { wolf: 'Ash Wolf', boar: 'Ember Boar', bear: 'Magma Bear', tiger: 'Flame Tiger' } };
 THEMES.desert = { name: 'Sunscar Canyon', dry: true, canyon: true, off: 111, hills: .8, ford: -.45, sky: 0xf0c890, fog: [36, 80], hemi: [0xfff0d8, 0xb08050, 1.8], sun: [0xfff0c8, 2.8],
-  trees: ['normal_tree_3', 'pine_tree_2', 'normal_tree_3', 'pine_tree_2', 'normal_tree_3', 'pine_tree_2'], bushes: ['plant_2', 'plant_1', 'bush', 'plant_2'], dens: .22, rocks: .35,
+  trees: ['x_cactus', 'x_cactus', 'x_dead', 'x_cactus', 'x_cactus', 'x_dead'], bushes: ['x_barrel', 'x_barrel', 'x_bones'], bushP: .16, dens: .3, rocks: .35, dunes: 1, vultures: 5,
   leaf: { normal: [1.5, .78, .26], pine: [1.25, .78, .3], bush: [1.6, .85, .3], plant: [1.7, .9, .32], flower: [1.4, 1.1, .6] }, apples: false, rockC: [1.7, 1.15, .8], cliffC: [1.5, .78, .45],
   beasts: { bear: 'tiger', wolf: 'boar' }, names: { tiger: 'Sand Lion', boar: 'Dune Boar', horse: 'Desert Horse', elephant: 'Mesa Elephant' } };
 THEMES.wood.hills = .9; THEMES.ice.hills = .7;
@@ -128,10 +134,14 @@ async function buildWorld(scene) {
     const roll = r(), a = r() * TAU;
     if (r() < ss(-.4, .25, den) * .92 * (TH.dens ?? 1) && free(x, z, 1.35)) { const n = TREES[(fbm(x * .03, z * .03) > 0 ? 2 : 0) + (r() * 2 | 0) + (r() < .12 ? 2 : 0)] || TREES[0], s = .85 + r() * .5; put(n, x, z, s, a, .24 * s); put(n, W - x, D - z, s, a + Math.PI, .24 * s); continue; }
     if (roll < (TH.rocks ?? .08) && free(x, z, 1)) { const n = 'rock_' + (1 + (r() * 5 | 0)), s = .7 + r() * .8; put(n, x, z, s, a, .55 * s); put(n, W - x, D - z, s, a + Math.PI, .55 * s); continue; }
-    if (roll < .4) { const n = TH.bushes[r() * TH.bushes.length | 0], s = .7 + r() * .5; put(n, x, z, s, a, 0); put(n, W - x, D - z, s, a + Math.PI, 0); } }
+    if (roll < (TH.bushP ?? .4)) { const n = TH.bushes[r() * TH.bushes.length | 0], s = .7 + r() * .5; put(n, x, z, s, a, 0); put(n, W - x, D - z, s, a + Math.PI, 0); } }
   window.__bins = Object.fromEntries(Object.entries(bins).map(([k, v]) => [k, v.length]));
   const leaf = TH.leaf, mats = {}; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0);
-  for (const n in bins) { const o = nat.scene.getObjectByName(n); if (!o) continue; o.updateWorldMatrix(true, true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); });
+  for (const n in bins) { if (!n.startsWith('x_') || !DECOR[n]) continue; const L = bins[n], geo = decorGeo(n), mat = new THREE.MeshLambertMaterial({ vertexColors: true, color: /cactus|barrel/.test(n) ? 0xc8c09a : 0xffffff }), im = new THREE.InstancedMesh(geo, mat, L.length);
+    L.forEach(([x, y, z, sc, a], i) => { const s2 = n === 'x_bones' ? sc * .9 : n === 'x_barrel' ? sc * (.55 + (i % 3) * .15) : sc * 1.05; im.setMatrixAt(i, new THREE.Matrix4().compose(new V3(x, y - .04, z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a), new V3(s2, s2, s2))); });
+    im.castShadow = true; im.receiveShadow = true; g.add(im);
+    if (n === 'x_barrel') L.forEach(([x, , z, sc]) => solids.push({ x, z, r: .45 * sc })); }
+  for (const n in bins) { if (n.startsWith('x_')) continue; const o = nat.scene.getObjectByName(n); if (!o) continue; o.updateWorldMatrix(true, true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); });
     for (const m of parts) { const lf = m.material.alphaTest > 0, fam = n.split('_')[0]; const tint = (lf || /^plant|^bush|^flower/.test(n)) && !/Bark|Rock/.test(m.material.name) && leaf[fam]; const mat = mats[(tint ? fam : '') + m.material.name] ??= seeThrough(toLambert(m.material, tint ? { color: new THREE.Color(...leaf[fam]) } : { color: /rock/.test(n) ? (TH.rockC ? new THREE.Color(...TH.rockC) : TH.ice ? new THREE.Color(1.5, 1.6, 1.75) : new THREE.Color(1.5, 1.45, 1.4)) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0);
       const im = new THREE.InstancedMesh(m.geometry, mat, bins[n].length); bins[n].forEach(([x, y, z, s, a], i) => { m4.compose(new V3(x, y - .05, z), q.setFromAxisAngle(up, a), new V3(s, s, s)).multiply(m.matrixWorld); im.setMatrixAt(i, m4); if (/^bush|^plant/.test(n)) { let b = BUSH.find(b => b.x === x && b.z === z); if (!b) BUSH.push(b = { x, z, y, parts: [], cut: 0 }); b.parts.push([im, i]); } }); im.castShadow = true; im.receiveShadow = true; g.add(im); } }
   // a village round each base: Evertail's houses, the same layout turned round for the other side
@@ -155,6 +165,10 @@ async function buildWorld(scene) {
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .3, r = .9 + (i % 3) * .35, ap = new THREE.Mesh(aG, aM); ap.position.set(Math.cos(a) * r * 1.3, hgt * (.78 + (i % 2) * .12), Math.sin(a) * r * 1.3); t.add(ap); fruit.push(ap); }
       t.position.set(x, hAt(x, z) - .05, z); g.add(t); solids.push({ x, z, r: .5 }); APPLES.push({ x, z, t, fruit, left: 3, cd: 0, hgt }); } }
   // a crystal at each base (the side's king)
+  // vultures circling high over the desert, some over the bones
+  VUL.length = 0; if (TH.vultures) { const vg = decorGeo('x_vulture'), vm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), bonesAt = (bins.x_bones || []).map(b => [b[0], b[2]]);
+    for (let i = 0; i < TH.vultures; i++) { const m = new THREE.Mesh(vg, vm); m.castShadow = true; m.scale.setScalar(1.1); g.add(m); const c = bonesAt[i] && i < 3 ? bonesAt[i * 7 % bonesAt.length] : [20 + Math.random() * 60, 20 + Math.random() * 60];
+      VUL.push({ m, cx: c[0], cz: c[1], r: 6 + Math.random() * 7, h: 11 + Math.random() * 6, a: Math.random() * TAU, sp: (.22 + Math.random() * .12) * (i % 2 ? 1 : -1) }); } }
   const cg = decorGeo('x_crystal'); for (const t in BASE) { const [x, z] = BASE[t], m = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, color: TEAMC[t], emissive: TEAMC[t], emissiveIntensity: .35 })); m.scale.setScalar(1.6); m.position.set(x, hAt(x, z), z); m.castShadow = true; g.add(m); CRYS[t] = { t, m, x, z, inC: 0, pts: 0 }; }
   { const pg = decorGeo('x_pillar'), pm = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex(A + 'rock.webp', 1) }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2, x = RING[0] + Math.cos(a) * (RING[2] - .8), z = RING[1] + Math.sin(a) * (RING[2] - .8), m = new THREE.Mesh(pg, pm); m.position.set(x, hAt(x, z), z); m.scale.setScalar(i % 2 ? .9 : 1.15); m.castShadow = true; g.add(m); solids.push({ x, z, r: .5 }); } }
   SG = {}; solids.forEach(sgAdd);
@@ -374,6 +388,7 @@ export async function start(o) {
   const camT = new V3(me.x, 0, me.z); let last = performance.now(), raf;
   function step(dt) {
     T += dt; fade.uT.value = T;
+    for (const v of VUL) { v.a += v.sp * dt; const x = v.cx + Math.cos(v.a) * v.r, z = v.cz + Math.sin(v.a) * v.r; v.m.position.set(x, hAt(clamp(x, 1, W - 1), clamp(z, 1, D - 1)) * .3 + v.h + Math.sin(T * .7 + v.r) * .6, z); v.m.rotation.set(0, Math.atan2(-Math.sin(v.a) * Math.sign(v.sp), Math.cos(v.a) * Math.sign(v.sp)), -Math.sign(v.sp) * .35, 'YXZ'); const fl = Math.sin(T * 1.3 + v.r * 3); v.m.scale.y = 1.1 * (1 + Math.max(0, fl - .85) * 2); }
     for (const u of units) { if (!live(u)) { if (!u.gone && ux(u).visible) ux(u).visible = false; continue; } if (!ux(u).visible) { ux(u).visible = true; if (u.home) { u.x = u.home[0]; u.z = u.home[1]; } else { const [bx, bz] = BASE[u.team]; u.x = bx + (u.team === 'dawn' ? 3 : -3); u.z = bz + (u.team === 'dawn' ? -3 : 3); } act(u, 'idle'); }
       let mx = 0, mz = 0; u.t += dt; u.cd -= dt; u.canFall = true;
       if (u.y > 0 && !u.ride && ['idle', 'run', 'block', 'counter'].includes(u.st)) { u.vy = u.vy || 0; act(u, 'jump'); u.A.play('Jump_Loop', { fade: .08 }); }
