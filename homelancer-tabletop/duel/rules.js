@@ -7,8 +7,8 @@ const MARKS = [{ n: 'Mark One', move: 8, mines: 10, boosts: 1, tubes: 2 }, { n: 
 const cheb = (a, b) => Math.max(Math.abs(a.c - b.c), Math.abs(a.r - b.r)), key = (c, r) => c + ',' + r;
 function terrain(places) {                                                                  // clouds and rocks hide you; the star is off limits
   const cover = new Set(), solid = new Set();
-  for (const p of places) if (p.cloud || p.rocks || p.id === 'solara-star') for (let c = 0; c < N; c++) for (let r = 0; r < N; r++)
-    if (Math.hypot((p.x - 1) * Q - c - .5, (p.y - 1) * Q - r - .5) < p.r * Q) (p.id === 'solara-star' ? solid : cover).add(key(c, r));
+  for (const p of places) if (p.cloud || p.rocks || p.id.endsWith('-star')) for (let c = 0; c < N; c++) for (let r = 0; r < N; r++)
+    if (Math.hypot((p.x - 1) * Q - c - .5, (p.y - 1) * Q - r - .5) < p.r * Q) (p.id.endsWith('-star') ? solid : cover).add(key(c, r));
   for (const k of solid) cover.delete(k); return { cover, solid };
 }
 const ship = (name, mark, c, r) => ({ name, mark, c, r, ...H.LIFE[mark], gun: { type: 'pulse', tier: mark }, missiles: MISSILES, mines: MARKS[mark].mines, boosts: MARKS[mark].boosts, tubes: MARKS[mark].tubes, repair: 1, shieldfix: 1 });

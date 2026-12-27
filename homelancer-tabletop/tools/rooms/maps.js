@@ -6,7 +6,7 @@ global.window = global; const R = require('../../rooms/rules.js'), C = require('
 const pick = a => a[Math.floor(Math.random() * a.length)], shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), T = n => ['21', '23', '22', '21', '21', '23'].slice(0, n), CC = (L, i) => /^[A-Z]/.test(i) ? i : L + i;
 // numbers are the cards: 15 armory, 16 safe, 17 boss, 18 to 20 the three targets, 25 26 27 29 the color doors, 30 the Bio Lab. Halls are 21 T, 22 cross, 23 straight
 // Every floor but the last needs a guard, who has the key card for the next door. Guards: ship 03 04 05 09 14, facility 03 04 07 11, Bio Lab 30
-const G4 = ['25', '26', '27', '29'], PLACE = (...F) => F.map((r, i) => ({ h: T(r[0] === 'big' ? (r = r.slice(1), 5) : r.length > 5 ? 4 : i ? 3 : 2), r, g: i < F.length - 1 ? G4[i] : null })), ST = (...F) => F.map((r, i) => ({ h: ['22', '21', '23'].slice(0, i ? 3 : 2), r }));
+const G4 = ['25', '26', '27', '29'], PLACE = (...F) => F.map((r, i) => ({ h: T(r[0] === 'big' ? (r = r.slice(1), 5) : r.length > 5 ? 4 : i ? 3 : 2), r, g: i < F.length - 1 ? G4[i] : null })), ST = (...F) => F.map((r, i) => ({ h: r.length > 3 ? ['22', '21', '21', '23'] : ['22', '21', '23'].slice(0, i ? 3 : 2), r }));
 const PLAN = {
   ship: ['S', PLACE(['04', '02'], ['09', '15', '12'], ['05', '16', '18', '08', '13'], ['14', '10', '19', '30', '07'], ['03', '17', '20', '11', '06'])],
   unity: ['U', PLACE(['05', '08'], ['03', '15', '12'], ['04', '16', '18', '02', '13'], ['09', '10', '19', '30', '11'], ['14', '17', '20', '07', '06'])],
@@ -23,7 +23,9 @@ const PLAN = {
   'unity/frigate': ['U', PLACE(['14', '13'], ['09', '15', '12'], ['05', '16', '18', '19', '20', '02'])], 'unity/destroyer': ['U', PLACE(['05', '08'], ['03', '15', '13'], ['14', '16', '07'], ['04', '18', '19', '20', '10', '02'])], 'unity/cruiser': ['U', PLACE(['09', '08', '12'], ['04', '15', '02', '11'], ['03', '16', '06', '13'], ['05', '30', '18', '19', '20', '10', '07'])],
   'orion/frigate': ['O', PLACE(['04', '12'], ['14', '15', '02'], ['09', '16', '18', '19', '20', '08'])], 'orion/destroyer': ['O', PLACE(['09', '06'], ['04', '15', '12'], ['03', '16', '11'], ['05', '18', '19', '20', '10', '07'])], 'orion/cruiser': ['O', PLACE(['05', '07', '13'], ['14', '15', '08', '12'], ['09', '16', '02', '06'], ['03', '30', '18', '19', '20', '10', '11'])],
   // the stations: no locks
-  'liberty-hub': ['T', ST(['11', '12'], ['05', '06'], ['02', '03', '04'], ['09', '08'], ['07', '10'])], 'haven-station': ['T', ST(['12', '05'], ['02', '03', '04'], ['08', '07'])], 'liberator-freeport': ['L', ST(['12', '05'], ['06', '03', '04'], ['09', '08'], ['07', '10'])]
+  'liberty-hub': ['T', ST(['11', '12'], ['05', '06'], ['02', '03', '04'], ['09', '08'], ['07', '10'])], 'haven-station': ['T', ST(['12', '05'], ['02', '03', '04'], ['08', '07'])], // Veranthos. The Senate Station is the capital station, so it's huge: it borrows the city's halls as well
+  'senate-station': ['T', ST(['11', '12', '10', 'F02', 'F12'], ['05', '06', 'F05', 'F06'], ['02', '03', '04', 'F09', 'F10'], ['09', '08', 'F13', 'F14'], ['07', 'F08'])], 'fleet-hq': ['T', ST(['12', '05'], ['02', '04', '06'], ['03', '10', '08'])], 'customs-station': ['T', ST(['11', '12'], ['03', '09'], ['08', '07'])], 'liberator-relay': ['L', ST(['12', '05'], ['03', '04'], ['09', '08'])],
+  'liberator-freeport': ['L', ST(['12', '05'], ['06', '03', '04'], ['09', '08'], ['07', '10'])]
 };
 // which floors each elevator stops at, by how many floors there are
 const RIDE = { 3: [[1, 3]], 4: [[1, 3], [2, 4]], 5: [[1, 3, 4], [2, 5]] }, RIDE_ST = { 3: [[1, 3]], 4: [[2, 4]], 5: [[1, 3, 5]] };
