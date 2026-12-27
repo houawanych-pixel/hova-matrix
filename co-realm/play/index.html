@@ -646,6 +646,11 @@ Object.assign(DUEL_CARDS, {
   harpist: M('Gale Harpist', 4, 1600, 700), dancer: M('Gale Dancer', 4, 1100, 1100), queen: M('Gale Queen', 4, 1800, 1300),
   birdface: M('Beakhead', 4, 1500, 1700, { onGySearch: ['harpie'], text: 'When sent to the discard pile: add a Gale Sister from your deck to your hand.' }),
   darkhole: { name: 'Void Pit', type: 'spell', speed: 1, where: 'battle', fx: 'cinderfall', text: 'Battle only: destroy every monster on every board.' },
+  magmacolossus: M('Magma Colossus', 8, 3000, 2500, { noTribute: true, onSummonEat: 2, selfBurn: 1000, text: 'Board breaker. No tributes needed. When summoned: the 2 strongest enemy monsters are offered up and sent to the graveyard (this is not destroying, so protection does not stop it). You lose 1,000 LP.' }),
+  deepbehemoth: M('Deepsea Behemoth', 7, 2800, 2400, { noTribute: true, onSummonEat: 1, text: 'Board breaker. No tributes needed. When summoned: the strongest enemy monster is offered up and sent to the graveyard (not destroyed, so protection does not stop it).' }),
+  stormleviathan: M('Storm Leviathan', 7, 2600, 2700, { noTribute: true, onSummonEat: 1, text: 'Board breaker. No tributes needed. When summoned: the strongest enemy monster is offered up and sent to the graveyard (not destroyed, so protection does not stop it).' }),
+  rulersfall: { name: "Ruler's Downfall", type: 'spell', speed: 2, where: 'battle', fx: 'quellall', text: 'Board breaker. Negate every enemy monster this battle: their boosts are wiped and they lose any shields or immunity, so they can be destroyed or beaten.' },
+  evenscales: { name: 'Even Scales', type: 'spell', speed: 1, where: 'battle', fx: 'evenscales', text: 'Board breaker. Each enemy with more cards on the field than you banishes cards from their field (monsters first, then set cards) until they have the same number as you.' },
   raigeki: { name: 'Thunder Fall', type: 'spell', speed: 1, where: 'battle', fx: 'raigeki', text: 'Battle only: destroy all enemy monsters.' },
   mst: { name: 'Whirl Gust', type: 'spell', speed: 2, where: 'battle', fx: 'cyclone', text: 'Destroy 1 enemy set card.' },
   ancientrules: { name: 'Old Law', type: 'spell', speed: 1, where: 'any', fx: 'ancient', text: 'Summon your highest-level monster (level 5+) from your hand with no tribute.' },
@@ -793,7 +798,7 @@ function loadMyDecks() {
 loadMyDecks();
 const deckCount = o => Object.values(o).reduce((a, b) => a + b, 0);
 // Side deck: up to 15 cards a character can swap into its deck during a match (on the map)
-const SIDE_POOL = ['mst', 'darkhole', 'traphole', 'solemn', 'magicjammer', 'spellbinding', 'waboku', 'drainingshield', 'mirrorforce', 'raigeki', 'reborn', 'pot', 'negateattack', 'skulldice', 'dianketo', 'cylinder', 'seventools', 'featherduster'];
+const SIDE_POOL = ['magmacolossus', 'deepbehemoth', 'stormleviathan', 'rulersfall', 'evenscales', 'mst', 'darkhole', 'traphole', 'solemn', 'magicjammer', 'spellbinding', 'waboku', 'drainingshield', 'mirrorforce', 'raigeki', 'reborn', 'pot', 'negateattack', 'skulldice', 'dianketo', 'cylinder', 'seventools', 'featherduster'];
 function defaultSide(main, extra) { const out = []; for (const id of SIDE_POOL) { if (!CARDS[id] || out.length >= 15) continue; const have = (main[id] || 0) + (extra || []).filter(x => x === id).length; if (have < 3) out.push(id); } return out; }
 function sideOf(deckId) { const my = deckId && deckId.startsWith('my_') ? myDecks()[deckId] : null; if (my) return (my.side || []).slice(0, 15); const D = DECKS[deckId]; return D ? defaultSide(D.src.deck, D.src.extra) : []; }
 function saveCfg() { try { localStorage.setItem('corealm.public2', JSON.stringify(CONFIG)); } catch (e) {} }
@@ -1272,6 +1277,9 @@ function onSummon(h, m) {
   summonAnim(m.uid, CARDS[m.id].type === 'vanguard' || levelOf(CARDS[m.id]) >= 7); flashSet(m.uid); burst(m.uid, CARDS[m.id].type === 'vanguard' || levelOf(CARDS[m.id]) >= 7 ? 'summon big' : 'summon'); const d = CARDS[m.id];
   if (d.onSummonDraw) { log(`${d.name} triggers: draw ${d.onSummonDraw}.`); for (let i = 0; i < d.onSummonDraw; i++) drawCard(h, true); }
   if (d.onSummonSearch) searchDeck(h, d.onSummonSearch, d.name);
+  if (d.onSummonEat && G.battle) { for (let k = 0; k < d.onSummonEat; k++) { let best = null; for (const e of enemies(h.id)) for (const fm of fieldMons(e)) { const a = atkOf(e, fm.mon); if (!best || a > best.a) best = { e, fm, a }; }
+      if (!best) { if (!k) log(`${d.name}: no enemy monster to offer up.`); break; } const vm = best.fm.mon; fxSlot(vm.uid, 'Offered', '#ffb050'); burst(vm.uid, 'shatter'); clearMon(best.e, best.fm.ref); if (CARDS[vm.id].type === 'vanguard') best.e.extra.push({ uid: vm.uid, id: vm.id }); else sendToGy(best.e, vm); log(`${d.name} devours ${best.e.name}'s ${CARDS[vm.id].name}!`); }
+    if (d.selfBurn) loseLP(h, d.selfBurn, d.name, false); }
   if (d.swapTo) { const i = h.hand.findIndex(c => c.id === d.swapTo), s = h.mons.indexOf(m);
     if (i >= 0 && s >= 0) { const c = h.hand.splice(i, 1)[0]; h.mons[s] = null; sendToGy(h, m); log(`${d.name} grows up!`); h.mons[s] = mkMon(c, 'atk'); flashSet(h.mons[s].uid); } }
 }
@@ -1286,7 +1294,7 @@ function sendToGy(h, c) {
   const d = CARDS[c.id]; if (d.onGySearch && h.alive) searchDeck(h, d.onGySearch, d.name);
 }
 const levelOf = d => d.level || 4;
-const tributeNeed = d => !CONFIG.tributes || d.type !== 'monster' ? 0 : levelOf(d) >= 7 ? 2 : levelOf(d) >= 5 ? 1 : 0;
+const tributeNeed = d => !CONFIG.tributes || d.type !== 'monster' || d.noTribute ? 0 : levelOf(d) >= 7 ? 2 : levelOf(d) >= 5 ? 1 : 0;
 function canNormalSummon(h, d) {
   const need = tributeNeed(d), have = h.mons.filter(Boolean).length;
   return need === 0 ? h.mons.includes(null) : have >= need;
@@ -1843,6 +1851,10 @@ function applyLink(L) {
       const A = hero(T.owner), am = getMon(A, T.data.atkRef);
       log(`Magic Cylinder turns the attack back!`); if (am) loseLP(A, atkOf(A, am), 'Magic Cylinder', false); return;
     }
+    case 'quellall': { let n = 0; enemies(L.owner).forEach(e => fieldMons(e).forEach(({ mon }) => { mon.quelled = true; mon.boost = 0; mon.perm = 0; mon.veilUsed = true; n++; fxSlot(mon.uid, 'Negated', '#c9a0ff'); })); B.protect && enemies(L.owner).forEach(e => { B.protect[e.id] = false; }); log(`${d.name}: ${n} enemy monster${n === 1 ? ' is' : 's are'} negated!`); return; }
+    case 'evenscales': { const me = hero(L.owner), cnt = x => fieldMons(x).length + x.st.filter(Boolean).length, mine = cnt(me); let n = 0;
+      enemies(L.owner).forEach(e => { while (cnt(e) > mine) { const fm = fieldMons(e).sort((a, b) => atkOf(e, b.mon) - atkOf(e, a.mon))[0]; if (fm) { clearMon(e, fm.ref); e.removed.push({ uid: fm.mon.uid, id: fm.mon.id }); } else { const i = e.st.findIndex(Boolean); if (i < 0) break; e.removed.push(e.st[i]); e.st[i] = null; } n++; } });
+      log(`${d.name}: ${n} enemy card${n === 1 ? '' : 's'} banished to even the scales!`); return; }
     case 'raigeki': log(`${d.name || 'Effect'}: every enemy monster is destroyed!`); enemies(L.owner).forEach(e => fieldMons(e).forEach(({ ref }) => destroyMon(e, ref, false))); return;
     case 'harpies': { let n = 0; enemies(L.owner).forEach(e => e.st.forEach((c, i) => { if (c) { n++; sendToGy(e, c); e.st[i] = null; } })); log(`${d.name}: ${n} enemy set card${n === 1 ? '' : 's'} destroyed.`); return; }
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
@@ -1874,7 +1886,7 @@ function destroyMon(h, ref, byBattle) {
   const B = G.battle, m = getMon(h, ref); if (!m) return false;
   if (B && B.protect[h.id]) { log(`Bulwark Rune protects ${CARDS[m.id].name}.`); fxSlot(m.uid, 'Protected', '#9fd8ff'); return false; }
   if (!byBattle && m === h.ex && sqOf(h) === 'R') { log(`The Ward square protects ${CARDS[m.id].name} from card effects.`); fxSlot(m.uid, 'Warded', '#9fd8ff'); return false; }
-  if (!byBattle && m.id === 'nocthra') { log("Nocthra can't be destroyed by card effects."); fxSlot(m.uid, 'Immune', '#9fd8ff'); return false; }
+  if (!byBattle && m.id === 'nocthra' && !m.quelled) { log("Nocthra can't be destroyed by card effects."); fxSlot(m.uid, 'Immune', '#9fd8ff'); return false; }
   fxSlot(m.uid, 'Destroyed', '#ff6b78'); burst(m.uid, 'shatter'); shatterGhost(m.uid);
   clearMon(h, ref); if (CARDS[m.id].type === 'vanguard') h.extra.push({ uid: m.uid, id: m.id }); else sendToGy(h, m);
   log(`${CARDS[m.id].name} is destroyed.`);
@@ -2350,7 +2362,7 @@ function playValue(h, c, how) {
 function threatOf(L) {
   if (L.kind === 'attack') { const a = hero(L.owner); const m = a && fieldMons(a).find(x => x.mon.uid === L.data.atkUid); return m ? atkOf(a, m.mon) : 1500; }
   if (L.kind === 'summon') { return L.card ? (CARDS[L.card.id].atk || 0) : 1000; }
-  if (['cinderfall', 'raigeki', 'darkhole', 'mirrorforce', 'harpies', 'mirrorwall'].includes(L.eff)) return 3500;
+  if (['cinderfall', 'raigeki', 'darkhole', 'mirrorforce', 'harpies', 'mirrorwall', 'quellall', 'evenscales'].includes(L.eff)) return 3500;
   return 1200;
 }
 function cpuRespond(hid) {
@@ -2429,6 +2441,8 @@ function battleSpellBonus(h, c) {
   const foeMons = foes.reduce((n, e) => n + fieldMons(e).length, 0), myMons = fieldMons(h).length;
   if (['cinderfall', 'darkhole'].includes(d.fx || c.id)) return foeMons > myMons + 1 ? 2 : -5;
   if ((d.fx || c.id) === 'raigeki' || d.fx === 'harpies') return foeMons ? 2 : -5;
+  if (d.fx === 'quellall') return foeMons >= 2 ? 2 : -5;
+  if (d.fx === 'evenscales') { const cnt = x => fieldMons(x).length + x.st.filter(Boolean).length; return foes.some(e => cnt(e) >= cnt(h) + 3) ? 2.5 : -5; }
   if (d.fx === 'cyclone') return 1.5;
   if (d.fx === 'surge') return myMons ? 1 : -5;
   if (d.fx === 'burn' || d.fx === 'knives' || d.fx === 'draw' || d.fx === 'reborn' || d.fx === 'elegant' || d.fx === 'ancient') return 1;
@@ -2459,7 +2473,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v4.5</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v4.6</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
