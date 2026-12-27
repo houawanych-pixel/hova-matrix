@@ -337,11 +337,11 @@ export async function start(o) {
     if (sp > .05) { move(b, mx * sp * dt, mz * sp * dt, b.d.r); b.a += angD(b.a, Math.atan2(mx, mz)) * Math.min(1, dt * 8); if (b.st !== 'tired') b.A.play(sp > 3 ? 'Run' : 'Walk', { speed: sp > 3 ? sp / 5 : sp / 1.6 }); } else if (b.st !== 'tired') b.A.play('Survey');
     b.A.root.position.set(b.x, hAt(b.x, b.z), b.z); if (b.A.inner) b.A.inner.rotation.y = b.a; }
   /* riding: climb on a worn-out beast and tap SLASH fast to stay on until it is tamed */
-  const tameBar = document.createElement('div'); tameBar.className = 'rm-tame'; tameBar.innerHTML = '<b></b><i><s></s></i><small>Tap SLASH fast to stay on!</small>'; host.append(tameBar);
+  const tameBar = document.createElement('div'); tameBar.className = 'rm-tame'; tameBar.innerHTML = '<b></b> is bucking!<i><s></s></i><small>Tap SLASH fast to hold on (holding it down does nothing)</small>'; host.append(tameBar);
   function mount(u, b) { u.ride = b; b.st = 'ridden'; b.rider = u; act(u, 'ride'); u.A.play('Driving_Loop', { fade: .1 }); u.rs = 0; if (!b.tame) { u.buck = 0; u.bal = .62; tameBar.classList.add('on'); tameBar.querySelector('b').textContent = b.d.name; } }
   function dismount(u, thrown) { const b = u.ride; if (!b) return; u.ride = null; b.rider = null; act(u, 'idle'); if (b.tame) { b.st = 'idle'; } else { b.st = thrown ? 'tired' : 'flee'; b.T = 0; } u.x += Math.cos(b.a) * 1.1; u.z -= Math.sin(b.a) * 1.1; if (blocked(u.x, u.z, .35)) { u.x = b.x; u.z = b.z; } tameBar.classList.remove('on'); }
   function rideStep(u, dt, mx, mz) { const b = u.ride, d = b.d;
-    if (!b.tame) { u.buck += dt; u.bal -= dt * .26; if (inp.k.atk) u.bal = Math.min(1, u.bal + .12); tameBar.querySelector('s').style.transform = `scaleX(${clamp(u.bal, 0, 1)})`; tameBar.style.setProperty('--t', clamp(u.buck / 4.2, 0, 1));
+    if (!b.tame) { u.buck += dt; if (u.buck > .5) u.bal -= dt * (.24 + .07 * (d.hp / 5)); const tap = inp.k.atk && !u.atkWas; u.atkWas = !!inp.k.atk; if (tap) u.bal = Math.min(1, u.bal + .115); tameBar.querySelector('s').style.transform = `scaleX(${clamp(u.bal, 0, 1)})`; tameBar.style.setProperty('--t', clamp(u.buck / 4.2, 0, 1));
       b.a += dt * Math.sin(u.buck * 5) * 5; move(b, Math.sin(b.a) * 2.4 * dt, Math.cos(b.a) * 2.4 * dt, d.r); b.A.play('Run', { speed: 1.5 }); b.hop = Math.abs(Math.sin(u.buck * 9)) * .35;
       if (u.bal <= 0) { dismount(u, true); u.kx = Math.sin(b.a + 2) * 7; u.kz = Math.cos(b.a + 2) * 7; toast('Thrown off! Tap SLASH faster next time'); b.hop = 0; return; }
       if (u.buck > 4.2) { b.tame = 1; b.owner = u; b.hp = d.hp; b.hop = 0; tameBar.classList.remove('on'); toast(d.name + ' is your friend now! Ride it with RIDE.'); puff(b.x, hAt(b.x, b.z) + 1.4, b.z, 0xff9ab4, 24); } }
