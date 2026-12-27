@@ -655,6 +655,13 @@ Object.assign(DUEL_CARDS, {
   // Limited staples (Master Duel Limited 1 / Limited 2 list, Dec 2026) with our own names and wording
   tempeststorm: { name: 'Tempest Sweep', type: 'spell', speed: 1, where: 'battle', fx: 'stormall', limit: 1, text: 'Battle only: destroy every set card on every board.' },
   hastyrevival: { name: 'Hasty Revival', type: 'spell', speed: 1, where: 'any', fx: 'rebornown', cost: 800, limit: 1, text: 'Pay 800 LP: summon the strongest monster from your own discard pile.' },
+  // ---- Totem Pack: animal spirit totems. Their Rank 4 bosses can also be Stack Summoned on top of another Totem boss you control, taking over all its stacked cards.
+  tmscout: M('Totem Pack Fox Scout', 4, 1200, 800, { totem: true, onSummonSearch: ['tmhowl', 'tmrunner'], text: 'When summoned: add Totem Pack Howl or Hare Runner from your deck to your hand.' }),
+  tmrunner: M('Totem Pack Hare Runner', 4, 1000, 1000, { totem: true, onSummonCallDeck: ['tmscout'], text: 'When summoned: summon Totem Pack Fox Scout from your deck.' }),
+  tmhowl: { name: 'Totem Pack Howl', type: 'spell', speed: 1, where: 'any', fx: 'tmhowl', limit: 1, text: 'Summon a Level 4 Totem Pack monster from your deck.' },
+  tmowl: M('Totem Pack Night Owl', 4, 1500, 1200, { extra: true, stack: true, totem: true, totemStack: true, onSummonDraw: 1, matAtk: 200, text: 'Stack Summon (2 Level 4, or on top of another Totem boss). When summoned: draw 1. +200 ATK per stacked card.' }),
+  tmbull: M('Totem Pack Iron Bull', 4, 1900, 1600, { extra: true, stack: true, totem: true, totemStack: true, onSummonBreak: 1, detachBreak: true, matAtk: 200, text: 'Stack Summon (2 Level 4, or on top of another Totem boss). When summoned: use 1 stacked card to destroy the strongest enemy monster. +200 ATK per stacked card.' }),
+  tmtiger: M('Totem Pack Storm Tiger', 4, 2200, 1800, { extra: true, stack: true, totem: true, totemStack: true, matAtk: 400, matShield: true, text: 'Stack Summon (2 Level 4, or on top of another Totem boss). +400 ATK per stacked card. While it has stacked cards, card effects cannot destroy it.' }),
   // ---- Emberwing: little fire dragons that heat up when they attack and call more of the flight into battle mid-fight.
   emwkindle: M('Emberwing Kindle', 4, 1700, 1000, { tuner: true, ember: true, onAttackBoost: 600, attackCall: ['emwkindle', 'emwcinder', 'emwspark'], text: 'Tuner. When it attacks: +600 ATK for that fight, and you may summon an Emberwing from your hand right away.' }),
   emwcinder: M('Emberwing Cinder', 4, 1900, 900, { ember: true, onAttackBoost: 600, text: 'When it attacks: +600 ATK for that fight.' }),
@@ -841,6 +848,7 @@ HEROES.forEach(d => DECKS[d.id] = { label: 'Original: ' + d.role, src: d });
 DECKS.pulsetune = { label: 'Meta: Pulse Tune (Tune Summons)', src: Object.assign({}, HEROES[0], { deck: { ptcue: 1, ptmix: 1, ptrec: 1, ptspin: 3, ptclip: 3, ptdrop: 2, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, emberclaw: 3, riftmaw: 3, glasswing: 2, quickmend: 1, bulwark: 1, veilfang: 1, shellback: 1 }, extra: ['ptcrackle', 'ptbeat', 'ptb2b', 'ptres', 'ptvolume', 'ptremix', 'kaltor', 'aurelion'] }) };
 DECKS.glyphwake = { label: 'Meta: Glyphwake (Weave Summons)', src: Object.assign({}, HEROES[0], { deck: { glyphscout: 3, glyphwarden: 3, glyphseer: 3, gwpeel: 3, gwecho: 3, gwweave: 2, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, bulwark: 1, quickmend: 1, recoil: 1, lastword: 1, shellback: 1 }, extra: ['glyphoracle', 'glyphdrake', 'glyphdrake', 'glyphcolossus', 'aurelion'] }) };
 DECKS.emberwing = { label: 'Meta: Emberwing (attack and call)', src: Object.assign({}, HEROES[0], { deck: { emwkindle: 3, emwcinder: 3, emwspark: 3, emwnest: 1, emwroar: 3, emberclaw: 3, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1 }, extra: ['emwphoenix', 'emwphoenix', 'emwsovereign', 'emwsovereign', 'aurelion'] }) };
+DECKS.totempack = { label: 'Meta: Totem Pack (stack on stack)', src: Object.assign({}, HEROES[0], { deck: { tmscout: 3, tmrunner: 3, tmhowl: 1, vbfrost: 3, vbover: 3, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['tmowl', 'tmowl', 'tmbull', 'tmbull', 'tmtiger', 'tmtiger', 'aurelion'] }) };
 DECKS.vexblade = { label: 'Meta: Vexblade (Stack Summons)', src: Object.assign({}, HEROES[0], { deck: { vbfrost: 3, vbvolt: 3, vbedge: 3, vbover: 3, vbcross: 1, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['vbbreak', 'vbbreak', 'vbtwin', 'vbtwin', 'aurelion'] }) };
 /* ---- deck builder: your own decks, saved on this device */
 const DB_KEY = 'corealm.mydecks';
@@ -1375,6 +1383,7 @@ function sendToGy(h, c) {
 }
 const levelOf = d => d.level || 4;
 function glyphFx(h, fx) {
+  if (fx === 'tmhowl') { const i = h.deck.findIndex(c => CARDS[c.id].totem && !CARDS[c.id].extra); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Totem Pack Howl: '); else log('Totem Pack Howl finds no totem.'); return true; }
   if (fx === 'emwnest') { const i = h.deck.findIndex(c => CARDS[c.id].ember && !CARDS[c.id].extra && levelOf(CARDS[c.id]) <= 4); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Emberwing Nest: '); else log('Emberwing Nest finds no dragon.'); return true; }
   if (fx === 'emwroar') { const l = fieldMons(h).filter(x => CARDS[x.mon.id].ember); l.forEach(x => { x.mon.boost += 700; flashSet(x.mon.uid); }); log(`Emberwing Roar: ${l.length} dragon${l.length === 1 ? '' : 's'} +700 ATK.`); return true; }
   if (fx === 'glyphpeel' || fx === 'glyphecho') { const n = fx === 'glyphpeel' ? 3 : 1; if (fx === 'glyphecho') drawCard(h, true);
@@ -1402,6 +1411,7 @@ function extraMats(h, d) {
     else continue;
     const cost = pick.reduce((a, x) => a + atkOf(h, x.m), 0); if (!best || cost < best.cost) best = { pick, cost };
   }
+  if (!best && d.totemStack) { const top = h.mons.map((m, i) => m ? { i, m, d: CARDS[m.id] } : null).filter(Boolean).filter(x => x.d.totemStack && x.m.id !== d.id).sort((p, q) => (q.m.mats || []).length - (p.m.mats || []).length)[0]; if (top) return [top]; }
   return best ? best.pick : null;
 }
 function extraReady(h) { return h.extra.filter(c => { const d = CARDS[c.id]; return d && (d.tune || d.stack) && extraMats(h, d); }); }
@@ -1409,10 +1419,10 @@ function extraSummon(h, exUid) {
   const ei = h.extra.findIndex(c => c.uid === exUid); if (ei < 0) return false; const d = CARDS[h.extra[ei].id];
   const pick = extraMats(h, d); if (!pick) { log(`Not the right monsters for ${d.name}.`); return false; }
   const c = h.extra.splice(ei, 1)[0], mats = [];
-  pick.forEach(x => { h.mons[x.i] = null; burst(x.m.uid, 'shatter'); if (d.stack) mats.push({ uid: x.m.uid, id: x.m.id }); else sendToGy(h, x.m); });
+  pick.forEach(x => { h.mons[x.i] = null; burst(x.m.uid, 'shatter'); if (d.stack) { if (x.m.mats) { mats.push(...x.m.mats); x.m.mats = null; } mats.push({ uid: x.m.uid, id: x.m.id }); } else sendToGy(h, x.m); });
   const sl = h.mons.indexOf(null); h.mons[sl] = mkMon(c, 'atk'); if (d.stack) h.mons[sl].mats = mats;
   const how = d.tune ? 'Tune Summons' : 'Stack Summons';
-  log(`${h.name} ${how} ${d.name} using ${pick.map(x => CARDS[x.m.id].name).join(' + ')}!`); pop(d.name, 1, h.team, d.tune ? 'Tune Summon' : 'Stack Summon');
+  if (pick.length === 1) log(`${h.name} stacks ${d.name} on top of ${CARDS[pick[0].m.id].name} (${mats.length} cards underneath)!`); else log(`${h.name} ${how} ${d.name} using ${pick.map(x => CARDS[x.m.id].name).join(' + ')}!`); pop(d.name, 1, h.team, d.tune ? 'Tune Summon' : 'Stack Summon');
   onSummon(h, h.mons[sl]); return true;
 }
 function extraSummonUi(exUid) { const h = G.mode === 'battle' ? hero(G.battle.turnOwner) : hero(ROAM && ROAM.meId()); if (!h) return; extraSummon(h, exUid); G.sheet = null; render(); }
@@ -2009,7 +2019,7 @@ function applyLink(L) {
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
     case 'reborn': rebornFor(h, fighters()); return;
     case 'rebornown': rebornFor(h, [h]); return;
-    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': glyphFx(h, L.eff); return;
+    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': glyphFx(h, L.eff); return;
     case 'tunecall': { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); return; }
     case 'bladecall': { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); return; }
     case 'pick3': { const top = h.deck.splice(-3); if (!top.length) return; top.sort((a, b) => (CARDS[b.id].atk || (CARDS[b.id].type !== 'monster' ? 1800 : 0)) - (CARDS[a.id].atk || (CARDS[a.id].type !== 'monster' ? 1800 : 0))); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); return; }
@@ -2632,7 +2642,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v5.9</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
