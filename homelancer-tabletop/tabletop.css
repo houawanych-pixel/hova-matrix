@@ -52,3 +52,7 @@ canvas.drag{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
 .picbar{display:flex;align-items:center;justify-content:space-between;padding-left:16px}.picbar button{height:48px;padding:0 18px;color:var(--cy)}
 #picscroll{overflow:auto;max-height:calc(100dvh - 48px)}#picimg{display:block;height:min(66dvh,1000px);width:auto;max-width:none;margin:0 auto}
 .goto{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border-radius:8px;background:#ffd440;color:#141008!important;font:600 16px HL,sans-serif;text-decoration:none}
+
+.boardwrap{position:relative}.floors{position:absolute;left:10px;top:10px;display:grid;gap:6px;z-index:2}.floors[hidden]{display:none}
+.floors button{width:44px;height:44px;border-radius:9px;border:2px solid var(--k);background:rgba(6,16,32,.88);color:#fff;font:700 18px HLD,sans-serif;position:relative;padding:0}.floors [aria-pressed=true]{background:var(--k);color:#0a0c12}
+.floors i{position:absolute;right:-5px;top:-5px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #061020}
