@@ -57,8 +57,8 @@ body.picking .tools{top:max(10px,var(--st));z-index:3}body.picking .tools button
 <tr><td>On the map</td><td>Run anywhere. Get close to an enemy and you lock on</td></tr>
 <tr><td>Zoom</td><td>Pinch with two fingers, or use the mouse wheel. The map and the duel each remember their own zoom</td></tr>
 <tr><td>In a duel</td><td>Toward them is forward, away is back. Hold back to block, on the ground or in the air. Grabs and hits from behind get through. </td></tr>
-<tr><td>Hold L</td><td>The easy combo. Keep it held: jabs, kick, heavy, launcher, chase, air combo, then a super if you have a bar</td></tr>
-<tr><td>Hold M</td><td>The ground combo: kick, heavy, special, then a super if you have a bar</td></tr>
+<tr><td>Stay on L</td><td>The air combo. Hold L or keep tapping it: jabs, kick, heavy, launcher, chase, air hits twice over, then a super if you have a bar</td></tr>
+<tr><td>Stay on M</td><td>The rush combo. Hold M or keep tapping it: two kicks, heavy, rising attack, super dash after them, air kicks, then a super if you have a bar</td></tr>
 <tr><td>Dash</td><td>Super dash. Flies straight at your target, on the ground or in the air, right through small shots. It can be blocked</td></tr>
 <tr><td>Grab</td><td>Walk up and grab. Beats blocking. Hold back to throw behind you. Tap Grab right away to escape one</td></tr>
 <tr><td>Duck</td><td>Hold down. Shots and high kicks go over you. Down + L low jab, down + M slide kick, down + H rising kick</td></tr>
@@ -85,7 +85,7 @@ body.picking .tools{top:max(10px,var(--st));z-index:3}body.picking .tools button
 <script type="module">
 // fetch the game with a real progress bar, then start it
 const bar=document.querySelector('#load i'),msg=document.querySelector('#load p');
-try{const r=await fetch('game-1.2.js');if(!r.ok)throw 0;const d=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await d.read();if(done)break;parts.push(value);n+=value.length;const m=Math.min(n,22666065);bar.style.width=m/22666065*6+'%';msg.textContent='Downloading '+(m/1e6).toFixed(0)+' of 23 MB'}const u=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}));await import(u)}catch(e){console.error(e);msg.textContent='The game did not load. Check your connection and reload the page.'}
+try{const r=await fetch('game-1.3.js');if(!r.ok)throw 0;const d=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await d.read();if(done)break;parts.push(value);n+=value.length;const m=Math.min(n,22666543);bar.style.width=m/22666543*6+'%';msg.textContent='Downloading '+(m/1e6).toFixed(0)+' of 23 MB'}const u=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}));await import(u)}catch(e){console.error(e);msg.textContent='The game did not load. Check your connection and reload the page.'}
 </script>
 
 </body></html>
