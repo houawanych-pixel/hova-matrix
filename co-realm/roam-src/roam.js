@@ -90,10 +90,10 @@ THEMES.wood.hills = .9; THEMES.ice.hills = .7;
 let TH = THEMES.wood;
 
 /* ---------- build the world mesh ---------- */
-const solids = [], BUSH = [], FIRES = [], APPLES = [], CRYS = {}; let SG = {};
+const solids = [], BUSH = [], FIRES = [], APPLES = [], CRYS = {}, TREEH = []; let SG = {};
 const sgAdd = s => { for (let i = (s.x - s.r - 1) >> 2; i <= (s.x + s.r + 1) >> 2; i++) for (let j = (s.z - s.r - 1) >> 2; j <= (s.z + s.r + 1) >> 2; j++) (SG[i + '|' + j] ??= []).push(s); };
 async function buildWorld(scene) {
-  solids.length = 0; SG = {}; makeLand();
+  solids.length = 0; SG = {}; TREEH.length = 0; makeLand();
   const [nat, vil] = await Promise.all([glb('nature'), glb('village')]), g = new THREE.Group(); scene.add(g);
   const gt = tex(A + 'grass.webp', 1), C = new THREE.Color();
   const P = [], Q = [], U = [], I = [];
@@ -143,7 +143,7 @@ async function buildWorld(scene) {
     if (n === 'x_barrel') L.forEach(([x, , z, sc]) => solids.push({ x, z, r: .45 * sc })); }
   for (const n in bins) { if (n.startsWith('x_')) continue; const o = nat.scene.getObjectByName(n); if (!o) continue; o.updateWorldMatrix(true, true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); });
     for (const m of parts) { const lf = m.material.alphaTest > 0, fam = n.split('_')[0]; const tint = (lf || /^plant|^bush|^flower/.test(n)) && !/Bark|Rock/.test(m.material.name) && leaf[fam]; const mat = mats[(tint ? fam : '') + m.material.name] ??= seeThrough(toLambert(m.material, tint ? { color: new THREE.Color(...leaf[fam]) } : { color: /rock/.test(n) ? (TH.rockC ? new THREE.Color(...TH.rockC) : TH.ice ? new THREE.Color(1.5, 1.6, 1.75) : new THREE.Color(1.5, 1.45, 1.4)) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0);
-      const im = new THREE.InstancedMesh(m.geometry, mat, bins[n].length); bins[n].forEach(([x, y, z, s, a], i) => { m4.compose(new V3(x, y - .05, z), q.setFromAxisAngle(up, a), new V3(s, s, s)).multiply(m.matrixWorld); im.setMatrixAt(i, m4); if (/^bush|^plant/.test(n)) { let b = BUSH.find(b => b.x === x && b.z === z); if (!b) BUSH.push(b = { x, z, y, parts: [], cut: 0 }); b.parts.push([im, i]); } }); im.castShadow = true; im.receiveShadow = true; g.add(im); } }
+      const im = new THREE.InstancedMesh(m.geometry, mat, bins[n].length); bins[n].forEach(([x, y, z, s, a], i) => { m4.compose(new V3(x, y - .05, z), q.setFromAxisAngle(up, a), new V3(s, s, s)).multiply(m.matrixWorld); im.setMatrixAt(i, m4); if (TH.trees.includes(n)) { let t = TREEH.find(t => t.x === x && t.z === z); if (!t) TREEH.push(t = { x, z, y, s, a, parts: [], wob: 0 }); t.parts.push([im, i, m4.clone()]); } if (/^bush|^plant/.test(n)) { let b = BUSH.find(b => b.x === x && b.z === z); if (!b) BUSH.push(b = { x, z, y, parts: [], cut: 0 }); b.parts.push([im, i]); } }); im.castShadow = true; im.receiveShadow = true; g.add(im); } }
   // a village round each base: Evertail's houses, the same layout turned round for the other side
   { const hm = {}, HO = [['b12', -9, 3, 5.4, .3], ['b20', -4, 9.5, 4.7, -.4], ['b01', 4.5, 10.5, 5.2, .9], ['b06', -10.5, -4.5, 4.6, 1.7], ['b17', 10.5, 4, 4.6, -.2], ['b09', -3.5, -10.5, 5, 2.4]];
     for (const t in BASE) { const [bx, bz] = BASE[t], f = t === 'dawn' ? 1 : -1; for (const [n, ox, oz, w2, a2] of HO) { const ps = vil.scene.getObjectByName(n); if (!ps) continue; const x = bx + ox * f, z = bz + oz * f, o2 = new THREE.Group();
@@ -156,6 +156,11 @@ async function buildWorld(scene) {
     for (const [x, z] of spots) { const y = hAt(x, z), f = new THREE.Group(); for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(logG, logM); l.rotation.y = i * 2.1; l.position.y = .1; l.castShadow = true; f.add(l); } for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(stG, stM), a = i / 9 * TAU; st.position.set(Math.cos(a) * .55, .08, Math.sin(a) * .55); f.add(st); }
       for (let i = 0; i < 2; i++) { const q2 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.5), fl); q2.position.y = .75; q2.rotation.y = i * Math.PI / 2; f.add(q2); }
       const lt = new THREE.PointLight(0xff9a40, 6, 7, 1.6); lt.position.y = 1; f.add(lt); f.position.set(x, y, z); g.add(f); FIRES.push({ x, z, lt }); solids.push({ x, z, r: .55 }); } }
+  // every tree shakes when you hit it; in the forest about a third of the leafy trees carry apples that fall when hit
+  { const aG = new THREE.SphereGeometry(.12, 8, 6), aM = new THREE.MeshLambertMaterial({ color: 0xd8241c, emissive: 0x3a0503 }), fr = TH.apples ? TREEH.filter((t, i) => !/pine/.test(t.parts[0][0].name || '') && (i * 7919 % 3 === 0)) : [];
+    const im = new THREE.InstancedMesh(aG, aM, Math.max(1, fr.length * 4)); let k = 0; const mm = new THREE.Matrix4();
+    for (const t of fr) { t.fruitIdx = []; t.left = 4; t.cd = 0; t.hgt = 4.6 * t.s; for (let j = 0; j < 4; j++) { const a = j / 4 * TAU + t.a, r = (1 + (j % 2) * .45) * t.s; mm.makeTranslation(t.x + Math.cos(a) * r, t.y + t.hgt * (.62 + (j % 2) * .1), t.z + Math.sin(a) * r); im.setMatrixAt(k, mm); t.fruitIdx.push(k++); } t.fruitIM = im; }
+    im.count = k; if (k) g.add(im); }
   // apple trees: slash the trunk to shake an apple loose; each apple gives life points
   { APPLES.length = 0; const tr = nat.scene.getObjectByName('normal_tree_2'), aG = new THREE.SphereGeometry(.13, 8, 6), aM = new THREE.MeshLambertMaterial({ color: 0xd8241c, emissive: 0x3a0503 });
     const AT = TH.apples ? [[30, 70], [46, 76], [20, 56], [56, 92], [36, 46]] : [];
@@ -278,6 +283,7 @@ export async function start(o) {
       for (const b of beasts) if (b.st !== 'dead' && b.st !== 'ridden' && !b.tame && inArc(b.x, b.z, b.d.r)) hitBeast(b, u, DMG[u.mv] || 1, u.mv === 'spin');
       for (const b of BUSH) if (!b.cut && inArc(b.x, b.z, .3)) cutBush(b);
       for (const t of APPLES) if (inArc(t.x, t.z, .5)) shakeTree(t, u);
+      for (const t of TREEH) if (inArc(t.x, t.z, .24 * t.s + .3)) hitTree(t, u);
       return; }
     const face = Math.abs(angD(tg.a, Math.atan2(u.x - tg.x, u.z - tg.z))) < 1.5;
     if (tg.st === 'roll' && tg.t < ROLL * .85) { if (u === me || tg === me) msg('DODGED!'); return; }
@@ -293,6 +299,10 @@ export async function start(o) {
   }
   /* apples */
   const dropped = [];
+  function hitTree(t, u) { t.wob = .55; puff(t.x, t.y + 1.2, t.z, 0x6b8f3a, 6);
+    if (!t.fruitIdx) return; if (t.left <= 0 || t.cd > T) { if (u === me && t.left <= 0) msg('No apples left on this tree. They grow back soon.'); return; } t.cd = T + .5; t.left--;
+    const fi = t.fruitIdx[t.left]; const zm = new THREE.Matrix4().makeScale(0, 0, 0); t.fruitIM.setMatrixAt(fi, zm); t.fruitIM.instanceMatrix.needsUpdate = true;
+    const a = Math.random() * TAU, x = t.x + Math.cos(a) * 1.2, z = t.z + Math.sin(a) * 1.2, m = new THREE.Mesh(t.fruitIM.geometry, t.fruitIM.material); m.position.set(x, hAt(x, z) + t.hgt * .6, z); scene.add(m); dropped.push({ m, x, z, vy: 0, t }); if (u === me) msg('An apple fell! Grab it for 100 LP.'); }
   function shakeTree(t, u) { t.wob = .5; if (t.left <= 0 || t.cd > T) { if (u === me && t.left <= 0) msg('No apples left. They grow back soon.'); return; } t.cd = T + .6; t.left--; const ap = t.fruit.find(f => f.visible); if (ap) ap.visible = false;
     const a = Math.random() * TAU, x = t.x + Math.cos(a) * 1.2, z = t.z + Math.sin(a) * 1.2, m = new THREE.Mesh(ap ? ap.geometry : new THREE.SphereGeometry(.13), ap ? ap.material : new THREE.MeshLambertMaterial({ color: 0xd8241c })); m.position.set(x, hAt(x, z) + t.hgt * .6, z); scene.add(m); dropped.push({ m, x, z, vy: 0, t }); if (u === me) msg('An apple fell! Grab it for life points.'); }
   /* beasts */
@@ -433,6 +443,8 @@ export async function start(o) {
     for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.l -= dt; p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = Math.max(0, p.l / .7); if (p.l <= 0) { scene.remove(p.m); puffs.splice(i, 1); } }
     for (let i = dropped.length - 1; i >= 0; i--) { const d = dropped[i], gy = hAt(d.x, d.z) + .13; if (d.m.position.y > gy) { d.vy -= 14 * dt; d.m.position.y = Math.max(gy, d.m.position.y + d.vy * dt); }
       const who = units.find(u => live(u) && !u.wander && Math.hypot(u.x - d.x, u.z - d.z) < 1); if (who && d.m.position.y <= gy + .05) { scene.remove(d.m); dropped.splice(i, 1); const n = o.heal ? o.heal(who.id, 100) : 0; puff(d.x, gy + .3, d.z, 0xff6a5a, 8); if (who === me) msg(`Ate an apple! +${n} LP`); } }
+    for (const t of TREEH) { if (t.wob > 0 || t.wobOn) { t.wob = Math.max(0, t.wob - dt); const ang = Math.sin(t.wob * 38) * t.wob * .05, rot = new THREE.Matrix4().makeRotationZ(ang), base = new THREE.Matrix4(); for (const [im, i, m0] of t.parts) { const tr = new THREE.Matrix4().makeTranslation(t.x, t.y, t.z), inv = new THREE.Matrix4().makeTranslation(-t.x, -t.y, -t.z); base.copy(tr).multiply(rot).multiply(inv).multiply(m0); im.setMatrixAt(i, base); im.instanceMatrix.needsUpdate = true; } t.wobOn = t.wob > 0; }
+      if (t.fruitIdx && t.left < 4 && T > t.cd + 45) { const fi = t.fruitIdx[t.left], j = t.left, a = j / 4 * TAU + t.a, r = (1 + (j % 2) * .45) * t.s; t.fruitIM.setMatrixAt(fi, new THREE.Matrix4().makeTranslation(t.x + Math.cos(a) * r, t.y + t.hgt * (.62 + (j % 2) * .1), t.z + Math.sin(a) * r)); t.fruitIM.instanceMatrix.needsUpdate = true; t.left++; t.cd = T; } }
     for (const t of APPLES) { if (t.wob > 0) { t.wob -= dt; t.t.rotation.z = Math.sin(t.wob * 40) * t.wob * .06; } else t.t.rotation.z = 0; if (t.left < 3 && T > t.cd + 45) { t.left++; t.cd = T; const f = t.fruit.find(f => !f.visible); if (f) f.visible = true; } }
     for (const f of FIRES) f.lt.intensity = 5 + Math.sin(T * 13 + f.x) * .8 + Math.sin(T * 7.3) * .6;
     context(); if ((hudT -= dt) < 0) { hudT = .25; hudUp(); }
@@ -456,7 +468,7 @@ export async function start(o) {
       const [a, d] = [units.find(u => u.id === info.a), units.find(u => u.id === info.d)]; if (a && d) { const k = Math.atan2(a.x - d.x, a.z - d.z); a.kx = Math.sin(k) * 6; a.kz = Math.cos(k) * 6; d.kx = -a.kx; d.kz = -a.kz; a.cd = d.cd = 2.5; }
       if (!live(me)) { const n = units.find(u => u.team === me.team && live(u)); if (n) { me = n; msg('Now playing ' + me.name); } }
     },
-    debug: { crys: () => CRYS, apples: () => APPLES, dropped: () => dropped, beasts: () => beasts, meat: () => meat, carried: () => carried, bushes: () => BUSH, fires: () => FIRES, aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
+    debug: { trees: () => TREEH, crys: () => CRYS, apples: () => APPLES, dropped: () => dropped, beasts: () => beasts, meat: () => meat, carried: () => carried, bushes: () => BUSH, fires: () => FIRES, aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
     stop() { cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); R3.dispose(); host.remove(); css.remove(); }
   };
 }
