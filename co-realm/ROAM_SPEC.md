@@ -67,3 +67,12 @@
 - Crystal stays put until you walk up and TALK: STAY, PUSH, RETREAT, HIDE, SET POINT. One order per round. Moves at half a runner's speed and steers around trees.
 - Crystals have double LP and healing spells in their deck; they heal themselves while building.
 - Next: build your own Crystal deck (optional) in the deck builder.
+
+## v4.3 – v4.9 (Dec 26)
+- Crystal graveyard shuffles back in when its deck runs out (only Crystals; banished stays banished).
+- Every dueler draws 1 card each 20 s on the map, hand max 7; Crystal builds every 30 s. Beaten duelers sit out 30 s (wanderers 40 s).
+- Board breakers (original names): Magma Colossus, Deepsea Behemoth, Storm Leviathan, Ruler's Downfall, Even Scales; in every side deck.
+- MY FIELD screen on the map: build your side (1 summon per round, set as many as fit), draw countdown pauses while open. Computer duelers build a little each round.
+- Desert: saguaro + barrel cacti, dead trees, bones, dunes, circling vultures.
+- Slow climbing: walk into a cliff to climb (0.9 m/s), JUMP lets go, a hit knocks you off. Uses Push_Loop until a real climb clip is added.
+- Arrows: left out for now (Hova).
