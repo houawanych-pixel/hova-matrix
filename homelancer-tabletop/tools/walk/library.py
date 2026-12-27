@@ -2,7 +2,7 @@
 # A ship, station or facility is the same pieces snapped together door to door, the way the cards lie on the table. Pieces share one folder of textures.
 # No flicker: no two surfaces lie in the same place, walls run on past the floor and the ceiling so there are no hairline gaps, and check.py proves it.
 # python3 library.py <out folder> <card,card,...>     needs bpy, the room card tools (tools/rooms with its tex folder) and Homelancer Digital
-import bpy, sys, os, json, math, random, time
+import bpy, bmesh, sys, os, json, math, random, time
 import numpy as np
 from mathutils import Matrix, Vector
 from shapely.geometry import box, Polygon, MultiPolygon, Point
@@ -36,7 +36,8 @@ def glb(name, x, y, r, w, h, z=.02):                      # the game's own model
     if name not in K.cache:
         b = set(bpy.data.objects); f = next(f for f in (G + K.GLB[name] + '.glb', G + K.GLB[name].replace('weapons/', 'wing_guns/') + '.glb') if os.path.exists(f)); bpy.ops.import_scene.gltf(filepath=f); o = [q for q in bpy.data.objects if q not in b]; bpy.context.view_layer.update(); ms = [q for q in o if q.type == 'MESH']
         for q in ms:
-            n = len(q.data.polygons); lim = 5000 if 'fighter' in name else 1100
+            bm = bmesh.new(); bm.from_mesh(q.data); sz = max(max(v.co[k] for v in bm.verts) - min(v.co[k] for v in bm.verts) for k in range(3)); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=sz * 2e-4); bm.to_mesh(q.data); bm.free(); q.data.validate()      # joined up first: the files are cut along every seam, and thinning loose pieces tore the models into shards
+            n = len(q.data.polygons); lim = 6000 if 'fighter' in name else 2200
             if n > lim: d = q.modifiers.new('d', 'DECIMATE'); d.ratio = lim / n
         dg = bpy.context.evaluated_depsgraph_get(); keep = []
         for q in ms: me = bpy.data.meshes.new_from_object(q.evaluated_get(dg)); keep.append((me, q.matrix_world.copy()))
@@ -65,16 +66,16 @@ def plane(P, z, m, up=True, step=.75, scale=8, off=(0, 0)):  # a floor or a ceil
     if not F: return
     o = _mesh('f', V, F, m); u = o.data.uv_layers.new(name='UVMap')
     for l in o.data.loops: v = o.data.vertices[l.vertex_index].co; u.data[l.index].uv = ((v.x + off[0]) / scale, (v.y + off[1]) / scale)
-def wall(a, b, H, tex, u0, aspect, mech, hole=None):      # one straight panel wall, floor to ceiling, with its posts, skirting and top beam in relief. hole: where the door is, from and to along the wall
+def wall(a, b, H, tex, u0, aspect, mech, hole=None, DH=DOOR):      # one straight panel wall, floor to ceiling, with its posts, skirting and top beam in relief. hole: where the door is, from and to along the wall
     a, b = Vector((*a, 0)), Vector((*b, 0)); D = b - a; n = D.length; t = D / n; N = Vector((-t.y, t.x, 0)); st = max(1, round(n / .9)); V = []; F = []
-    X = [n * i / st for i in range(st + 1)]; Z = [-.05, 0, .75, DOOR] + ([2.4, 3.3, 4.2] if H > 3 else []) + [H, H + .05]
+    X = [n * i / st for i in range(st + 1)]; Z = [-.05, 0, .75, DOOR] + ([3.7] if DH == 3.7 else []) + ([2.4, 3.3, 4.2] if H > 3 else []) + [H, H + .05]; Z = sorted(Z)
     if hole: X = sorted({0, n, *hole, (hole[0] + hole[1]) / 2, *[x for x in X if min(abs(x - h) for h in hole) > .3]})
     for x in X:
         for z in Z: V.append(a + t * x + Vector((0, 0, z)))
     q = len(Z)
     for i in range(len(X) - 1):
         for j in range(q - 1):
-            if hole and hole[0] - .01 < (X[i] + X[i + 1]) / 2 < hole[1] + .01 and Z[j + 1] <= DOOR: continue
+            if hole and hole[0] - .01 < (X[i] + X[i + 1]) / 2 < hole[1] + .01 and Z[j + 1] <= DH: continue
             F.append((i * q + j, i * q + j + 1, (i + 1) * q + j + 1, (i + 1) * q + j))
     o = _mesh('w', V, F, tex); u = o.data.uv_layers.new(name='UVMap')
     for l in o.data.loops: v = o.data.vertices[l.vertex_index].co; u.data[l.index].uv = (((v - a).dot(t) + u0) / (H * aspect), v.z / H)
@@ -98,27 +99,39 @@ ASP = {}
 for n in list(K.mats):
     if n.startswith('W_'): i = K.mats[n].node_tree.nodes['Image Texture'].image; ASP[n] = i.size[0] / i.size[1]
 mods = []; rnd = random.Random(ID); LAMPS = []
+# Pieces only Homelancer Digital needs (its handoff, Dec 27, 2026). BIG: the hangar and the launch lock with a mech-size door between them, because the mech stays in those two rooms.
+# LIFT: the car behind a stairs or elevator doorway. On the table that's only a sign.
+BIG = {'S01M': ('S01', 'N'), 'S04M': ('S04', 'S')}; WIDE, TALLDOOR = 2.1, 3.7; big = BIG[ID][1] if ID in BIG else ''
+if big:
+    CARD[ID] = dict(CARD[BIG[ID][0]], id=ID); q = []
+    for t in CARD[ID]['props']:
+        t = list(t); n, x, y, w, h = t[:5]
+        if (y < 2.6 if big == 'N' else y + h > 13.4) and x + w > 9.4 and x < 14.6 and n not in L.FLAT: w = min(w, 2.45); x = 7.1 if x + w / 2 < 12 else 16.9 - w; t[1], t[3] = x, w
+        q.append(tuple(t))
+    CARD[ID]['props'] = q
+CARD['LIFT'] = dict(id='LIFT', name='Lift', kind='room', deck='ship', doors={'S': 'plain'}, shape=[(9.5, 10.5, 14.5, 15.5, 0)], props=[('liftpad', 10.1, 11, 3.8, 3.8, 0, dict(g='Lcyan'))], lamps=[(12, 12.9, (200, 226, 255), 70)], wide=1)
+half = lambda d: WIDE if d == big else 1; high = lambda d: TALLDOOR if d == big else DOOR
 card = CARD[ID]; mech = bool(card.get('mech')); tall = ID in TALL; H = HT[0] = HIGH if mech else TALL.get(ID, LOW); M = Matrix.Identity(4); P = flip(L.floor(card)); tile = bool(card.get('tile'))
 if not card.get('wide'): sys.exit(ID + ' still has the old skinny doorways: widen it in tools/rooms/layouts.py first')
 x0, y0, x1, y1 = (8, 4, 16, 12) if tile else (0, 0, 24, 16); P = P.intersection(box(x0 + .5, y0 + .5, x1 - .5, y1 - .5)); P = max(getattr(P, 'geoms', [P]), key=lambda g: g.area)   # the walls stand half a square inside the card's edge, so two rooms share one wall a square thick
 EDGE = {'N': (12, y1, 0), 'S': (12, y0, 180), 'E': (x1, 8, -90), 'W': (x0, 8, 90)}
 if 1:
-    P = Polygon(P.exterior).simplify(.01) if not P.interiors else P.simplify(.01); tn = WTEX.get(ID, 'mech_hangar' if mech else 'other'); tw = 'W_' + tn
+    P = Polygon(P.exterior).simplify(.01) if not P.interiors else P.simplify(.01); tn = WTEX.get(ID[:3], 'mech_hangar' if mech else 'other'); tw = 'W_' + tn
     ft = 'T_' + card.get('floor', 'imperial_floor.png')[:-4]; ft = ft if ft in K.mats else 'T_imperial_floor'; plane(P, 0, ft, True, .75, card.get('fscale', 8)); plane(P, H, 'T_imperial_mech_ceiling' if mech or tall else 'T_imperial_ceiling', False, 1.5, 10 if mech else 7)
     holes = 0
     for ring in [P.exterior, *P.interiors]:
         c = list(ring.coords); c = c if ring.is_ccw else c[::-1]; u = 0
         for a, b in zip(c, c[1:]):
-            n = math.hypot(b[0] - a[0], b[1] - a[1]); t = ((b[0] - a[0]) / n, (b[1] - a[1]) / n); hole = None
+            n = math.hypot(b[0] - a[0], b[1] - a[1]); t = ((b[0] - a[0]) / n, (b[1] - a[1]) / n); hole = None; dh = DOOR
             for d in card['doors']:                       # the doorway: the wall goes on over it and beside it
                 ex, ey, q = EDGE[d]; k = (ex - a[0]) * t[0] + (ey - a[1]) * t[1]; off = abs((ex - a[0]) * t[1] - (ey - a[1]) * t[0])
-                if abs(off - .5) < .02 and k - 1 > -.01 and k + 1 < n + .01: hole = (k - 1, k + 1); holes += 1
-            wall(a, b, H, tw, u, ASP[tw], mech or tall, hole); u += n
+                if abs(off - .5) < .02 and k - half(d) > -.01 and k + half(d) < n + .01: hole = (k - half(d), k + half(d)); dh = high(d); holes += 1
+            wall(a, b, H, tw, u, ASP[tw], mech or tall, hole, dh); u += n
     if holes != len(card['doors']): sys.exit(f"{ID}: {holes} doorways found, the card has {len(card['doors'])}")
     for d in card['doors']:                               # the frames. The light on them is put in by the game: it's the key card's color
-        cx, cy, a = EDGE[d]; A = K.At(cx, cy, a, 2, 1); plane(affine_transform(box(-1, -.5, 1, 0), [math.cos(math.radians(a)), -math.sin(math.radians(a)), math.sin(math.radians(a)), math.cos(math.radians(a)), cx, cy]), 0, ft, True, .75, card.get('fscale', 8))
-        for q in (-1, 1): A.cut(min(q * .86, q * 1.08), -.72, max(q * .86, q * 1.08), 0, -.02, DOOR - .1, 'steel', .05)
-        A.cut(-1.08, -.72, 1.08, 0, DOOR - .1, DOOR + .1, 'steel', .05)
+        cx, cy, a = EDGE[d]; A = K.At(cx, cy, a, 2, 1); W2 = half(d); DH = high(d); plane(affine_transform(box(-W2, -.5, W2, 0), [math.cos(math.radians(a)), -math.sin(math.radians(a)), math.sin(math.radians(a)), math.cos(math.radians(a)), cx, cy]), 0, ft, True, .75, card.get('fscale', 8))
+        for q in (-1, 1): A.cut(min(q * (W2 - .14), q * (W2 + .08)), -.72, max(q * (W2 - .14), q * (W2 + .08)), 0, -.02, DH - .1, 'steel', .05)
+        A.cut(-W2 - .08, -.72, W2 + .08, 0, DH - .1, DH + .1, 'steel', .05)
     if not tile or card['kind'] == 'hall':
         for p in card['props']:
             n, x, y, w, h = p[:5]; q = p[5] if len(p) > 5 else 0; o = p[6] if len(p) > 6 else {}; cx, cy = x + w / 2, 16 - (y + h / 2); a, b = (h, w) if q % 180 == 90 else (w, h)
@@ -180,7 +193,7 @@ for o in objs:                                             # the light of the ro
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     if o.name.startswith(('L', 'CLL')): a.data.foreach_set('color', np.ones(len(a.data) * 4, np.float32)); continue
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')
-    v = np.empty(len(a.data) * 4, np.float32); a.data.foreach_get('color', v); v = v.reshape(-1, 4); v[:, :3] = np.clip(1 - np.exp(-(v[:, :3] * 2.6 + .05)), 0, 1) ** .78; v[:, 3] = 1; a.data.foreach_set('color', v.ravel())
+    v = np.empty(len(a.data) * 4, np.float32); a.data.foreach_get('color', v); v = v.reshape(-1, 4); v[:, :3] = np.clip(1 - np.exp(-(v[:, :3] * 2.6 + .15)), 0, 1) ** .78; v[:, 3] = 1; a.data.foreach_set('color', v.ravel())
 print('light baked', round(time.time() - t), 's', flush=True)
 for o in list(bpy.data.objects):
     if o.type == 'LIGHT': bpy.data.objects.remove(o)
