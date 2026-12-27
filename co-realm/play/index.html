@@ -655,6 +655,13 @@ Object.assign(DUEL_CARDS, {
   // Limited staples (Master Duel Limited 1 / Limited 2 list, Dec 2026) with our own names and wording
   tempeststorm: { name: 'Tempest Sweep', type: 'spell', speed: 1, where: 'battle', fx: 'stormall', limit: 1, text: 'Battle only: destroy every set card on every board.' },
   hastyrevival: { name: 'Hasty Revival', type: 'spell', speed: 1, where: 'any', fx: 'rebornown', cost: 800, limit: 1, text: 'Pay 800 LP: summon the strongest monster from your own discard pile.' },
+  // ---- Ironbound: heavy machine warriors that strike with their armor. They use their DEF as their ATK.
+  ibsentinel: M('Ironbound Sentinel', 4, 800, 2000, { iron: true, defAttack: true, onSummonCallDeck: ['ibgear'], text: 'Fights with its DEF as its ATK. When summoned: summon Ironbound Gearling from your deck.' }),
+  ibgear: M('Ironbound Gearling', 2, 300, 1200, { iron: true, tuner: true, defAttack: true, text: 'Tuner. Fights with its DEF as its ATK.' }),
+  ibwall: M('Ironbound Rampart', 3, 500, 1800, { iron: true, defAttack: true, onSummonSearch: ['ibforge'], text: 'Fights with its DEF as its ATK. When summoned: add Ironbound Forge from your deck to your hand.' }),
+  ibforge: { name: 'Ironbound Forge', type: 'spell', speed: 1, where: 'any', fx: 'ibforge', limit: 1, text: 'Summon an Ironbound monster of Level 4 or lower from your deck.' },
+  ibshogun: M('Ironbound Steel Warlord', 6, 800, 2800, { extra: true, tune: true, iron: true, defAttack: true, onSummonDraw: 1, text: 'Tune Summon (Level 6). Fights with its DEF as its ATK. When Tune Summoned: draw 1.' }),
+  ibcolossus: M('Ironbound Fortress Titan', 8, 1000, 3500, { extra: true, tune: true, iron: true, defAttack: true, onSummonBreak: 1, text: 'Tune Summon (Level 8). Fights with its DEF as its ATK. When Tune Summoned: destroy the strongest enemy monster.' }),
   // ---- Totem Pack: animal spirit totems. Their Rank 4 bosses can also be Stack Summoned on top of another Totem boss you control, taking over all its stacked cards.
   tmscout: M('Totem Pack Fox Scout', 4, 1200, 800, { totem: true, onSummonSearch: ['tmhowl', 'tmrunner'], text: 'When summoned: add Totem Pack Howl or Hare Runner from your deck to your hand.' }),
   tmrunner: M('Totem Pack Hare Runner', 4, 1000, 1000, { totem: true, onSummonCallDeck: ['tmscout'], text: 'When summoned: summon Totem Pack Fox Scout from your deck.' }),
@@ -849,6 +856,7 @@ DECKS.pulsetune = { label: 'Meta: Pulse Tune (Tune Summons)', src: Object.assign
 DECKS.glyphwake = { label: 'Meta: Glyphwake (Weave Summons)', src: Object.assign({}, HEROES[0], { deck: { glyphscout: 3, glyphwarden: 3, glyphseer: 3, gwpeel: 3, gwecho: 3, gwweave: 2, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, bulwark: 1, quickmend: 1, recoil: 1, lastword: 1, shellback: 1 }, extra: ['glyphoracle', 'glyphdrake', 'glyphdrake', 'glyphcolossus', 'aurelion'] }) };
 DECKS.emberwing = { label: 'Meta: Emberwing (attack and call)', src: Object.assign({}, HEROES[0], { deck: { emwkindle: 3, emwcinder: 3, emwspark: 3, emwnest: 1, emwroar: 3, emberclaw: 3, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1 }, extra: ['emwphoenix', 'emwphoenix', 'emwsovereign', 'emwsovereign', 'aurelion'] }) };
 DECKS.totempack = { label: 'Meta: Totem Pack (stack on stack)', src: Object.assign({}, HEROES[0], { deck: { tmscout: 3, tmrunner: 3, tmhowl: 1, vbfrost: 3, vbover: 3, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['tmowl', 'tmowl', 'tmbull', 'tmbull', 'tmtiger', 'tmtiger', 'aurelion'] }) };
+DECKS.ironbound = { label: 'Meta: Ironbound (DEF strikes)', src: Object.assign({}, HEROES[0], { deck: { ibsentinel: 3, ibgear: 3, ibwall: 3, ibforge: 1, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, bulwark: 2, shellback: 2, quickmend: 1, recoil: 2, lastword: 1, veilfang: 2, surge: 1 }, extra: ['ibshogun', 'ibshogun', 'ibcolossus', 'ibcolossus', 'aurelion'] }) };
 DECKS.vexblade = { label: 'Meta: Vexblade (Stack Summons)', src: Object.assign({}, HEROES[0], { deck: { vbfrost: 3, vbvolt: 3, vbedge: 3, vbover: 3, vbcross: 1, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['vbbreak', 'vbbreak', 'vbtwin', 'vbtwin', 'aurelion'] }) };
 /* ---- deck builder: your own decks, saved on this device */
 const DB_KEY = 'corealm.mydecks';
@@ -1383,6 +1391,7 @@ function sendToGy(h, c) {
 }
 const levelOf = d => d.level || 4;
 function glyphFx(h, fx) {
+  if (fx === 'ibforge') { const i = h.deck.findIndex(c => CARDS[c.id].iron && !CARDS[c.id].extra && levelOf(CARDS[c.id]) <= 4); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Ironbound Forge: '); else log('Ironbound Forge finds no warrior.'); return true; }
   if (fx === 'tmhowl') { const i = h.deck.findIndex(c => CARDS[c.id].totem && !CARDS[c.id].extra); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Totem Pack Howl: '); else log('Totem Pack Howl finds no totem.'); return true; }
   if (fx === 'emwnest') { const i = h.deck.findIndex(c => CARDS[c.id].ember && !CARDS[c.id].extra && levelOf(CARDS[c.id]) <= 4); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Emberwing Nest: '); else log('Emberwing Nest finds no dragon.'); return true; }
   if (fx === 'emwroar') { const l = fieldMons(h).filter(x => CARDS[x.mon.id].ember); l.forEach(x => { x.mon.boost += 700; flashSet(x.mon.uid); }); log(`Emberwing Roar: ${l.length} dragon${l.length === 1 ? '' : 's'} +700 ATK.`); return true; }
@@ -1600,7 +1609,7 @@ function supportsFor(f) {
   return Object.values(G.heroes).filter(o => o.alive && !o.isKing && o.team === f.team && o.id !== f.id && adjacent(o, f)).map(o => o.id);
 }
 function atkOf(h, m) {
-  const d = CARDS[m.id]; let a = d.atk + (m.boost || 0) + (m.perm || 0);
+  const d = CARDS[m.id]; let a = (d.defAttack ? d.def : d.atk) + (m.boost || 0) + (m.perm || 0);
   if (d.matAtk && m.mats) a += d.matAtk * m.mats.length;
   ['weapon', 'field'].forEach(k => { if (h.equip[k]) a += CARDS[h.equip[k].id].atkBonus || 0; });
   if (d.dmgBonus) a += 300 * h.gy.filter(c => c.id === 'dm').length;
@@ -2019,7 +2028,7 @@ function applyLink(L) {
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
     case 'reborn': rebornFor(h, fighters()); return;
     case 'rebornown': rebornFor(h, [h]); return;
-    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': glyphFx(h, L.eff); return;
+    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': glyphFx(h, L.eff); return;
     case 'tunecall': { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); return; }
     case 'bladecall': { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); return; }
     case 'pick3': { const top = h.deck.splice(-3); if (!top.length) return; top.sort((a, b) => (CARDS[b.id].atk || (CARDS[b.id].type !== 'monster' ? 1800 : 0)) - (CARDS[a.id].atk || (CARDS[a.id].type !== 'monster' ? 1800 : 0))); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); return; }
@@ -2518,7 +2527,7 @@ function cardValue(c) { const d = CARDS[c.id]; return d.type === 'monster' ? mon
 function playValue(h, c, how) {
   const d = CARDS[c.id];
   if (how === 'summonA') return 3 + monScore(d) / 1000 + (tributeNeed(d) ? 1 : 0) - (tributeNeed(d) && fieldMons(h).some(x => CARDS[x.mon.id].atk >= d.atk) ? 5 : 0);
-  if (how === 'summonG') return d.def > d.atk + 500 ? 3 + d.def / 1000 : -1;
+  if (how === 'summonG') return d.defAttack ? -1 : d.def > d.atk + 500 ? 3 + d.def / 1000 : -1;
   if (how === 'set') return d.type === 'trap' ? 2.5 : 1.2;
   if (how === 'equip') return h.equip[d.slot] ? -1 : 1.5;
   if (how === 'activate') return d.heal ? (h.lp < h.maxLp - (d.heal || 1000) ? 2 : -1) : 2.2;
@@ -2642,7 +2651,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.1</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
