@@ -4,7 +4,7 @@
 const TEST = true;                                                              // set to false for launch: no more code talk or problem reports, she's only the guide
 if (!window.AURORA) return; const $ = s => document.querySelector(s), here = document.currentScript.src.replace(/guide\.js.*$/, ''), VER = ($('.ver') || {}).textContent || '?', play = !!(window.PLAY && window.PLAY.X), clean = t => t.replace(/\s+/g, ' ').trim();
 const ABOUT = `Homelancer Tabletop is the board game version of Hova's game Homelancer, played on this page or printed. Every card is 4 by 6 inches and every map is on quarter-inch squares.
-Pages. The board shows the Solara system. Play Solara is the full game for one to four players. Boarding is a ship or facility mission by itself. There are also pages for the mech fight, ships and mechs in space, New Terra, Haven, the capital ship decks, the cards and the printable files.
+Pages. The board shows the Solara system. Play Solara is the full game for one to four players. Boarding is a ship or facility mission by itself. There are also pages for the mech fight, ships and mechs in space, New Terra, Haven, the worlds of Veranthos (maps of Veranthos Prime, Concord and Bastion), the capital ship decks, the cards and the printable files.
 Veranthos. A second star system, through the Veranthos Jump Gate in Solara. ${window.VERANTHOS ? window.VERANTHOS.lore : ''}
 Who made it. The game is Hova's. Aurora comes from his My Echo Vision.`;
 const PERSONA = 'In Homelancer you are part human, part machine: the pilot rescued you, and you stay with them as companion and assistant. You are warm, calm and loyal, with a little humor.';

@@ -22,6 +22,7 @@ window.TERRA = (() => {
     el.classList.add('terra'); el.innerHTML = '<div class="t-map"><img class="t-img" src="' + base + 'haven/map.webp" alt="Haven from above: Selene Colony, Haven Landing, Regolith Mine, craters, a ridge, polar ice and a canyon"><img class="t-me" alt="" hidden></div>'; el.querySelector('.t-map').classList.add('plain'); const me = el.querySelector('.t-me'), whole = pinch(el);
     return { land(img, col) { whole(); me.src = img; me.style.borderColor = col; me.style.left = '26.5%'; me.style.top = '69%'; me.hidden = false; } };
   }
-  return { SECTORS, SITES, at, target, view, moon };
+  const plain = (el, src, alt) => { el.classList.add('terra'); el.innerHTML = '<div class="t-map plain"><img class="t-img" alt=""></div>'; const i = el.querySelector('img'); i.src = src; i.alt = alt; pinch(el); };   // any other world: one map with its names on it
+  return { SECTORS, SITES, at, target, view, moon, plain };
 })();
 if (typeof module !== 'undefined') module.exports = window.TERRA;
