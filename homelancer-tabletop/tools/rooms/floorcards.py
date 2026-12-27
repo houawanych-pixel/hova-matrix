@@ -4,7 +4,7 @@ import sys,os,json,subprocess,cv2,numpy as np
 from PIL import Image,ImageDraw
 from mapcard import MAPS,ALL,CARD,SITE,Z,ZN,B,M,IB,sign
 KEYN=['green','yellow','orange','red','purple']; INK=(235,240,248); DIM=(170,184,206); BG=(6,11,22)
-GROUP=[('imperium','Imperium ships',lambda n:n.split('/')[0]=='ship'),('unity','Unity ships',lambda n:n.split('/')[0]=='unity'),('orion','Orion ships',lambda n:n.split('/')[0]=='orion'),('facilities','Facilities and Port Meridian',lambda n:n in('mine','shaft','cold','dome','shaft2','relay','city')),('hidden','Secret nebula bases',lambda n:n in('watch','veil','lantern')),('stations','Stations',lambda n:n.endswith('station') or n in('liberty-hub','liberator-freeport','fleet-hq','liberator-relay'))]
+GROUP=[('imperium','Imperium ships',lambda n:n.split('/')[0]=='ship' and not n.endswith('/carrier')),('unity','Unity ships',lambda n:n.split('/')[0]=='unity' and not n.endswith('/carrier')),('orion','Orion ships',lambda n:n.split('/')[0]=='orion' and not n.endswith('/carrier')),('facilities','Facilities and Port Meridian',lambda n:n in('mine','shaft','cold','dome','shaft2','relay','city')),('carriers','Hidden carriers',lambda n:n.endswith('/carrier')),('stations','Stations',lambda n:n.endswith('station') or n in('liberty-hub','liberator-freeport','fleet-hq','liberator-relay'))]
 fl=lambda x:round(x/1000)
 SEAL=json.loads(subprocess.run(['node','-e',"global.window=global;const R=require(process.argv[1]+'/rooms/rules.js'),C=require(process.argv[1]+'/rooms/cards.js'),o={};for(const c of C)for(const s in c.doors)o[c.id+s]=R.seal(c,s);console.log(JSON.stringify(o))",os.path.abspath(SITE)],capture_output=True,text=True,check=True).stdout)
 NAMED={}

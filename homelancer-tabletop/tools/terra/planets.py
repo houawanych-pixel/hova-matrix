@@ -1,5 +1,6 @@
 # Planet maps straight from Homelancer Digital: the real ground (height and color), water, cities with their streets and towers, facilities and sky docks, all where the game has them.
 # First: dump_planets.gd, run in the game project, writes /tmp/terr_<id>.bin, /tmp/terr_<id>.json and /tmp/sites.json. Then: python3 planets.py <planet id> <short code> <out folder>
+# The enemy's bases aren't drawn: they're hidden (owner, by voice, Dec 27, 2026).
 # A large world is 3 x 3 cards, a medium one 2 x 2, a small one is one card (owner). Each card is a 4 x 4 inch map on quarter-inch squares and a 2 inch strip.
 import sys,os,json,math,cv2,numpy as np
 from PIL import Image,ImageDraw
@@ -47,7 +48,7 @@ def bunker(d,x,y,s,c):                                                          
 def short(n,world): return n if not n.startswith(('Veranthos 2 ','Veranthos 3 ',world+' ')) else n[len(world)+1:] if n.startswith(world+' ') else n[12:]
 def build(pid,code,O):
     o=json.load(open('/tmp/sites.json'))[pid]; info=json.load(open(f'/tmp/terr_{pid}.json')); g=o['grid']; [c.update(bio=o['tiles'][c['tile']]) for c in o['cities']]; os.makedirs(O,exist_ok=True); im=city(ground(pid,g,any(info['water'])),g,o['cities']); plain=im.copy(); C=[]; px=lambda t,x,z:((t%g)*K+(x+T/2)*K/T,(t//g)*K+(z+T/2)*K/T)
-    things=[('city',c['name'],'Capital city' if c['cap'] else 'Town' if c['town'] else 'City',c['tile'],(c['rect'][0]+c['rect'][2]/2)*c['region']-T/2,(c['rect'][1]+c['rect'][3])*c['region']-T/2,(236,244,252)) for c in o['cities']]+[('fac',short(s['name'],o['name']),s['faction']+' facility',s['tile'],*s['spot'],SIDE.get(s['faction'],CY)) for s in o['sites']]+[('dock',n,s+' dock',t,x,z,SIDE.get(s,CY)) for n,t,x,z,s in o['docks']]
+    things=[('city',c['name'],'Capital city' if c['cap'] else 'Town' if c['town'] else 'City',c['tile'],(c['rect'][0]+c['rect'][2]/2)*c['region']-T/2,(c['rect'][1]+c['rect'][3])*c['region']-T/2,(236,244,252)) for c in o['cities']]+[('fac',short(s['name'],o['name']),s['faction']+' facility',s['tile'],*s['spot'],SIDE.get(s['faction'],CY)) for s in o['sites'] if s['faction']=='Unity']+[('dock',n,s+' dock',t,x,z,SIDE.get(s,CY)) for n,t,x,z,s in o['docks']]
     d=ImageDraw.Draw(im); taken=[]
     for kind,n,sub,t,x,z,c in things: X,Y=px(t,x,z); taken.append((X-34,Y-34,X+34,Y+34)) if kind!='city' else None
     for kind,n,sub,t,x,z,c in things:
