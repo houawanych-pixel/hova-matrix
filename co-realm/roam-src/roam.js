@@ -35,7 +35,11 @@ function shape(x, z) {
   if (e < 3 + n * 1.2) lv = 2; else if (e < 6 + n * 2) lv = 1;
   const hl = (half(x, z) + half(W - x, D - z)) * .5; if (hl > .2 && e > 7) lv = Math.max(lv, 1); if (hl > .48 && e > 7) lv = 2;
   for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15 + n * 1.5) lv = 0;
-  if (TH.lanes) { // high snowy ground between the lanes, cut open at the lanes, the animal camps and the bases
+  if (TH.canyon) { lv = e < 3 + n * 1.2 ? 2 : (fbm(x * .06 + 7, z * .06) + fbm((W - x) * .06 + 7, (D - z) * .06)) > .25 ? 2 : 1;
+    for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15 + n * 1.5) lv = 0;
+    for (const [, hx, hz] of HERDS) if (Math.min(Math.hypot(x - hx, z - hz), Math.hypot(x - W + hx, z - D + hz)) < 5 + n) lv = 0;
+    if (Math.hypot(x - CX, z - CZ) < RING[2] + 3 + n) lv = 0; if (rr < 3.6) lv = 0; else if (rr < 6.5 && lv === 2) lv = 1; }
+  else if (TH.lanes) { // high snowy ground between the lanes, cut open at the lanes, the animal camps and the bases
     lv = e < 3 + n * 1.2 ? 2 : 1; for (const b of Object.values(BASE)) if (Math.hypot(x - b[0], z - b[1]) < 15 + n * 1.5) lv = 0;
     for (const [, hx, hz] of HERDS) if (Math.min(Math.hypot(x - hx, z - hz), Math.hypot(x - W + hx, z - D + hz)) < 5.5 + n) lv = 0;
     if (Math.hypot(x - CX, z - CZ) < RING[2] + 3 + n) lv = 0; if (rr < 4.2) lv = 0; }
@@ -43,8 +47,8 @@ function shape(x, z) {
   if (Math.hypot(x - RING[0], z - RING[1]) < RING[2] + 1.5 + n) return 0; // the ring stands on an island crossing
   // the river and its fords
   const rd = segD(x, z, RIV), w = 2.5 + n * .8;
-  if (rd < w && lv === 0) { let ford = 0; for (const [fx, fz] of FORDS) ford = Math.max(ford, Math.hypot(x - fx, z - fz) < 3.2 ? 1 : 0); return ford ? -.5 : -1.1; }
-  if (rd < w) return -1.1;
+  if (rd < w && lv === 0) { let ford = 0; for (const [fx, fz] of FORDS) ford = Math.max(ford, Math.hypot(x - fx, z - fz) < 3.2 ? 1 : 0); return ford ? (TH.ford ?? -.5) : TH.dry ? -.45 : -1.1; }
+  if (rd < w) return TH.dry ? -.45 : -1.1;
   return lv * 1.7;
 }
 const H = new Float32Array(GX * GZ), road = new Float32Array(GX * GZ); const at = (i, j) => clamp(j, 0, GZ - 1) * GX + clamp(i, 0, GX - 1);
@@ -53,9 +57,12 @@ function makeLand() { for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) 
     for (let k = 0; k < H.length; k++) if (Math.abs(H[k] - 1.7) < .1) { dist[k] = 0; q.push(k); }
     for (let h = 0; h < q.length; h++) { const k = q[h], i = k % GX, j = k / GX | 0; for (const [p2, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = at(i + p2, j + q2); if (dist[n] > dist[k] + 1 && Math.abs(H[n]) < .1 && dist[k] < 6) { dist[n] = dist[k] + 1; q.push(n); } } }
     for (let k = 0; k < H.length; k++) if (dist[k] > 0 && dist[k] <= 6 && Math.abs(H[k]) < .1 && rm((k % GX) / R, (k / GX | 0) / R)) H[k] = 1.7 * (1 - dist[k] / 7); }
+  if (TH.hills) for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), x = i / R, z = j / R; if (H[k] < -.25) continue;
+    let flat = ss(10, 17, Math.min(...Object.values(BASE).map(b => Math.hypot(x - b[0], z - b[1])))) * ss(RING[2] + 1, RING[2] + 5, Math.hypot(x - CX, z - CZ));
+    H[k] += (fbm(x * .045 + TH.off, z * .045) + fbm((W - x) * .045 + TH.off, (D - z) * .045) + .5) * .5 * TH.hills * flat; }
   for (let p = 0; p < 2; p++) { const C = H.slice(); for (let j = 1; j < GZ - 1; j++) for (let i = 1; i < GX - 1; i++) { const k = at(i, j), n = [C[k - 1], C[k + 1], C[k - GX], C[k + GX]]; if (n.filter(v => Math.abs(v - C[k]) < .3).length < 2) { n.sort((a, b) => a - b); H[k] = n[1]; } } } }
 export const hAt = (x, z) => { const fx = clamp(x * R, 0, GX - 1.001), fz = clamp(z * R, 0, GZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = H[at(i, j)], b = H[at(i + 1, j)], c = H[at(i, j + 1)], d = H[at(i + 1, j + 1)]; if (Math.max(a, b, c, d) - Math.min(a, b, c, d) > .62) return H[at(Math.round(fx), Math.round(fz))]; return lerp(lerp(H[at(i, j)], H[at(i + 1, j)], u), lerp(H[at(i, j + 1)], H[at(i + 1, j + 1)], u), v); };
-const WATER = -.36, deep = (x, z) => !TH.ice && hAt(x, z) < -.6;
+const WATER = -.36, deep = (x, z) => !TH.ice && !TH.dry && hAt(x, z) < -.6;
 /* stage themes: same build method, different land */
 const THEMES = {
   wood: { name: 'Whisperwood Wilds', off: 21, sky: 0x9fc4e0, fog: [40, 75], hemi: [0xe6f0ff, 0x8c8a5a, 1.75], sun: [0xfff0d2, 2.5],
@@ -65,6 +72,15 @@ const THEMES = {
     trees: ['pine_tree_1', 'pine_tree_2', 'pine_tree_1', 'pine_tree_2', 'pine_tree_1', 'normal_tree_3'], bushes: ['bush', 'bush_large', 'bush', 'plant_2'],
     leaf: { normal: [1.25, 1.35, 1.45], pine: [1.2, 1.35, 1.45], bush: [1.3, 1.4, 1.5], plant: [1.2, 1.35, 1.5] }, apples: false,
     beasts: { boar: 'wolf', elephant: 'bear' }, names: { wolf: 'Frost Wolf', bear: 'White Bear', tiger: 'Snow Tiger', horse: 'Black Horse' } } };
+THEMES.lava = { name: 'Cinder Peak', lava: true, lanes: true, off: 83, hills: 1.1, ford: -.15, sky: 0x3a1f1a, fog: [26, 62], hemi: [0xffb08a, 0x3a2420, 1.35], sun: [0xffc8a0, 2.1],
+  trees: ['normal_tree_2', 'normal_tree_3', 'pine_tree_2', 'normal_tree_2', 'pine_tree_1', 'normal_tree_3'], bushes: ['plant_2', 'bush', 'plant_1'], dens: .45, rocks: .3,
+  leaf: { normal: [.75, .2, .1], pine: [.6, .18, .1], bush: [.9, .3, .12], plant: [1.1, .35, .12], flower: [1.2, .5, .2] }, apples: false, rockC: [.55, .5, .5], cliffC: [.55, .42, .38],
+  beasts: { horse: 'boar', elephant: 'bear' }, names: { wolf: 'Ash Wolf', boar: 'Ember Boar', bear: 'Magma Bear', tiger: 'Flame Tiger' } };
+THEMES.desert = { name: 'Sunscar Canyon', dry: true, canyon: true, off: 111, hills: .8, ford: -.45, sky: 0xf0c890, fog: [36, 80], hemi: [0xfff0d8, 0xb08050, 1.8], sun: [0xfff0c8, 2.8],
+  trees: ['normal_tree_3', 'pine_tree_2', 'normal_tree_3', 'pine_tree_2', 'normal_tree_3', 'pine_tree_2'], bushes: ['plant_2', 'plant_1', 'bush', 'plant_2'], dens: .22, rocks: .35,
+  leaf: { normal: [1.5, .78, .26], pine: [1.25, .78, .3], bush: [1.6, .85, .3], plant: [1.7, .9, .32], flower: [1.4, 1.1, .6] }, apples: false, rockC: [1.7, 1.15, .8], cliffC: [1.5, .78, .45],
+  beasts: { bear: 'tiger', wolf: 'boar' }, names: { tiger: 'Sand Lion', boar: 'Dune Boar', horse: 'Desert Horse', elephant: 'Mesa Elephant' } };
+THEMES.wood.hills = .9; THEMES.ice.hills = .7;
 let TH = THEMES.wood;
 
 /* ---------- build the world mesh ---------- */
@@ -77,25 +93,28 @@ async function buildWorld(scene) {
   const P = [], Q = [], U = [], I = [];
   for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), x = i / R, z = j / R, h = H[k], n = fbm(x * .16, z * .16), n2 = noise(x * 1.1, z * 1.1);
     P.push(x, h + noise(x * .5, z * .5) * .04, z); U.push(x / 3.4, z / 3.4);
-    if (TH.ice) { const v = .74 + n * .07 + n2 * .03; C.setRGB(v * .95, v * .98, v * 1.04); C.lerp(new THREE.Color(.66, .7, .76), road[k] * .7); if (h < -.2) C.lerp(new THREE.Color(.62, .82, .92), ss(-.2, -.6, h)); }
+    if (TH.lava) { const v = .16 + n * .05 + n2 * .02; C.setRGB(v * 1.1, v * .92, v * .85); const crack = ss(.42, .5, Math.abs(noise(x * .55, z * .55))); C.lerp(new THREE.Color(.9, .32, .06), (1 - crack) * .0 + ss(.3, .0, Math.abs(noise(x * .4 + 3, z * .4))) * .35); C.lerp(new THREE.Color(.32, .27, .25), road[k] * .7); }
+    else if (TH.dry) { const v = .78 + n * .08 + n2 * .04; C.setRGB(v * 1.0, v * .8, v * .55); C.lerp(new THREE.Color(.62, .44, .28), road[k] * .55); if (h < -.2) C.lerp(new THREE.Color(.82, .7, .5), .6); if (h > 2.5) C.lerp(new THREE.Color(.78, .5, .32), .5); }
+    else if (TH.ice) { const v = .74 + n * .07 + n2 * .03; C.setRGB(v * .95, v * .98, v * 1.04); C.lerp(new THREE.Color(.66, .7, .76), road[k] * .7); if (h < -.2) C.lerp(new THREE.Color(.62, .82, .92), ss(-.2, -.6, h)); }
     else { C.setRGB(.25 + n * .07 + n2 * .035, .47 + n * .11 + n2 * .05, .085 + n * .03);
     C.lerp(new THREE.Color(.56, .4, .22), road[k] * .85); // dirt trails
     if (h < -.2) C.lerp(new THREE.Color(.62, .55, .38), ss(-.2, -.7, h)); } // wet sand by the river
-    const sl = Math.hypot(H[at(i + 1, j)] - H[at(i - 1, j)], H[at(i, j + 1)] - H[at(i, j - 1)]) * R * .5; C.lerp(new THREE.Color(.45, .42, .38), ss(.55, 1, sl) * .8);
+    const sl = Math.hypot(H[at(i + 1, j)] - H[at(i - 1, j)], H[at(i, j + 1)] - H[at(i, j - 1)]) * R * .5; C.lerp(TH.cliffC ? new THREE.Color(TH.cliffC[0] * .5, TH.cliffC[1] * .5, TH.cliffC[2] * .5) : new THREE.Color(.45, .42, .38), ss(.55, 1, sl) * .8);
     Q.push(C.r, C.g, C.b); }
   for (let j = 0; j < GZ - 1; j++) for (let i = 0; i < GX - 1; i++) { const a = j * GX + i; I.push(a, a + GX, a + 1, a + 1, a + GX, a + GX + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Q, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals(); { const nn = geo.attributes.normal; for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j); let st = 0; for (const [p, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) st = Math.max(st, Math.abs(H[at(i + p, j + q2)] - H[k])); if (st > .62) nn.setXYZ(j * GX + i, 0, 1, 0); } }
-  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(TH.ice ? { vertexColors: true } : { map: gt, vertexColors: true })); ground.receiveShadow = true; g.add(ground);
+  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(TH.ice || TH.lava || TH.dry ? { vertexColors: true } : { map: gt, vertexColors: true })); ground.receiveShadow = true; g.add(ground);
   { const rt = tex(A + 'rock.webp', 1), rc = rng(3), cols = [0, 1, 2].map(k => { const M = new Mason(), q = rng(k + 3); M.turn(0, 0, 0, [[.36, 0], [.39, .3], [.36, .62], [.38, .86], [.33, .96], [.2, 1]], 7, [1, 1, 1], .22, q); return M.geo(); }), cb = [[], [], []];
     for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const k = at(i, j), h = H[k]; let lo = h, dx = 0, dz = 0; for (const [p, q2] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const v = H[at(i + p, j + q2)]; if (h - v > .62) { lo = Math.min(lo, v); dx += p; dz += q2; } } if (lo === h) continue; const l = Math.hypot(dx, dz) || 1; cb[rc() * 3 | 0].push([i / R + dx / l * .27 + (rc() - .5) * .14, lo - .15, j / R + dz / l * .27 + (rc() - .5) * .14, h + .03 + rc() * .16 - lo + .15, rc()]); }
     const cm = seeThrough(new THREE.MeshLambertMaterial({ map: rt, vertexColors: true })), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), upv = new V3(0, 1, 0), cc = new THREE.Color();
-    cb.forEach((a, k) => { const im = new THREE.InstancedMesh(cols[k], cm, a.length); a.forEach(([x, y, z, h, s2], i) => { const w2 = .78 + s2 * .42; m4.compose(new V3(x, y, z), qq.setFromAxisAngle(upv, s2 * 19), new V3(w2, h, w2)); im.setMatrixAt(i, m4); const nn = .85 + s2 * .5; im.setColorAt(i, TH.ice ? cc.setRGB(1.05 * nn, 1.15 * nn, 1.3 * nn) : cc.setRGB(1.3 * nn, .86 * nn, .5 * nn)); }); im.castShadow = im.receiveShadow = true; g.add(im); }); }
+    cb.forEach((a, k) => { const im = new THREE.InstancedMesh(cols[k], cm, a.length); a.forEach(([x, y, z, h, s2], i) => { const w2 = .78 + s2 * .42; m4.compose(new V3(x, y, z), qq.setFromAxisAngle(upv, s2 * 19), new V3(w2, h, w2)); im.setMatrixAt(i, m4); const nn = .85 + s2 * .5; im.setColorAt(i, TH.cliffC ? cc.setRGB(TH.cliffC[0] * nn, TH.cliffC[1] * nn, TH.cliffC[2] * nn) : TH.ice ? cc.setRGB(1.05 * nn, 1.15 * nn, 1.3 * nn) : cc.setRGB(1.3 * nn, .86 * nn, .5 * nn)); }); im.castShadow = im.receiveShadow = true; g.add(im); }); }
   // water with a soft moving shine
   const wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: fade.uT },
     vertexShader: 'varying vec3 vp;void main(){vp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'uniform float t;varying vec3 vp;void main(){float w=sin(vp.x*1.3+t*1.4)*sin(vp.z*1.1-t*1.1)*.5+.5;vec3 c=mix(vec3(.13,.36,.43),vec3(.36,.66,.7),w*.35);gl_FragColor=vec4(c,.82);}' });
   if (TH.ice) wm.fragmentShader = 'uniform float t;varying vec3 vp;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float cr(vec2 p){vec2 i=floor(p),f=fract(p);float d=1.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=vec2(h(i+g),h(i+g+7.));d=min(d,length(g+o-f));}return d;}void main(){float c=smoothstep(.04,.0,abs(cr(vp.xz*.45)-cr(vp.xz*.45+.03)));float s=sin(vp.x*.7+vp.z*.4+t*.3)*.5+.5;vec3 col=mix(vec3(.66,.86,.94),vec3(.86,.96,1.),s*.4)+c*.25;gl_FragColor=vec4(col,.9);}';
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 1, 1).rotateX(-Math.PI / 2), wm); water.position.set(CX, TH.ice ? -.33 : WATER, CZ); g.add(water);
+  if (TH.lava) { wm.transparent = false; wm.fragmentShader = 'uniform float t;varying vec3 vp;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void main(){vec2 p=vp.xz*.35;float a=n(p+vec2(t*.15,t*.1))*.6+n(p*2.3-vec2(t*.2,0.))*.4;float crust=smoothstep(.55,.75,a);vec3 hot=mix(vec3(1.,.28,.02),vec3(1.,.75,.2),smoothstep(.2,.5,a));gl_FragColor=vec4(mix(hot,vec3(.12,.06,.05),crust*.85),1.);}'; }
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 1, 1).rotateX(-Math.PI / 2), wm); if (TH.dry) water.visible = false; water.position.set(CX, TH.ice ? -.33 : WATER, CZ); g.add(water);
   // trees, bushes, rocks: placed on one half, copied to the other half turned round
   const r = rng(7), bins = {};
   const free = (x, z, m) => !solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + m);
@@ -107,13 +126,13 @@ async function buildWorld(scene) {
   for (let t = 0; t < 9000; t++) { const x = 1 + r() * (W - 2), z = 1 + r() * (D - 2); if (x + z > W || edge(x, z)) continue; // north-west half; mirrored below
     const e = Math.min(x, z, W - x, D - z), den = fbm(x * .06 + 5, z * .06) * 1.4 + (e < 9 ? 1.2 : 0) + (hAt(x, z) > 1 ? .35 : 0); if (!clear(x, z) && e > 6) continue;
     const roll = r(), a = r() * TAU;
-    if (r() < ss(-.4, .25, den) * .92 && free(x, z, 1.35)) { const n = TREES[(fbm(x * .03, z * .03) > 0 ? 2 : 0) + (r() * 2 | 0) + (r() < .12 ? 2 : 0)] || TREES[0], s = .85 + r() * .5; put(n, x, z, s, a, .24 * s); put(n, W - x, D - z, s, a + Math.PI, .24 * s); continue; }
-    if (roll < .08 && free(x, z, 1)) { const n = 'rock_' + (1 + (r() * 5 | 0)), s = .7 + r() * .8; put(n, x, z, s, a, .55 * s); put(n, W - x, D - z, s, a + Math.PI, .55 * s); continue; }
+    if (r() < ss(-.4, .25, den) * .92 * (TH.dens ?? 1) && free(x, z, 1.35)) { const n = TREES[(fbm(x * .03, z * .03) > 0 ? 2 : 0) + (r() * 2 | 0) + (r() < .12 ? 2 : 0)] || TREES[0], s = .85 + r() * .5; put(n, x, z, s, a, .24 * s); put(n, W - x, D - z, s, a + Math.PI, .24 * s); continue; }
+    if (roll < (TH.rocks ?? .08) && free(x, z, 1)) { const n = 'rock_' + (1 + (r() * 5 | 0)), s = .7 + r() * .8; put(n, x, z, s, a, .55 * s); put(n, W - x, D - z, s, a + Math.PI, .55 * s); continue; }
     if (roll < .4) { const n = TH.bushes[r() * TH.bushes.length | 0], s = .7 + r() * .5; put(n, x, z, s, a, 0); put(n, W - x, D - z, s, a + Math.PI, 0); } }
   window.__bins = Object.fromEntries(Object.entries(bins).map(([k, v]) => [k, v.length]));
   const leaf = TH.leaf, mats = {}; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0);
   for (const n in bins) { const o = nat.scene.getObjectByName(n); if (!o) continue; o.updateWorldMatrix(true, true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); });
-    for (const m of parts) { const lf = m.material.alphaTest > 0, fam = n.split('_')[0]; const mat = mats[(lf ? fam : '') + m.material.name] ??= seeThrough(toLambert(m.material, lf && leaf[fam] ? { color: new THREE.Color(...leaf[fam]) } : { color: /rock/.test(n) ? (TH.ice ? new THREE.Color(1.5, 1.6, 1.75) : new THREE.Color(1.5, 1.45, 1.4)) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0);
+    for (const m of parts) { const lf = m.material.alphaTest > 0, fam = n.split('_')[0]; const mat = mats[(lf ? fam : '') + m.material.name] ??= seeThrough(toLambert(m.material, lf && leaf[fam] ? { color: new THREE.Color(...leaf[fam]) } : { color: /rock/.test(n) ? (TH.rockC ? new THREE.Color(...TH.rockC) : TH.ice ? new THREE.Color(1.5, 1.6, 1.75) : new THREE.Color(1.5, 1.45, 1.4)) : new THREE.Color(1, 1, 1) }), lf ? 1 : 0);
       const im = new THREE.InstancedMesh(m.geometry, mat, bins[n].length); bins[n].forEach(([x, y, z, s, a], i) => { m4.compose(new V3(x, y - .05, z), q.setFromAxisAngle(up, a), new V3(s, s, s)).multiply(m.matrixWorld); im.setMatrixAt(i, m4); if (/^bush|^plant/.test(n)) { let b = BUSH.find(b => b.x === x && b.z === z); if (!b) BUSH.push(b = { x, z, y, parts: [], cut: 0 }); b.parts.push([im, i]); } }); im.castShadow = true; im.receiveShadow = true; g.add(im); } }
   // a village round each base: Evertail's houses, the same layout turned round for the other side
   { const hm = {}, HO = [['b12', -9, 3, 5.4, .3], ['b20', -4, 9.5, 4.7, -.4], ['b01', 4.5, 10.5, 5.2, .9], ['b06', -10.5, -4.5, 4.6, 1.7], ['b17', 10.5, 4, 4.6, -.2], ['b09', -3.5, -10.5, 5, 2.4]];

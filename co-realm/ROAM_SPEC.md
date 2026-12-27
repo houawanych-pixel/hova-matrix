@@ -52,3 +52,9 @@
 - Worn-out animal: CLIMB ON and tap SLASH to tame, then RIDE (SLASH rams; ramming a dueler starts a duel). Spin attack a worn-out one for meat.
 - Campfires (villages + stone ring): COOK meat for +1500 LP. Bushes can be cut. LP bar on screen.
 - v3.6: apple trees (slash the trunk, apple falls, +500 LP, 3 per tree, regrow). Still to do: climbing animal.
+
+## Dec 26 evening (Hova, voice)
+- Stages: Whisperwood Wilds (forest, default), Frostpeak Hollow (ice, 3 lanes, frozen river you slide on), Cinder Peak (volcano, 3 lanes, lava river you can't cross except on rock fords), Sunscar Canyon (desert canyons and mesas, dry riverbed). All have rolling hills now, not flat plains.
+- Crystals float: into the middle stone ring when safe, back home when enemies are near. A whole round (20 s) in the middle = 1 point; both in the middle = contested, no points. 20 points wins; destroying the enemy Crystal still wins.
+- Crystal has its own guard deck (walls + traps), never flees, and builds its board while nobody attacks it.
+- You can walk in among the trees now (only trunks block).
