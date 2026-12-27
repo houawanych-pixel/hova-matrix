@@ -1,6 +1,6 @@
 /* Co Realm free roam: walk the 3D land, slash an enemy to start the card duel.
    Built on Evertail's engine (core.js: actors, clips, ground look). */
-import { A, THREE, V3, TAU, clamp, lerp, damp, ss, angD, noise, fbm, rng, glb, tex, Actor, loadClips, seeThrough, toLambert, fade, Mason } from './core.js';
+import { A, THREE, V3, TAU, clamp, lerp, damp, ss, angD, noise, fbm, rng, glb, tex, Actor, loadClips, seeThrough, toLambert, fade, Mason, clips } from './core.js';
 import { decorGeo, DECOR } from './decor.js';
 import { aurora } from './aurora.js';
 
@@ -414,7 +414,7 @@ export async function start(o) {
       if (u.kx || u.kz) { move(u, u.kx * dt, u.kz * dt); u.kx = damp(u.kx, 0, 8, dt); u.kz = damp(u.kz, 0, 8, dt); if (Math.abs(u.kx) + Math.abs(u.kz) < .05) u.kx = u.kz = 0; }
       const sp = Math.hypot(mx, mz);
       u.vx = mx * SPEED; u.vz = mz * SPEED; const onIce = TH.ice && hAt(u.x, u.z) < -.2; if (onIce) { u.ix = damp(u.ix || 0, mx * SPEED * 1.1, 1.4, dt); u.iz = damp(u.iz || 0, mz * SPEED * 1.1, 1.4, dt); if (move(u, u.ix * dt, u.iz * dt)) { u.ix *= -.3; u.iz *= -.3; } } else { u.ix = u.iz = 0; } if (sp > .1 && !onIce) { const wet = hAt(u.x, u.z) < -.2 ? .55 : 1; CLIFF = null; move(u, mx * SPEED * wet * dt, mz * SPEED * wet * dt);
-        if (CLIFF && CLIFF.o === u && u.st === 'run' && sp > .5 && CLIFF.hn - CLIFF.h0 < 5) { u.cliffT = (u.cliffT || 0) + dt; if (u.cliffT > .35) { const dx = CLIFF.nx - u.x, dz = CLIFF.nz - u.z, l = Math.hypot(dx, dz) || 1; u.cl = { top: CLIFF.hn, tx: u.x + dx / l * .8, tz: u.z + dz / l * .8, a: Math.atan2(dx, dz) }; u.cliffT = 0; act(u, 'climb'); u.A.play('Push_Loop', { speed: .8 }); if (u === me) msg('Climbing... (JUMP to let go)'); } } else u.cliffT = 0; } if (sp > .1 && u.st !== 'block') u.a += angD(u.a, Math.atan2(mx, mz)) * Math.min(1, dt * 14);
+        if (CLIFF && CLIFF.o === u && u.st === 'run' && sp > .5 && CLIFF.hn - CLIFF.h0 < 5) { u.cliffT = (u.cliffT || 0) + dt; if (u.cliffT > .35) { const dx = CLIFF.nx - u.x, dz = CLIFF.nz - u.z, l = Math.hypot(dx, dz) || 1; u.cl = { top: CLIFF.hn, tx: u.x + dx / l * .8, tz: u.z + dz / l * .8, a: Math.atan2(dx, dz) }; u.cliffT = 0; act(u, 'climb'); u.A.play(clips.Climb_Loop ? 'Climb_Loop' : 'Push_Loop', { speed: clips.Climb_Loop ? .62 : .8 }); if (u === me) msg('Climbing... (JUMP to let go)'); } } else u.cliffT = 0; } if (sp > .1 && u.st !== 'block') u.a += angD(u.a, Math.atan2(mx, mz)) * Math.min(1, dt * 14);
       if (['idle', 'run', 'counter'].includes(u.st)) { const want = sp > .1 ? 'Jog_Fwd_Loop' : 'Sword_Idle'; if (u.st !== 'counter' || sp > .1) u.A.play(want, { speed: sp > .1 ? .8 + sp * .5 : 1 }); u.st = u.st === 'counter' ? 'counter' : sp > .1 ? 'run' : 'idle'; }
       ux(u).position.set(u.x, hAt(u.x, u.z) + (u.y || 0), u.z); u.A.inner && (u.A.inner.rotation.y = u.a); u.A.update(dt); }
     // Crystals float slowly: into the stone ring in the middle when it's safe, back home when enemies come close.

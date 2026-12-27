@@ -20,8 +20,10 @@ const tl = new THREE.TextureLoader();
 export const tex = (n, rep) => { const t = tl.load(n); t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 /* ---------- shared motion clips ---------- */
 export const clips = {}, qclips = {}; let hipRest = .9167;
-export async function loadClips() {
-  const [h, b] = await Promise.all([fetch(A + 'clips.json').then(r => r.json()), fetch(A + 'clips.bin').then(r => r.arrayBuffer())]);
+export async function loadClips() { await loadClipSet(A + 'clips'); try { await loadClipSet('roam/clips_extra'); } catch (e) { console.warn('extra clips', e); }
+  const fx = await glb('fox'); fxClips(fx); }
+async function loadClipSet(base) {
+  const [h, b] = await Promise.all([fetch(base + '.json').then(r => r.json()), fetch(base + '.bin').then(r => r.arrayBuffer())]);
   const d = new Int16Array(b), nb = h.bones.length, st = nb * 4 + 1; hipRest = h.hip;
   for (const k in h.clips) {
     const c = h.clips[k], times = new Float32Array(c.n), tr = []; for (let i = 0; i < c.n; i++) times[i] = c.len * i / (c.n - 1);
@@ -29,7 +31,8 @@ export async function loadClips() {
     const y = new Float32Array(c.n); for (let f = 0; f < c.n; f++) y[f] = d[c.o + f * st + st - 1] / 10000;
     const clip = new THREE.AnimationClip(k, c.len, tr); clip.hipY = y; clip.hit = c.hit; clip.loop = c.loop; clips[k] = clip;
   }
-  const fx = await glb('fox'); for (const a of fx.animations) { const c = new THREE.AnimationClip(a.name, a.duration, a.tracks.filter(t => /quaternion/.test(t.name)).map(t => { const q = t.clone(); q.name = t.name.replace(/_\d+\./, '.'); return q; })); c.loop = 1; qclips[a.name] = c; }
+}
+function fxClips(fx) { for (const a of fx.animations) { const c = new THREE.AnimationClip(a.name, a.duration, a.tracks.filter(t => /quaternion/.test(t.name)).map(t => { const q = t.clone(); q.name = t.name.replace(/_\d+\./, '.'); return q; })); c.loop = 1; qclips[a.name] = c; }
 }
 /* ---------- see-through for anything standing between the camera and the hero ---------- */
 export const fade = { uH: { value: new V3(0, 0, -10) }, uT: { value: 0 } };
