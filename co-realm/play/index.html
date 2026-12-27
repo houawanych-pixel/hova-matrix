@@ -655,6 +655,28 @@ Object.assign(DUEL_CARDS, {
   // Limited staples (Master Duel Limited 1 / Limited 2 list, Dec 2026) with our own names and wording
   tempeststorm: { name: 'Tempest Sweep', type: 'spell', speed: 1, where: 'battle', fx: 'stormall', limit: 1, text: 'Battle only: destroy every set card on every board.' },
   hastyrevival: { name: 'Hasty Revival', type: 'spell', speed: 1, where: 'any', fx: 'rebornown', cost: 800, limit: 1, text: 'Pay 800 LP: summon the strongest monster from your own discard pile.' },
+  // ---- Pulse Tune: all-tuner music fighters. Tune Summon: a tuner + others whose Levels add up to the boss's Level.
+  ptcue: M('Pulse Tune Cue', 2, 900, 600, { tuner: true, onSummonSearch: ['ptmix', 'ptrec'], text: 'Tuner. When summoned: add Pulse Tune Mix or Rec from your deck to your hand.' }),
+  ptmix: M('Pulse Tune Mix', 3, 1200, 800, { tuner: true, onSummonDraw: 1, text: 'Tuner. When summoned: draw 1 card.' }),
+  ptrec: M('Pulse Tune Rec', 4, 1600, 1000, { tuner: true, onSummonPeek: true, text: 'Tuner. When summoned: look at every enemy hand (they are shown in the log).' }),
+  ptspin: M('Pulse Tune Spin', 1, 500, 500, { tuner: true, onSummonSearch: ['ptclip'], text: 'Tuner. When summoned: add Pulse Tune Clip from your deck to your hand.' }),
+  ptclip: M('Pulse Tune Clip', 2, 1000, 700, { tuner: true, text: 'Tuner. A small beat to make the Levels add up.' }),
+  ptdrop: { name: 'Pulse Tune Harmony Drop', type: 'spell', speed: 1, where: 'any', fx: 'tunecall', limit: 2, text: 'Summon a Pulse Tune tuner of Level 3 or lower straight from your deck.' },
+  ptcrackle: M('Pulse Tune Crackle', 5, 2100, 1500, { extra: true, tune: true, allTuners: true, onSummonDraw: 1, text: 'Tune Summon (Level 5, all tuners). When Tune Summoned: draw 1 card.' }),
+  ptbeat: M('Pulse Tune Beatmaker', 6, 2300, 1800, { extra: true, tune: true, allTuners: true, onSummonSearch: ['ptcue', 'ptspin', 'ptmix'], text: 'Tune Summon (Level 6, all tuners). When Tune Summoned: add a Pulse Tune tuner from your deck to your hand.' }),
+  ptb2b: M('Pulse Tune Back2Back', 7, 2600, 2000, { extra: true, tune: true, allTuners: true, text: 'Tune Summon (Level 7, all tuners). Two stars on one stage: a big, steady attacker.' }),
+  ptres: M('Pulse Tune Resonance', 7, 2500, 2100, { extra: true, tune: true, allTuners: true, onSummonBreak: 1, text: 'Tune Summon (Level 7, all tuners). When Tune Summoned: destroy the strongest enemy monster.' }),
+  ptvolume: M('Pulse Tune Volume War', 8, 2900, 2300, { extra: true, tune: true, allTuners: true, onSummonBreak: 1, text: 'Tune Summon (Level 8, all tuners). When Tune Summoned: destroy the strongest enemy monster.' }),
+  ptremix: M('Pulse Tune Remix', 9, 3000, 2500, { extra: true, tune: true, allTuners: true, onSummonBreak: 2, text: 'Tune Summon (Level 9, all tuners). When Tune Summoned: destroy the 2 strongest enemy monsters.' }),
+  kaltor: M('Chained Wyrm Kaltor', 10, 3300, 2800, { extra: true, tune: true, onSummonEat: 1, text: 'Tune Summon (Level 10: 1 tuner + any others). When Tune Summoned: the strongest enemy monster is dragged off to the graveyard.' }),
+  // ---- Vexblade: Level 4 blade fighters that Stack Summon into Rank 4 bosses (2 Level-4 monsters stacked under it).
+  vbfrost: M('Vexblade Frostline', 4, 1700, 1200, { onSummonSearch: ['vbvolt', 'vbedge', 'vbover'], text: 'When summoned: add another Vexblade from your deck to your hand.' }),
+  vbvolt: M('Vexblade Voltline', 4, 1800, 1000, { onSummonCall: ['vbfrost', 'vbedge', 'vbover'], text: 'When summoned: you may summon another Vexblade from your hand.' }),
+  vbedge: M('Vexblade Edgeline', 4, 1900, 1400, { onSummonCallDeck: ['vbover'], text: 'When summoned: summon Vexblade Overline from your deck.' }),
+  vbover: M('Vexblade Overline', 4, 1500, 1500, { text: 'Steps through the gate so the stack is ready.' }),
+  vbcross: { name: 'Vexblade Crossroads', type: 'spell', speed: 1, where: 'any', fx: 'bladecall', limit: 1, text: 'Add a Vexblade monster from your deck to your hand.' },
+  vbbreak: M('Vexblade Breakpoint', 4, 2800, 2000, { extra: true, stack: true, onSummonBreak: 1, detachBreak: true, text: 'Stack Summon (2 Level 4 monsters). When Stack Summoned: use 1 stacked card to destroy the strongest enemy monster.' }),
+  vbtwin: M('Vexblade Twin Engine', 4, 2400, 2200, { extra: true, stack: true, matAtk: 300, matShield: true, text: 'Stack Summon (2 Level 4 monsters). +300 ATK for each stacked card. While it has stacked cards, card effects cannot destroy it.' }),
   twinfatepot: { name: 'Twin Fate Pot', type: 'spell', speed: 1, where: 'any', fx: 'pick3', limit: 1, text: 'Look at your top 3 cards, add the best one to your hand, shuffle the rest back.' },
   greedlessurn: { name: 'Greedless Urn', type: 'spell', speed: 1, where: 'any', fx: 'draw', draw: 2, cost: 500, limit: 1, text: 'Pay 500 LP: draw 2 cards.' },
   shatteredhands: { name: 'Shattered Hands', type: 'spell', speed: 1, where: 'any', fx: 'handswap', limit: 1, text: 'Discard your whole hand, then draw that many cards.' },
@@ -798,6 +820,8 @@ const CHARS = {
 const DECKS = {};
 DUELISTS.filter(d => !d.isKing).forEach(d => DECKS[d.id] = { label: d.role, src: d });
 HEROES.forEach(d => DECKS[d.id] = { label: 'Original: ' + d.role, src: d });
+DECKS.pulsetune = { label: 'Meta: Pulse Tune (Tune Summons)', src: Object.assign({}, HEROES[0], { deck: { ptcue: 1, ptmix: 1, ptrec: 1, ptspin: 3, ptclip: 3, ptdrop: 2, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, emberclaw: 3, riftmaw: 3, glasswing: 2, quickmend: 1, bulwark: 1, veilfang: 1, shellback: 1 }, extra: ['ptcrackle', 'ptbeat', 'ptb2b', 'ptres', 'ptvolume', 'ptremix', 'kaltor', 'aurelion'] }) };
+DECKS.vexblade = { label: 'Meta: Vexblade (Stack Summons)', src: Object.assign({}, HEROES[0], { deck: { vbfrost: 3, vbvolt: 3, vbedge: 3, vbover: 3, vbcross: 1, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['vbbreak', 'vbbreak', 'vbtwin', 'vbtwin', 'aurelion'] }) };
 /* ---- deck builder: your own decks, saved on this device */
 const DB_KEY = 'corealm.mydecks';
 function myDecks() { try { return JSON.parse(localStorage.getItem(DB_KEY) || '{}'); } catch (e) { return {}; } }
@@ -1308,6 +1332,13 @@ function onSummon(h, m) {
   if (d.onSummonEat && G.battle) { for (let k = 0; k < d.onSummonEat; k++) { let best = null; for (const e of enemies(h.id)) for (const fm of fieldMons(e)) { const a = atkOf(e, fm.mon); if (!best || a > best.a) best = { e, fm, a }; }
       if (!best) { if (!k) log(`${d.name}: no enemy monster to offer up.`); break; } const vm = best.fm.mon; fxSlot(vm.uid, 'Offered', '#ffb050'); burst(vm.uid, 'shatter'); clearMon(best.e, best.fm.ref); if (CARDS[vm.id].type === 'vanguard') best.e.extra.push({ uid: vm.uid, id: vm.id }); else sendToGy(best.e, vm); log(`${d.name} devours ${best.e.name}'s ${CARDS[vm.id].name}!`); }
     if (d.selfBurn) loseLP(h, d.selfBurn, d.name, false); }
+  if (d.onSummonPeek && G.battle) enemies(h.id).forEach(e => log(`${d.name} hears ${e.name}'s hand: ${e.hand.map(c => CARDS[c.id].name).join(', ') || 'empty'}.`));
+  if (d.onSummonCall) { const i = h.hand.findIndex(c => d.onSummonCall.includes(c.id)); if (i >= 0 && h.mons.includes(null)) { const c = h.hand.splice(i, 1)[0]; placeMon(h, c, 'atk', `${d.name} calls: `); } }
+  if (d.onSummonCallDeck) { const i = h.deck.findIndex(c => d.onSummonCallDeck.includes(c.id)); if (i >= 0 && h.mons.includes(null)) { const c = h.deck.splice(i, 1)[0]; placeMon(h, c, 'atk', `${d.name} calls from the deck: `); } }
+  if (d.onSummonBreak && G.battle && (!d.detachBreak || (m.mats && m.mats.length))) {
+    if (d.detachBreak) { const x = m.mats.pop(); sendToGy(h, x); log(`${d.name} uses a stacked card.`); }
+    for (let k = 0; k < d.onSummonBreak; k++) { let best = null; for (const e of enemies(h.id)) for (const fm of fieldMons(e)) { const a = atkOf(e, fm.mon); if (!best || a > best.a) best = { e, fm, a }; }
+      if (!best) { if (!k) log(`${d.name}: no enemy monster to hit.`); break; } destroyMon(best.e, best.fm.ref); } }
   if (d.swapTo) { const i = h.hand.findIndex(c => c.id === d.swapTo), s = h.mons.indexOf(m);
     if (i >= 0 && s >= 0) { const c = h.hand.splice(i, 1)[0]; h.mons[s] = null; sendToGy(h, m); log(`${d.name} grows up!`); h.mons[s] = mkMon(c, 'atk'); flashSet(h.mons[s].uid); } }
 }
@@ -1318,10 +1349,36 @@ function searchDeck(h, ids, why) {
 }
 function sendToGy(h, c) {
   if (!c || isToken(c.id)) return;
+  if (c.mats) { c.mats.forEach(x => h.gy.push({ uid: x.uid, id: x.id })); c.mats = null; }
   h.gy.push({ uid: c.uid, id: c.id });
   const d = CARDS[c.id]; if (d.onGySearch && h.alive) searchDeck(h, d.onGySearch, d.name);
 }
 const levelOf = d => d.level || 4;
+/* Tune Summon and Stack Summon (our own extra-deck summons). Materials are picked from your own monster zones. */
+function extraMats(h, d) {
+  const f = h.mons.map((m, i) => m ? { i, m, d: CARDS[m.id] } : null).filter(Boolean).filter(x => !x.d.extra || x.d.tune);
+  let best = null; const n = f.length;
+  for (let mask = 1; mask < (1 << n); mask++) {
+    const pick = f.filter((_, j) => mask & (1 << j)); if (pick.length < 2) continue;
+    if (d.tune) { const tn = pick.filter(x => x.d.tuner).length; if (d.allTuners ? tn !== pick.length : tn !== 1) continue; if (pick.reduce((a, x) => a + levelOf(x.d), 0) !== levelOf(d)) continue; }
+    else if (d.stack) { if (pick.length !== (d.mats || 2) || pick.some(x => x.d.extra || levelOf(x.d) !== levelOf(d))) continue; }
+    else continue;
+    const cost = pick.reduce((a, x) => a + atkOf(h, x.m), 0); if (!best || cost < best.cost) best = { pick, cost };
+  }
+  return best ? best.pick : null;
+}
+function extraReady(h) { return h.extra.filter(c => { const d = CARDS[c.id]; return d && (d.tune || d.stack) && extraMats(h, d); }); }
+function extraSummon(h, exUid) {
+  const ei = h.extra.findIndex(c => c.uid === exUid); if (ei < 0) return false; const d = CARDS[h.extra[ei].id];
+  const pick = extraMats(h, d); if (!pick) { log(`Not the right monsters for ${d.name}.`); return false; }
+  const c = h.extra.splice(ei, 1)[0], mats = [];
+  pick.forEach(x => { h.mons[x.i] = null; burst(x.m.uid, 'shatter'); if (d.stack) mats.push({ uid: x.m.uid, id: x.m.id }); else sendToGy(h, x.m); });
+  const sl = h.mons.indexOf(null); h.mons[sl] = mkMon(c, 'atk'); if (d.stack) h.mons[sl].mats = mats;
+  const how = d.tune ? 'Tune Summons' : 'Stack Summons';
+  log(`${h.name} ${how} ${d.name} using ${pick.map(x => CARDS[x.m.id].name).join(' + ')}!`); pop(d.name, 1, h.team, d.tune ? 'Tune Summon' : 'Stack Summon');
+  onSummon(h, h.mons[sl]); return true;
+}
+function extraSummonUi(exUid) { const h = G.mode === 'battle' ? hero(G.battle.turnOwner) : hero(ROAM && ROAM.meId()); if (!h) return; extraSummon(h, exUid); G.sheet = null; render(); }
 const tributeNeed = d => !CONFIG.tributes || d.type !== 'monster' || d.noTribute ? 0 : levelOf(d) >= 7 ? 2 : levelOf(d) >= 5 ? 1 : 0;
 function canNormalSummon(h, d) {
   const need = tributeNeed(d), have = h.mons.filter(Boolean).length;
@@ -1439,6 +1496,8 @@ function worldSpell(h, d) {
   else if (fx === 'draw') { for (let i = 0; i < d.draw; i++) drawCard(h, true); log(`${h.name} draws ${d.draw}.`); }
   else if (fx === 'reborn') rebornFor(h, Object.values(G.heroes));
   else if (fx === 'rebornown') rebornFor(h, [h]);
+  else if (fx === 'tunecall') { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); }
+  else if (fx === 'bladecall') { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); }
   else if (fx === 'pick3') { const top = h.deck.splice(-3); if (top.length) { const sc = c => CARDS[c.id].atk || (CARDS[c.id].type !== 'monster' ? 1800 : 0); top.sort((a, b) => sc(b) - sc(a)); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); } }
   else if (fx === 'handswap') { const n = h.hand.length; h.gy.push(...h.hand.splice(0)); for (let i = 0; i < n; i++) drawCard(h, true); log(`${h.name} throws away ${n} and draws ${n}.`); }
   else if (fx === 'elegant') summonFrom(h, d.summonId, true);
@@ -1494,6 +1553,7 @@ function supportsFor(f) {
 }
 function atkOf(h, m) {
   const d = CARDS[m.id]; let a = d.atk + (m.boost || 0) + (m.perm || 0);
+  if (d.matAtk && m.mats) a += d.matAtk * m.mats.length;
   ['weapon', 'field'].forEach(k => { if (h.equip[k]) a += CARDS[h.equip[k].id].atkBonus || 0; });
   if (d.dmgBonus) a += 300 * h.gy.filter(c => c.id === 'dm').length;
   if (G.mode === 'battle' && h.ex && h.ex.id === 'aurelion' && m !== h.ex) a += 200;
@@ -1909,6 +1969,8 @@ function applyLink(L) {
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
     case 'reborn': rebornFor(h, fighters()); return;
     case 'rebornown': rebornFor(h, [h]); return;
+    case 'tunecall': { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); return; }
+    case 'bladecall': { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); return; }
     case 'pick3': { const top = h.deck.splice(-3); if (!top.length) return; top.sort((a, b) => (CARDS[b.id].atk || (CARDS[b.id].type !== 'monster' ? 1800 : 0)) - (CARDS[a.id].atk || (CARDS[a.id].type !== 'monster' ? 1800 : 0))); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); return; }
     case 'handswap': { const n = h.hand.length; h.gy.push(...h.hand.splice(0)); for (let i = 0; i < n; i++) drawCard(h, true); log(`${h.name} throws away ${n} and draws ${n}.`); return; }
     case 'draw': for (let i = 0; i < d.draw; i++) drawCard(h, true); log(`${h.name} draws ${d.draw}.`); return;
@@ -1938,6 +2000,7 @@ function destroyMon(h, ref, byBattle) {
   const B = G.battle, m = getMon(h, ref); if (!m) return false;
   if (B && B.protect[h.id]) { log(`Bulwark Rune protects ${CARDS[m.id].name}.`); fxSlot(m.uid, 'Protected', '#9fd8ff'); return false; }
   if (CONFIG.wardImmune && !byBattle && m === h.ex && sqOf(h) === 'R') { log(`The Ward square protects ${CARDS[m.id].name} from card effects.`); fxSlot(m.uid, 'Warded', '#9fd8ff'); return false; }
+  if (!byBattle && CARDS[m.id].matShield && m.mats && m.mats.length && !m.quelled) { log(`${CARDS[m.id].name} is shielded by its stacked cards.`); fxSlot(m.uid, 'Shielded', '#9fd8ff'); return false; }
   if (!byBattle && m.id === 'nocthra' && !m.quelled) { log("Nocthra can't be destroyed by card effects."); fxSlot(m.uid, 'Immune', '#9fd8ff'); return false; }
   fxSlot(m.uid, 'Destroyed', '#ff6b78'); burst(m.uid, 'shatter'); shatterGhost(m.uid);
   clearMon(h, ref); if (CARDS[m.id].type === 'vanguard') h.extra.push({ uid: m.uid, id: m.id }); else sendToGy(h, m);
@@ -2451,6 +2514,8 @@ function cpuBattle() {
     const ex = h.extra.find(c => h.hand.length - rallyNeed(c) >= 1);
     if (ex) { const disc = h.hand.slice().sort((a, b) => cardValue(a) - cardValue(b)).slice(0, rallyNeed(ex)).map(c => c.uid); return rallyBattle(ex.uid, disc); }
   }
+  // b2) Tune / Stack Summon the strongest boss the field allows
+  { const r = extraReady(h).sort((a, b) => (CARDS[b.id].atk || 0) - (CARDS[a.id].atk || 0))[0]; if (r && extraSummon(h, r.uid)) return render(); }
   // c) play cards from hand
   const plays = [];
   h.hand.forEach(c => battleCardOptions(h, c).forEach(([how]) => { if (how !== 'respond') plays.push({ c, how, v: playValue(h, c, how) + comboBonus(h, c, how) + (how === 'activate' ? battleSpellBonus(h, c) : 0) }); }));
@@ -2526,7 +2591,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v5.6</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v5.7</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
@@ -2868,6 +2933,7 @@ function controlsHTML() {
         <button onclick="useAbilityBattle()" ${battleAbilityOk(v) && !G.demo ? '' : 'disabled'}>${v.def.ability.name}</button>
         <button onclick="openSheet('destiny','${v.id}')" ${destinyOk(v) && canOpen(v.id) && !G.demo ? '' : 'disabled'}>Destiny Draw${v.destinyUsed ? ' (used)' : ''}</button>
         <button onclick="openSheet('rally')" ${!v.ex && v.extra.some(c => v.hand.length >= rallyNeed(c)) && !G.demo ? '' : 'disabled'}>Rally</button>
+        <button onclick="openSheet('xsum')" ${extraReady(v).length && canOpen(v.id) && !G.demo ? '' : 'disabled'}>Extra Summon</button>
         <button onclick="retreat()" ${B.attackedThisTurn || G.demo || !fleeOk(hero(B.turnOwner)) ? 'disabled' : ''}>${roamFlee(hero(B.turnOwner))}</button>
       </div><div class="zl">Step 1 square (once per turn)</div><div class="btnrow">
         ${v.isKing || B.stepped ? '<span class="hint">Already moved this turn.</span>' : stepOptions(v).map(o => `<button class="small ${o.stays ? '' : 'danger'}" onclick="reposition(${o.dx},${o.dy})">${DIRNAME[o.dx + ',' + o.dy]} · ${o.stays ? 'stay in fight' : 'breaks away = retreat'}</button>`).join('') || '<span class="hint">No free square.</span>'}
@@ -3083,12 +3149,16 @@ function renderSheet() {
       <div class="hint">Hand ${h.hand.length}/7 · Next draw: ${left}s (the timer waits while this is open) · ${h.roamSummoned ? 'Summon used this round' : 'Summon ready'}</div>
       <div class="zl">On your field</div>` + ([...h.mons.filter(Boolean).map(m => cardRow(m, `<span class="chip">${m.stance === 'atk' ? 'Attack' : 'Guard'}</span>`)), ...h.st.filter(Boolean).map(c => cardRow(c, '<span class="chip">Set</span>'))].join('') || '<div class="hint">Nothing yet.</div>')
       + `<div class="zl">Your hand</div>` + (h.hand.map(c => { const op = roamFieldOptions(h, c); return cardRow(c, op.map(([k, l]) => `<button class="cardpill ib-${k}" onclick="roamPlay('${c.uid}','${k}')">${iconSvg(k)}<span>${ICON_LABEL[k] || l}</span></button>`).join('') || '<span class="hint">Not now</span>'); }).join('') || '<div class="hint">No cards.</div>')
+      + (extraReady(h).length ? `<div class="zl">Extra deck</div>` + extraReady(h).map(c => cardRow(c, `<button class="small primary" onclick="extraSummonUi('${c.uid}');openSheet('myfield')">${CARDS[c.id].tune ? 'Tune' : 'Stack'} Summon</button>`)).join('') : '')
       + `<div class="row" style="margin-top:10px"><button class="primary" onclick="G.sheet=null;render()">Back to the map</button></div>`;
   } else if (S.kind === 'hand') {
     const h = cur();
     body = `<h3>${h.name}'s hand ${h.acted ? '<span class="chip">Action used</span>' : ''}</h3>`;
     body += h.hand.map(c => cardRow(c, worldCardOptions(h, c).map(([k, l]) => `<button class="cardpill ib-${k}" onclick="worldPlay('${c.uid}','${k}')">${iconSvg(k)}<span>${ICON_LABEL[k] || l}</span></button>`).join(''))).join('') || '<div class="hint">No cards.</div>';
     if (!h.ex && h.extra.length) body += `<div class="zl">Extra deck · Rally costs your Action + discards</div>` + h.extra.map(c => cardRow(c, !h.acted && h.hand.length >= rallyNeed(c) ? `<button class="small" onclick="openSheet('rally','${c.uid}')">Rally (discard ${rallyNeed(c)})…</button>` : `<span class="hint">Needs ${rallyNeed(c)} cards in hand</span>`)).join('');
+  } else if (S.kind === 'xsum') {
+    const h = G.mode === 'battle' ? hero(G.battle.turnOwner) : hero(ROAM && ROAM.meId());
+    body = `<h3>Extra Summon</h3><div class="hint">Tune Summon: a tuner + other monsters whose Levels add up to the boss. Stack Summon: monsters of the same Level go under the boss.</div>` + h.extra.filter(c => CARDS[c.id].tune || CARDS[c.id].stack).map(c => { const mm = extraMats(h, CARDS[c.id]); return cardRow(c, mm ? `<button class="small primary" onclick="extraSummonUi('${c.uid}')">${CARDS[c.id].tune ? 'Tune' : 'Stack'}: ${mm.map(x => CARDS[x.m.id].name.replace(/^(Pulse Tune|Vexblade) /, '')).join(' + ')}</button>` : `<span class="hint">Needs ${CARDS[c.id].tune ? 'Levels to add up to ' + levelOf(CARDS[c.id]) : '2 Level ' + levelOf(CARDS[c.id]) + ' monsters'}</span>`); }).join('') + `<div class="row" style="margin-top:10px"><button onclick="G.sheet=null;render()">Close</button></div>`;
   } else if (S.kind === 'rally') {
     const h = G.mode === 'battle' ? hero(G.battle.turnOwner) : cur();
     if (!S.id) { body = `<h3>Rally a Vanguard</h3>` + h.extra.map(c => cardRow(c, h.hand.length >= rallyNeed(c) ? `<button class="small" onclick="openSheet('rally','${c.uid}')">Choose (discard ${rallyNeed(c)})</button>` : '<span class="hint">Not enough cards</span>')).join(''); }
