@@ -655,6 +655,14 @@ Object.assign(DUEL_CARDS, {
   // Limited staples (Master Duel Limited 1 / Limited 2 list, Dec 2026) with our own names and wording
   tempeststorm: { name: 'Tempest Sweep', type: 'spell', speed: 1, where: 'battle', fx: 'stormall', limit: 1, text: 'Battle only: destroy every set card on every board.' },
   hastyrevival: { name: 'Hasty Revival', type: 'spell', speed: 1, where: 'any', fx: 'rebornown', cost: 800, limit: 1, text: 'Pay 800 LP: summon the strongest monster from your own discard pile.' },
+  // ---- Skydrift: a flock of wind birds. Small ones give you another normal summon so the flock fills the sky, then big birds come down on tributes.
+  sdsparrow: M('Skydrift Sparrow', 1, 500, 500, { bird: true, regrant: true, onSummonDraw: 1, text: 'When summoned: draw 1, and you get 1 more normal summon this turn.' }),
+  sdswallow: M('Skydrift Swallow', 2, 800, 600, { bird: true, regrant: true, onSummonSearch: ['sdmap', 'sdgust'], text: 'When summoned: add a Skydrift spell from your deck to your hand, and you get 1 more normal summon this turn.' }),
+  sdheron: M('Skydrift Heron', 4, 1600, 1200, { bird: true, regrant: true, text: 'When summoned: you get 1 more normal summon this turn.' }),
+  sdmap: { name: 'Skydrift Wind Map', type: 'spell', speed: 1, where: 'any', fx: 'sdmap', limit: 1, text: 'Draw 1 card. You get 1 more normal summon this turn.' },
+  sdgust: { name: 'Skydrift Gust', type: 'spell', speed: 2, where: 'any', fx: 'sdgust', text: 'Quick. Blow the strongest enemy monster back to its owner\'s hand.' },
+  sdeagle: M('Skydrift Storm Eagle', 7, 2500, 1800, { bird: true, onSummonGust: true, text: 'Tribute summon. When summoned: blow the strongest enemy monster back to its owner\'s hand.' }),
+  sdroc: M('Skydrift Sky Roc', 8, 2900, 2200, { bird: true, onSummonBreak: 1, onSummonGust: true, text: 'Tribute summon. When summoned: destroy the strongest enemy monster, then blow the next strongest back to its owner\'s hand.' }),
   // ---- Ironbound: heavy machine warriors that strike with their armor. They use their DEF as their ATK.
   ibsentinel: M('Ironbound Sentinel', 4, 800, 2000, { iron: true, defAttack: true, onSummonCallDeck: ['ibgear'], text: 'Fights with its DEF as its ATK. When summoned: summon Ironbound Gearling from your deck.' }),
   ibgear: M('Ironbound Gearling', 2, 300, 1200, { iron: true, tuner: true, defAttack: true, text: 'Tuner. Fights with its DEF as its ATK.' }),
@@ -857,6 +865,7 @@ DECKS.glyphwake = { label: 'Meta: Glyphwake (Weave Summons)', src: Object.assign
 DECKS.emberwing = { label: 'Meta: Emberwing (attack and call)', src: Object.assign({}, HEROES[0], { deck: { emwkindle: 3, emwcinder: 3, emwspark: 3, emwnest: 1, emwroar: 3, emberclaw: 3, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1 }, extra: ['emwphoenix', 'emwphoenix', 'emwsovereign', 'emwsovereign', 'aurelion'] }) };
 DECKS.totempack = { label: 'Meta: Totem Pack (stack on stack)', src: Object.assign({}, HEROES[0], { deck: { tmscout: 3, tmrunner: 3, tmhowl: 1, vbfrost: 3, vbover: 3, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['tmowl', 'tmowl', 'tmbull', 'tmbull', 'tmtiger', 'tmtiger', 'aurelion'] }) };
 DECKS.ironbound = { label: 'Meta: Ironbound (DEF strikes)', src: Object.assign({}, HEROES[0], { deck: { ibsentinel: 3, ibgear: 3, ibwall: 3, ibforge: 1, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, bulwark: 2, shellback: 2, quickmend: 1, recoil: 2, lastword: 1, veilfang: 2, surge: 1 }, extra: ['ibshogun', 'ibshogun', 'ibcolossus', 'ibcolossus', 'aurelion'] }) };
+DECKS.skydrift = { label: 'Meta: Skydrift (summon again)', src: Object.assign({}, HEROES[0], { deck: { sdsparrow: 3, sdswallow: 3, sdheron: 3, sdmap: 1, sdgust: 2, sdeagle: 2, sdroc: 2, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1, veilfang: 1 }, extra: ['aurelion'] }) };
 DECKS.vexblade = { label: 'Meta: Vexblade (Stack Summons)', src: Object.assign({}, HEROES[0], { deck: { vbfrost: 3, vbvolt: 3, vbedge: 3, vbover: 3, vbcross: 1, tempeststorm: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['vbbreak', 'vbbreak', 'vbtwin', 'vbtwin', 'aurelion'] }) };
 /* ---- deck builder: your own decks, saved on this device */
 const DB_KEY = 'corealm.mydecks';
@@ -1046,7 +1055,7 @@ function crystalBuild() { // one quiet build step for each Crystal
 function roamDraw() { // every 20-second round on the map, every dueler draws 1 card (hand max 7); an empty deck just skips the draw
   if (!G.roam || G.over || G.mode !== 'roam') return;
   G.nextDrawAt = Date.now() + (CONFIG.roamDrawMs || 20000);
-  Object.values(G.heroes).forEach(h => { h.roamSummoned = false; });
+  Object.values(G.heroes).forEach(h => { h.roamSummoned = false; h.roamRegrants = 0; });
   // computer duelers also build a little on the map: 1 summon and 1 set card per round
   const myHero = ROAM && ROAM.meId && ROAM.meId();
   Object.values(G.heroes).filter(h => !h.isKing && h.alive && h.id !== myHero && !h.wander).forEach(h => { try {
@@ -1368,6 +1377,8 @@ function onSummon(h, m) {
   if (d.onSummonEat && G.battle) { for (let k = 0; k < d.onSummonEat; k++) { let best = null; for (const e of enemies(h.id)) for (const fm of fieldMons(e)) { const a = atkOf(e, fm.mon); if (!best || a > best.a) best = { e, fm, a }; }
       if (!best) { if (!k) log(`${d.name}: no enemy monster to offer up.`); break; } const vm = best.fm.mon; fxSlot(vm.uid, 'Offered', '#ffb050'); burst(vm.uid, 'shatter'); clearMon(best.e, best.fm.ref); if (CARDS[vm.id].type === 'vanguard') best.e.extra.push({ uid: vm.uid, id: vm.id }); else sendToGy(best.e, vm); log(`${d.name} devours ${best.e.name}'s ${CARDS[vm.id].name}!`); }
     if (d.selfBurn) loseLP(h, d.selfBurn, d.name, false); }
+  if (d.regrant) grantSummon(h, d.name);
+  if (d.onSummonGust && G.battle) skyGust(h, d.name);
   if (d.onSummonPeek && G.battle) enemies(h.id).forEach(e => log(`${d.name} hears ${e.name}'s hand: ${e.hand.map(c => CARDS[c.id].name).join(', ') || 'empty'}.`));
   if (d.onSummonCall) { const i = h.hand.findIndex(c => d.onSummonCall.includes(c.id)); if (i >= 0 && h.mons.includes(null)) { const c = h.hand.splice(i, 1)[0]; placeMon(h, c, 'atk', `${d.name} calls: `); } }
   if (d.onSummonCallDeck) { const i = h.deck.findIndex(c => d.onSummonCallDeck.includes(c.id)); if (i >= 0 && h.mons.includes(null)) { const c = h.deck.splice(i, 1)[0]; placeMon(h, c, 'atk', `${d.name} calls from the deck: `); } }
@@ -1390,7 +1401,19 @@ function sendToGy(h, c) {
   const d = CARDS[c.id]; if (d.onGySearch && h.alive) searchDeck(h, d.onGySearch, d.name);
 }
 const levelOf = d => d.level || 4;
+function grantSummon(h, why) {
+  if (G.mode === 'battle' && G.battle && G.battle.turnOwner === h.id) { const B = G.battle; B.regrants = B.regrants || 0; if (B.regrants >= 3) return; B.regrants++; B.normalSummoned = false; }
+  else { h.roamRegrants = h.roamRegrants || 0; if (h.roamRegrants >= 3) return; h.roamRegrants++; h.roamSummoned = false; }
+  log(`${why}: one more normal summon this turn.`);
+}
+function skyGust(h, why) {
+  let best = null; for (const e of enemies(h.id)) for (const fm of fieldMons(e)) { const a = atkOf(e, fm.mon); if (!best || a > best.a) best = { e, fm, a }; }
+  if (!best) { log(`${why}: no enemy monster to blow away.`); return; }
+  clearMon(best.e, best.fm.ref); if (!isToken(best.fm.mon.id)) best.e.hand.push({ uid: best.fm.mon.uid, id: best.fm.mon.id }); log(`${why} blows ${CARDS[best.fm.mon.id].name} back to ${best.e.name}'s hand.`);
+}
 function glyphFx(h, fx) {
+  if (fx === 'sdmap') { drawCard(h, true); grantSummon(h, 'Skydrift Wind Map'); return true; }
+  if (fx === 'sdgust') { skyGust(h, 'Skydrift Gust'); return true; }
   if (fx === 'ibforge') { const i = h.deck.findIndex(c => CARDS[c.id].iron && !CARDS[c.id].extra && levelOf(CARDS[c.id]) <= 4); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Ironbound Forge: '); else log('Ironbound Forge finds no warrior.'); return true; }
   if (fx === 'tmhowl') { const i = h.deck.findIndex(c => CARDS[c.id].totem && !CARDS[c.id].extra); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Totem Pack Howl: '); else log('Totem Pack Howl finds no totem.'); return true; }
   if (fx === 'emwnest') { const i = h.deck.findIndex(c => CARDS[c.id].ember && !CARDS[c.id].extra && levelOf(CARDS[c.id]) <= 4); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Emberwing Nest: '); else log('Emberwing Nest finds no dragon.'); return true; }
@@ -1659,7 +1682,7 @@ function startBattleTurn() {
   const h = hero(B.turnOwner);
   if (sideKey(h.id) !== B.lastSide) { fighters().forEach(x => fieldMons(x).forEach(({ mon }) => { mon.attacked = false; mon.boost = 0; mon.veilUsed = false; })); B.protect = {}; B.noDmg = {}; }
   B.lastSide = sideKey(h.id);
-  B.normalSummoned = false; B.attackedThisTurn = false; B.stepped = false; B.priority = null; B.ui = {}; B.phase = h.isKing ? 'main' : 'draw';
+  B.normalSummoned = false; B.regrants = 0; B.attackedThisTurn = false; B.stepped = false; B.priority = null; B.ui = {}; B.phase = h.isKing ? 'main' : 'draw';
   turnBanner(h);
   if (!h.isKing) setTimeout(() => { if (G.battle === B && B.phase === 'draw') { banner('DRAW PHASE', h.team); render(); } }, T(900));
   if (!h.isKing) setTimeout(() => { if (G.battle === B && B.phase === 'draw') { B.phase = 'standby'; render(); } }, T(1900));
@@ -2028,7 +2051,7 @@ function applyLink(L) {
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
     case 'reborn': rebornFor(h, fighters()); return;
     case 'rebornown': rebornFor(h, [h]); return;
-    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': glyphFx(h, L.eff); return;
+    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': glyphFx(h, L.eff); return;
     case 'tunecall': { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); return; }
     case 'bladecall': { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); return; }
     case 'pick3': { const top = h.deck.splice(-3); if (!top.length) return; top.sort((a, b) => (CARDS[b.id].atk || (CARDS[b.id].type !== 'monster' ? 1800 : 0)) - (CARDS[a.id].atk || (CARDS[a.id].type !== 'monster' ? 1800 : 0))); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); return; }
@@ -2651,7 +2674,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.1</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.2</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
