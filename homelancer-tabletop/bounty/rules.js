@@ -4,10 +4,11 @@
 'use strict';
 const N = typeof module !== 'undefined' ? require('../numbers.js') : root.HL_NUMBERS;
 const RANKS = ['C', 'B', 'A', 'S'], WAVE = 10, HIT = 5, ROLLS = 2, CHUNK = 15, NUKE_LEVEL = N.nukeLevel, NUKE_MAX = N.nukes, NUKE_PRICE = 5000, SUPER_MAX = 4;
-const TIER = ['Low', 'Medium', 'High'], GUNS = {                                            // the catalog: dice per shot and price, by tier
-  pulse: { n: 'Pulse Cannon', s: 6, price: [1000, 3000, 7500] }, laser: { n: 'Laser Cannon', s: 8, price: [1500, 4500, 11000] }, plasma: { n: 'Plasma Cannon', s: 10, price: [2000, 6000, 15000] }
+// The names are Homelancer Digital's own (scripts/data.gd, the Nexus blasters): Blue is made for shields, Yellow is even, Red is made for hulls
+const TIER = ['Mk I', 'Mk II', 'Mk III'], GUNS = {                                            // the catalog: dice per shot and price, by tier
+  pulse: { n: 'Nexus Blue Shieldbreaker', s: 6, price: [1000, 3000, 7500] }, laser: { n: 'Nexus Yellow Balancer', s: 8, price: [1500, 4500, 11000] }, plasma: { n: 'Nexus Red Ripper', s: 10, price: [2000, 6000, 15000] }
 }, SHOTS = { regular: [3, 6], super: [4, 8], nuke: [6, 10] };
-const gunDice = g => [g.tier + 2, GUNS[g.type].s], gunName = g => TIER[g.tier] + ' ' + GUNS[g.type].n, words = ([n, s]) => n + 'd' + s;
+const gunDice = g => [g.tier + 2, GUNS[g.type].s], gunName = g => GUNS[g.type].n + ' ' + TIER[g.tier], words = ([n, s]) => n + 'd' + s;
 // first-pass numbers, not yet approved by the owner: life by mark, boss life and guns, kits
 const LIFE = [{ shield: 20, hull: 40 }, { shield: 30, hull: 60 }, { shield: 40, hull: 80 }], BOSS = [{ hp: 30, gun: [2, 6] }, { hp: 50, gun: [3, 6] }, { hp: 80, gun: [3, 8] }, { hp: 120, gun: [4, 8] }], KIT = 20, full = p => ({ shield: LIFE[p.mark].shield + 10 * (p.gen || 0), hull: LIFE[p.mark].hull });   // each shield generator adds 10
 // One shot on a ship: the shield takes it first, and what gets through hits the hull. Each kind of weapon is better at one or the other (owner, Dec 27, 2026)

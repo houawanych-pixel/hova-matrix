@@ -3,6 +3,7 @@
 (function (root) {
 'use strict';
 const N = {
+  // pulse is the Nexus Blue Shieldbreaker, laser the Nexus Yellow Balancer, plasma the Nexus Red Ripper (names from Homelancer Digital)
   // how hard each kind of weapon hits shield and hull. His: one kind is balanced, one is for shields, one is for hull. The multipliers are a first pass
   against: { pulse: { shield: 2.5, hull: .5 }, laser: { shield: 1, hull: 1 }, plasma: { shield: .5, hull: 1.25 }, missile: { shield: 1, hull: 1 } },
   kind: { pulse: 'Breaks shields', laser: 'Good at both', plasma: 'Breaks hull' },

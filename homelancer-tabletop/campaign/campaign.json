@@ -779,7 +779,7 @@
   }
  ],
  "special": {
-  "note": "One card of each in the box. When it’s gone, it’s gone. Homelancer Digital has the weapons but doesn’t say which shop has them, so that’s still open.",
+  "note": "One card of each in the box. When it’s gone, it’s gone. The Nexus Blue, Yellow and Red aren’t here: they’re the everyday cannons every station sells. Homelancer Digital has the weapons but doesn’t say which shop has them, so that’s still open.",
   "weapons": [
    {
     "name": "Crystal-Bone Rifle",
@@ -802,20 +802,8 @@
     "price": 11000
    },
    {
-    "name": "Nexus Blue Shieldbreaker",
-    "price": 700
-   },
-   {
     "name": "Nexus Green Arc Splitter",
     "price": 800
-   },
-   {
-    "name": "Nexus Yellow Balancer",
-    "price": 900
-   },
-   {
-    "name": "Nexus Red Ripper",
-    "price": 1000
    },
    {
     "name": "Nexus Purple Phase Piercer",

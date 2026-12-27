@@ -42,7 +42,7 @@ def mech():
     T(d,X+300,y-6,'Mark 1, 2, 3',M(24),MUT,'ra'); y+=28
     for n,v,c in(('Shield','20, 30, 40',BLU),('Core','40, 60, 80',ORG),('Left arm','20, 30, 40',ORG),('Right arm','20, 30, 40',ORG),('Legs','20, 30, 40',ORG)): T(d,X,y+27,n,M(31),INK,'lm'); T(d,X+300,y+27,v,B(26),c,'rm'); write(d,X+330,y,310,54); y+=63
     y+=8; T(d,X,y,'Weapons',M(29),BLU); T(d,X+W-60,y,'Roll',M(24),MUT,'ra'); T(d,X+W,y,'Sq',M(24),MUT,'ra'); y+=40
-    for a,b,r in(('Left: Pulse Cannon','2, 3, 4D6',8),('Right: Laser Cannon','2, 3, 4D8',8),('Core: Missile','3D6',10),('Core: Super Missile, Mark 2+','4D8',10)):
+    for a,b,r in(('Left: Nexus Blue','2, 3, 4D6',8),('Right: Nexus Yellow','2, 3, 4D8',8),('Core: Missile','3D6',10),('Core: Super Missile, Mark 2+','4D8',10)):
         T(d,X,y,a,M(27)); T(d,X+W-60,y,b,B(27),ORG,'ra'); T(d,X+W,y,str(r),B(27),INK,'ra'); y+=39
     y+=8; T(d,X,y,'Boosts, one a mark',M(29),BLU); boxes(d,X,y+40,3,INK,110,50,12,['1','2','3']); y+=104
     y=P(d,X,y,'Arm gone: its weapon is gone. Legs gone: move half as far. Core gone: you’re out.',W,25,MUT,32)

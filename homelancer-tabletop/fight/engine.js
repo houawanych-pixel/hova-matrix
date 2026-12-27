@@ -5,9 +5,9 @@
 const DIRS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];     // 8 facings, clockwise from up
 const PARTS = { core: 'Core', left: 'Left arm', right: 'Right arm', legs: 'Legs' };
 const GUNS = [                                                                           // by mark: catalog dice, count then sides
-  { left: { name: 'Low Pulse Cannon', dice: [2, 6], range: 8 }, right: { name: 'Low Laser Cannon', dice: [2, 8], range: 8 }, core: { name: 'Missile', dice: [3, 6], range: 10 } },
-  { left: { name: 'Medium Pulse Cannon', dice: [3, 6], range: 8 }, right: { name: 'Medium Laser Cannon', dice: [3, 8], range: 8 }, core: { name: 'Super Missile', dice: [4, 8], range: 10 } },
-  { left: { name: 'High Pulse Cannon', dice: [4, 6], range: 8 }, right: { name: 'High Laser Cannon', dice: [4, 8], range: 8 }, core: { name: 'Super Missile', dice: [4, 8], range: 10 } }
+  { left: { name: 'Nexus Blue Shieldbreaker Mk I', dice: [2, 6], range: 8 }, right: { name: 'Nexus Yellow Balancer Mk I', dice: [2, 8], range: 8 }, core: { name: 'Missile', dice: [3, 6], range: 10 } },
+  { left: { name: 'Nexus Blue Shieldbreaker Mk II', dice: [3, 6], range: 8 }, right: { name: 'Nexus Yellow Balancer Mk II', dice: [3, 8], range: 8 }, core: { name: 'Super Missile', dice: [4, 8], range: 10 } },
+  { left: { name: 'Nexus Blue Shieldbreaker Mk III', dice: [4, 6], range: 8 }, right: { name: 'Nexus Yellow Balancer Mk III', dice: [4, 8], range: 8 }, core: { name: 'Super Missile', dice: [4, 8], range: 10 } }
 ];
 const FRAMES = ['Scout', 'Assault', 'Heavy'], LIFE = [{ core: 40, left: 20, right: 20, legs: 20 }, { core: 60, left: 30, right: 30, legs: 30 }, { core: 80, left: 40, right: 40, legs: 40 }], SHIELD = [20, 30, 40], REGEN = 5, MOVE = 4, ACTIONS = 4;
 const unit = (side, name, c, r, f, mark = 0) => ({ side, name, c, r, f, mark, hp: { ...LIFE[mark] }, shield: SHIELD[mark], acts: 0, primed: false, charges: 0, boosts: mark + 1 });
