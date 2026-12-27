@@ -966,11 +966,19 @@ function crystalBuild() { // one quiet build step for each Crystal
     if (si >= 0 && tr) { h.hand.splice(h.hand.indexOf(tr), 1); h.st[si] = Object.assign({}, tr, { setTag: -1 }); }
   });
 }
+function roamDraw() { // every 20-second round on the map, every dueler draws 1 card (hand max 10); an empty deck just skips the draw
+  if (!G.roam || G.over || G.mode !== 'roam') return;
+  const myId = ROAM && ROAM.meId && ROAM.meId();
+  Object.values(G.heroes).filter(h => !h.isKing && h.alive && h.deck.length).forEach(h => {
+    if (h.hand.length >= 10) { if (h.id === myId) ROAM.toast('Hand full (10 cards): no draw this round'); return; }
+    const c = drawCard(h, true); if (c && h.id === myId && ROAM.toast) ROAM.toast(`You drew a card: ${CARDS[c.id] ? CARDS[c.id].name : 'card'} (${h.hand.length}/10)`); });
+  if (typeof render === 'function' && !G.sheet) render();
+}
 function startRoam() {
   G.roam = true; G.mode = 'roam';
   Object.values(G.heroes).filter(h => h.isKing && !h.roamLp2).forEach(h => { h.roamLp2 = true; h.maxLp *= 2; h.lp *= 2; G.shownLP[h.id] = h.lp; });
   Object.values(G.heroes).filter(h => h.isKing && !h.deck.length).forEach(h => { try { crystalDeck(h); } catch (e) { console.warn('crystal deck', e); } });
-  clearInterval(G.crystalT); { const g0 = G; G.crystalT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.crystalT); if (!document.hidden) crystalBuild(); }, CONFIG.crystalBuildMs || 30000); }
+  clearInterval(G.crystalT); { const g0 = G; G.crystalT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.crystalT); if (!document.hidden) crystalBuild(); }, CONFIG.crystalBuildMs || 30000); clearInterval(G.drawT); G.drawT = setInterval(() => { if (G !== g0 || G.over) return clearInterval(g0.drawT); if (!document.hidden) roamDraw(); }, CONFIG.roamDrawMs || 20000); }
   const foeTeam = (G.viewerTeam || 'dawn') === 'dawn' ? 'dusk' : 'dawn', taken = new Set(Object.values(G.heroes).map(h => h.def && h.def.char)), pool = Object.keys(CHARS).filter(k => !taken.has(k)), decks = Object.keys(DECKS).filter(k => !k.startsWith('my_') && DECKS[k].src && DECKS[k].src.deck);
   for (let i = 0; i < (CONFIG.wanderers ?? 4) && pool.length; i++) { const cid = pool.splice(Math.random() * pool.length | 0, 1)[0]; try { addWanderer(cid, decks[Math.random() * decks.length | 0], foeTeam); } catch (e) { console.warn('wanderer', cid, e); } }
   render();
@@ -2451,7 +2459,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v4.3</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v4.4</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();

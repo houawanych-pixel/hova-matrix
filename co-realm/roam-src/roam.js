@@ -196,7 +196,7 @@ export async function start(o) {
   <div class="rm-crys" style="display:none"><span>💎 Your Crystal: what should I do?</span><button data-o="stay" class="on">STAY</button><button data-o="move">PUSH</button><button data-o="retreat">RETREAT</button><button data-o="hide">HIDE</button><button data-o="point">SET POINT</button></div>
   <div class="rm-stick"><i></i></div>
   <div class="rm-btns"><button data-k="atk">⚔<small>SLASH</small></button><button data-k="blk">🛡<small>BLOCK</small></button><button data-k="roll">↯<small>DODGE</small></button><button data-k="jump" class="sm">⤒<small>JUMP</small></button><button data-k="swap" class="sm">⇄<small>SWAP</small></button></div>
-  <div class="rm-help">Tap SLASH for a 3-hit combo, hold and let go to SPIN, JUMP then SLASH for a jump attack. Land 3 hits on a dueler to start the duel (a spin can land all 3). Press JUMP again in the air to open your glider. Walk up to your Crystal and TALK to give it an order: STAY, PUSH, RETREAT, HIDE or SET POINT (one order each round). It stays put until you tell it. Your hits cost them 300 LP; theirs cost you 100. DODGE rolls clear; BLOCK as the blade lands to PARRY.</div>`;
+  <div class="rm-help">Tap SLASH for a 3-hit combo, hold and let go to SPIN, JUMP then SLASH for a jump attack. Land 3 hits on a dueler to start the duel (a spin can land all 3). Press JUMP again in the air to open your glider. Walk up to your Crystal and TALK to give it an order: STAY, PUSH, RETREAT, HIDE or SET POINT (one order each round). It stays put until you tell it. Every 20-second round you draw a card. Your hits cost them 300 LP; theirs cost you 100. DODGE rolls clear; BLOCK as the blade lands to PARRY.</div>`;
   const css = document.createElement('style'); css.textContent = `#roam{position:fixed;inset:0;z-index:60;background:#0d1a10;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif}#roam canvas{width:100%;height:100%;display:block}
   #roam .rm-top{position:absolute;top:8px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 4px #000;pointer-events:none}#roam .rm-top b{display:block;font-size:15px;letter-spacing:.08em}#roam .rm-msg{display:block;font-size:22px;font-weight:800;margin-top:6px;color:#ffe9a0;transition:opacity .3s}
   #roam .rm-stick{position:absolute;left:22px;bottom:34px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25)}#roam .rm-stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
@@ -428,6 +428,7 @@ export async function start(o) {
   host.querySelector('[data-k=swap]').addEventListener('click', () => { const mine = units.filter(u => u.team === me.team && live(u)); if (mine.length < 2) return; me = mine[(mine.indexOf(me) + 1) % mine.length]; msg('Now playing ' + me.name); });
   setTimeout(() => msg('Find the enemy and SLASH!'), 600);
   return {
+    toast: t => toast(t), meId: () => me && me.id,
     resume(info = {}) { // back from a duel: push the two fighters apart, carry on
       host.style.display = ''; paused = false; last = performance.now();
       for (const u of units) { if (u.ride) dismount(u); u.reacted = null; u.y = u.vy = 0; if (u.glide) glideOn(u, false); u.queue = null; if (u.st !== 'idle') act(u, 'idle'); }
