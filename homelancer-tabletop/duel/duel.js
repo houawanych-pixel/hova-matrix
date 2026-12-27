@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const R = window.CHASE, D = R.D, H = R.H, S = window.SOLARA, $ = i => document.getElementById(i), W = { map: D.terrain(S.places) }, map = R.terrain(W.map), still = matchMedia('(prefers-reduced-motion: reduce)'), wait = ms => new Promise(k => setTimeout(k, still.matches ? 15 : ms));
-const COL = ['#60b8ff', '#ff6058'], NAME = ['Blue', 'Red'], SIDE = ['unity', 'imperium'], pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), d6 = n => crypto.getRandomValues(new Uint32Array(1))[0] % n + 1, V = '?v=0.50';
+const COL = ['#60b8ff', '#ff6058'], NAME = ['Blue', 'Red'], SIDE = ['unity', 'imperium'], pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), d6 = n => crypto.getRandomValues(new Uint32Array(1))[0] % n + 1, V = '?v=0.51';
 let G, two = false, busy = false, id = 0, sel = null, glide = null; const pics = {};
 const human = i => two || i === 0, who = i => !two && i === 0 ? 'You' : NAME[i], verb = (i, a, b) => who(i) + ' ' + (who(i) === 'You' ? a : b), kind = s => R.MARKS[s.mark].n + ' ' + s.kind;
 $('m0').innerHTML = $('m1').innerHTML = ['ship', 'mech'].flatMap(k => R.MARKS.map((m, i) => '<option value="' + k + i + '">' + m.n + ' ' + k + '</option>')).join('');
@@ -53,7 +53,7 @@ async function volley(n) {
   let m = 0; if (!s.guns && b.mines) { if (human(d)) { $('turn').textContent = who(d) === 'You' ? 'Drop mines?' : NAME[d] + ', drop mines?'; $('say').textContent = pl(n, 'missile') + ' coming in, 3d6 each.' + (s.cover ? ' You’re in cover, so you take half.' : ''); const k = Math.min(n, b.mines); m = +await ask(Array.from({ length: k + 1 }, (_, i) => k - i).map((i, j) => [i, i ? 'Drop ' + pl(i, 'mine') : 'Save them', j ? '' : 'p'])); if (run !== id) return; } else m = R.guard(G, s); }
   R.drop(G, s, m); R.land(s, d6, G.s[a].gun); dice(s); let msg = (m ? verb(d, 'drop ', 'drops ') + pl(m, 'mine') + '. ' : '') + s.dmg + ' damage coming.'; show(msg); await wait(900); if (run !== id) return;
   let go = false; if (b.boosts) { if (human(d)) { $('turn').textContent = who(d) === 'You' ? 'Boost away?' : NAME[d] + ', boost away?'; go = await ask([['1', 'Boost, no damage', 'p'], ['0', 'Take ' + s.dmg]]) === '1'; if (run !== id) return; } else go = R.dodge(G, s); }
-  R.finish(G, s, go); if (s.boosted) msg = verb(d, 'boost', 'boosts') + ' clear. No damage.'; else msg = verb(d, 'take ', 'takes ') + s.dmg + '.' + (G.over !== null ? ' ' + verb(d, 'blow up.', 'blows up.') : ''); busy = false; show(msg);
+  R.finish(G, s, go); if (s.boosted) msg = verb(d, 'boost', 'boosts') + ' clear. No damage.'; else msg = verb(d, 'lose ', 'loses ') + (s.took.shield + ' shield and ' + s.took.hull + ' hull') + '.' + (G.over !== null ? ' ' + verb(d, 'blow up.', 'blows up.') : ''); busy = false; show(msg);
 }
 async function next() { const u = R.me(G), from = { c: u.c, r: u.r }, p = R.drifts(G, u, R.foe(G)); sel = null; if (p.length && !await slide(from, p, 260)) return; R.end(G); const t = G.turn; dice(null); show(two ? 'Pass the phone to ' + NAME[t] + '.' : human(t) ? $('say').textContent + ' Your move.' : undefined); if (!human(t)) ai(); }
 async function ai() { const run = id; await wait(500); while (run === id && G.over === null && !human(G.turn)) { const x = R.think(G); if (x.do === 'end') { next(); return; } if (x.do === 'move') { const u = R.me(G); if (!await fly(x.k) || run !== id) return; show('Red ' + (u.kind === 'mech' ? 'dashes.' : 'flies.')); } else if (x.do === 'kit') { R.kit(G, x.k); show('Red uses a ' + (x.k === 'repair' ? 'repair kit' : 'shield repair') + '.'); } else await volley(x.n); await wait(500); } }

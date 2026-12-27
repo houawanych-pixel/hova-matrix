@@ -129,7 +129,7 @@
    "shield": 30,
    "move": 16,
    "boosts": 3,
-   "nukes": 2,
+   "nukes": 1,
    "cost": "ship",
    "new": "Mark Three: 16 squares, 3 boosts"
   },
@@ -143,7 +143,7 @@
    "shield": 35,
    "move": 16,
    "boosts": 3,
-   "nukes": 3,
+   "nukes": 1,
    "cost": 2500,
    "new": "One more core slot"
   },
@@ -157,7 +157,7 @@
    "shield": 35,
    "move": 16,
    "boosts": 3,
-   "nukes": 4,
+   "nukes": 1,
    "cost": 2500,
    "new": "Two more wing slots"
   },
@@ -171,9 +171,9 @@
    "shield": 40,
    "move": 16,
    "boosts": 3,
-   "nukes": 5,
+   "nukes": 2,
    "cost": 2500,
-   "new": "Carries five nukes"
+   "new": "Carries two nukes"
   }
  ],
  "ranks": {
@@ -526,7 +526,7 @@
    "rank": "S",
    "how": "quest",
    "does": "Clear a whole wave, or get through a capital ship’s shield. Buy them only from the Imperium, 5,000 credits each.",
-   "needs": "Ship level 8 or more to carry one, up to five at level 12.",
+   "needs": "Ship level 8 or more to carry one, two at level 12.",
    "slot": 0
   },
   {
