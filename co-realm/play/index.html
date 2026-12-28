@@ -680,6 +680,7 @@ const DUEL_CARDS = {
   skilled: M('Seasoned Shadow Sorcerer', 4, 1800, 1800, { text: 'A strong level 4 spellcaster.' }),
   celtic: M('Grove Sentinel', 4, 1300, 1300),
   beta: M('Lodestone Knight Beta', 4, 1600, 1700),
+  startitan: M('Primeval Star Titan', 11, 3000, 600, { handFx: 'primeval', limit: 1, text: 'Speed 2 from your hand: if an enemy has summoned 5 or more monsters this turn, send every monster on every board to the graveyard, then this titan crashes down onto your field.' }),
   kuriboh: M('Puffball Guardian', 1, 300, 300, { handFx: 'kuriboh', text: 'Speed 2 from your hand: when an enemy attacks you, discard this and take no battle damage from that attack.' }),
   darkmagicattack: { name: 'Shadow Sorcery Burst', type: 'spell', speed: 1, where: 'battle', fx: 'harpies', needs: 'dm', text: 'Battle only, if you control Shadow Sorcerer: destroy all enemy set cards.' },
   thousandknives: { name: 'Hundred Blades', type: 'spell', speed: 1, where: 'battle', fx: 'knives', needs: 'dm', text: 'Battle only, if you control Shadow Sorcerer: destroy the strongest enemy monster.' },
@@ -1006,18 +1007,18 @@ const CHARS = {
 const DECKS = {};
 DUELISTS.filter(d => !d.isKing).forEach(d => DECKS[d.id] = { label: d.role, src: d });
 HEROES.forEach(d => DECKS[d.id] = { label: 'Original: ' + d.role, src: d });
-DECKS.pulsetune = { label: 'Meta: Pulse Tune (Tune Summons)', src: Object.assign({}, HEROES[0], { deck: { ptcue: 1, ptmix: 1, ptrec: 1, ptspin: 3, ptclip: 3, ptdrop: 2, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, emberclaw: 3, riftmaw: 3, glasswing: 2, quickmend: 1, bulwark: 1, veilfang: 1, shellback: 1 }, extra: ['ptcrackle', 'ptbeat', 'ptb2b', 'ptres', 'ptvolume', 'ptremix', 'kaltor', 'aurelion'] }) };
-DECKS.glyphwake = { label: 'Meta: Glyphwake (Weave Summons)', src: Object.assign({}, HEROES[0], { deck: { glyphscout: 3, glyphwarden: 3, glyphseer: 3, gwpeel: 3, gwecho: 3, gwweave: 2, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, bulwark: 1, quickmend: 1, recoil: 1, lastword: 1, shellback: 1 }, extra: ['glyphoracle', 'glyphdrake', 'glyphdrake', 'glyphcolossus', 'aurelion'] }) };
-DECKS.emberwing = { label: 'Meta: Emberwing (attack and call)', src: Object.assign({}, HEROES[0], { deck: { emwkindle: 3, emwcinder: 3, emwspark: 3, emwnest: 1, emwroar: 3, emberclaw: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1 }, extra: ['emwphoenix', 'emwphoenix', 'emwsovereign', 'emwsovereign', 'aurelion'] }) };
-DECKS.totempack = { label: 'Meta: Totem Pack (stack on stack)', src: Object.assign({}, HEROES[0], { deck: { tmscout: 3, tmrunner: 3, tmhowl: 1, vbfrost: 3, vbover: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['tmowl', 'tmowl', 'tmbull', 'tmbull', 'tmtiger', 'tmtiger', 'aurelion'] }) };
-DECKS.ironbound = { label: 'Meta: Ironbound (DEF strikes)', src: Object.assign({}, HEROES[0], { deck: { ibsentinel: 3, ibgear: 3, ibwall: 3, ibforge: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, bulwark: 2, shellback: 2, quickmend: 1, recoil: 2, lastword: 1, veilfang: 2, surge: 1 }, extra: ['ibshogun', 'ibshogun', 'ibcolossus', 'ibcolossus', 'aurelion'] }) };
-DECKS.skydrift = { label: 'Meta: Skydrift (summon again)', src: Object.assign({}, HEROES[0], { deck: { sdsparrow: 3, sdswallow: 3, sdheron: 3, sdmap: 1, sdgust: 2, sdeagle: 2, sdroc: 2, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1, veilfang: 1 }, extra: ['aurelion'] }) };
-DECKS.ashcoil = { label: 'Meta: Ashcoil (ember shrine)', src: Object.assign({}, HEROES[0], { deck: { acadept: 3, acwarden: 3, acsage: 3, acrise: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, emberclaw: 3, surge: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1, veilfang: 2 }, extra: ['acwyrm', 'acwyrm', 'acwyrm', 'aurelion'] }) };
-DECKS.houndline = { label: 'Meta: Houndline (patrol and negate)', src: Object.assign({}, HEROES[0], { deck: { hlpup: 3, hlguard: 3, hlhowl: 1, hlleash: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, rebootrejection: 2, recoil: 2, quickmend: 1, lastword: 1, bulwark: 2, veilfang: 2, shellback: 1 }, extra: ['hlchief', 'hlchief', 'hlchief', 'aurelion'] }) };
-DECKS.valorbrand = { label: 'Meta: Valorbrand (hand power)', src: Object.assign({}, HEROES[0], { deck: { vlsquire: 3, vlknight: 3, vlbanner: 1, vlchampion: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 2, veilfang: 2 }, extra: ['aurelion'] }) };
+DECKS.pulsetune = { label: 'Meta: Pulse Tune (Tune Summons)', src: Object.assign({}, HEROES[0], { deck: { ptcue: 1, ptmix: 1, ptrec: 1, ptspin: 3, ptclip: 3, ptdrop: 2, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, emberclaw: 3, riftmaw: 3, glasswing: 2, quickmend: 1, bulwark: 1, veilfang: 1, shellback: 1 }, extra: ['ptcrackle', 'ptbeat', 'ptb2b', 'ptres', 'ptvolume', 'ptremix', 'kaltor', 'aurelion'] }) };
+DECKS.glyphwake = { label: 'Meta: Glyphwake (Weave Summons)', src: Object.assign({}, HEROES[0], { deck: { glyphscout: 3, glyphwarden: 3, glyphseer: 3, gwpeel: 3, gwecho: 3, gwweave: 2, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, bulwark: 1, quickmend: 1, recoil: 1, lastword: 1, shellback: 1 }, extra: ['glyphoracle', 'glyphdrake', 'glyphdrake', 'glyphcolossus', 'aurelion'] }) };
+DECKS.emberwing = { label: 'Meta: Emberwing (attack and call)', src: Object.assign({}, HEROES[0], { deck: { emwkindle: 3, emwcinder: 3, emwspark: 3, emwnest: 1, emwroar: 3, emberclaw: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1 }, extra: ['emwphoenix', 'emwphoenix', 'emwsovereign', 'emwsovereign', 'aurelion'] }) };
+DECKS.totempack = { label: 'Meta: Totem Pack (stack on stack)', src: Object.assign({}, HEROES[0], { deck: { tmscout: 3, tmrunner: 3, tmhowl: 1, vbfrost: 3, vbover: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['tmowl', 'tmowl', 'tmbull', 'tmbull', 'tmtiger', 'tmtiger', 'aurelion'] }) };
+DECKS.ironbound = { label: 'Meta: Ironbound (DEF strikes)', src: Object.assign({}, HEROES[0], { deck: { ibsentinel: 3, ibgear: 3, ibwall: 3, ibforge: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, bulwark: 2, shellback: 2, quickmend: 1, recoil: 2, lastword: 1, veilfang: 2, surge: 1 }, extra: ['ibshogun', 'ibshogun', 'ibcolossus', 'ibcolossus', 'aurelion'] }) };
+DECKS.skydrift = { label: 'Meta: Skydrift (summon again)', src: Object.assign({}, HEROES[0], { deck: { sdsparrow: 3, sdswallow: 3, sdheron: 3, sdmap: 1, sdgust: 2, sdeagle: 2, sdroc: 2, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1, veilfang: 1 }, extra: ['aurelion'] }) };
+DECKS.ashcoil = { label: 'Meta: Ashcoil (ember shrine)', src: Object.assign({}, HEROES[0], { deck: { acadept: 3, acwarden: 3, acsage: 3, acrise: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, emberclaw: 3, surge: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 1, veilfang: 2 }, extra: ['acwyrm', 'acwyrm', 'acwyrm', 'aurelion'] }) };
+DECKS.houndline = { label: 'Meta: Houndline (patrol and negate)', src: Object.assign({}, HEROES[0], { deck: { hlpup: 3, hlguard: 3, hlhowl: 1, hlleash: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, rebootrejection: 2, recoil: 2, quickmend: 1, lastword: 1, bulwark: 2, veilfang: 2, shellback: 1 }, extra: ['hlchief', 'hlchief', 'hlchief', 'aurelion'] }) };
+DECKS.valorbrand = { label: 'Meta: Valorbrand (hand power)', src: Object.assign({}, HEROES[0], { deck: { vlsquire: 3, vlknight: 3, vlbanner: 1, vlchampion: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 2, veilfang: 2 }, extra: ['aurelion'] }) };
 DECKS.sealedtitan = { label: 'Meta: Sealed Titan (gather 5 pieces to win)', src: Object.assign({}, HEROES[0], { deck: { sealedtitan: 1, titanrarm: 1, titanlarm: 1, titanrleg: 1, titanlleg: 1, hearthkindling: 1, strictlesson: 1, greedlessurn: 1, twinfatepot: 1, dayofcalm: 1, pot: 1, shellback: 3, bulwark: 3, waboku: 2, negateattack: 2, drainingshield: 2, quickmend: 2 }, extra: ['aurelion'] }) };
 DECKS.pulsetune.src.extra.push('perfecthydradrive');
-DECKS.vexblade = { label: 'Meta: Vexblade (Stack Summons)', src: Object.assign({}, HEROES[0], { deck: { vbfrost: 3, vbvolt: 3, vbedge: 3, vbover: 3, vbcross: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['vbbreak', 'vbbreak', 'vbtwin', 'vbtwin', 'aurelion'] }) };
+DECKS.vexblade = { label: 'Meta: Vexblade (Stack Summons)', src: Object.assign({}, HEROES[0], { deck: { vbfrost: 3, vbvolt: 3, vbedge: 3, vbover: 3, vbcross: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['vbbreak', 'vbbreak', 'vbtwin', 'vbtwin', 'aurelion'] }) };
 /* ---- deck builder: your own decks, saved on this device */
 const DB_KEY = 'corealm.mydecks';
 function myDecks() { try { return JSON.parse(localStorage.getItem(DB_KEY) || '{}'); } catch (e) { return {}; } }
@@ -1030,7 +1031,7 @@ function loadMyDecks() {
 loadMyDecks();
 const deckCount = o => Object.values(o).reduce((a, b) => a + b, 0);
 // Side deck: up to 15 cards a character can swap into its deck during a match (on the map)
-const SIDE_POOL = ['hearthkindling', 'graveofferings', 'strictlesson', 'crushingplanet', 'wagerofsouls', 'bannerduel', 'warlordstandoff', 'tuningground', 'lonecrown', 'voidcharge', 'borderinspector', 'dawnglowherald', 'psyframegamma', 'cavernofheaven', 'blazephoenix', 'snowtalemaiden', 'gravevisage', 'tempeststorm', 'swiftverdict', 'silencefield', 'magmacolossus', 'deepbehemoth', 'stormleviathan', 'rulersfall', 'evenscales', 'mst', 'galerecall', 'darkhole', 'traphole', 'solemn', 'magicjammer', 'spellbinding', 'waboku', 'drainingshield', 'mirrorforce', 'raigeki', 'reborn', 'pot', 'negateattack', 'skulldice', 'dianketo', 'cylinder', 'seventools', 'featherduster'];
+const SIDE_POOL = ['hearthkindling', 'graveofferings', 'strictlesson', 'crushingplanet', 'wagerofsouls', 'bannerduel', 'warlordstandoff', 'tuningground', 'lonecrown', 'voidcharge', 'borderinspector', 'dawnglowherald', 'psyframegamma', 'cavernofheaven', 'blazephoenix', 'snowtalemaiden', 'gravevisage', 'tempeststorm', 'swiftverdict', 'silencefield', 'magmacolossus', 'deepbehemoth', 'stormleviathan', 'rulersfall', 'evenscales', 'startitan', 'mst', 'galerecall', 'darkhole', 'traphole', 'solemn', 'magicjammer', 'spellbinding', 'waboku', 'drainingshield', 'mirrorforce', 'raigeki', 'reborn', 'pot', 'negateattack', 'skulldice', 'dianketo', 'cylinder', 'seventools', 'featherduster'];
 function defaultSide(main, extra) { const out = []; for (const id of SIDE_POOL) { if (!CARDS[id] || out.length >= 15) continue; const have = (main[id] || 0) + (extra || []).filter(x => x === id).length; if (have < 3) out.push(id); } return out; }
 function sideOf(deckId) { const my = deckId && deckId.startsWith('my_') ? myDecks()[deckId] : null; if (my) return (my.side || []).slice(0, 15); const D = DECKS[deckId]; return D ? defaultSide(D.src.deck, D.src.extra) : []; }
 function saveCfg() { try { localStorage.setItem('corealm.public2', JSON.stringify(CONFIG)); } catch (e) {} }
@@ -1636,6 +1637,7 @@ function useAbilityWorld(h) {
 }
 function mkMon(card, stance) { mkMon.n = (mkMon.n || 0) + 1; return { uid: card.uid, id: card.id, stance, boost: 0, perm: 0, attacked: false, veilUsed: false, tag: mkMon.n }; }
 function onSummon(h, m) {
+  if (G.battle) { const B = G.battle; B.sumCount = B.sumCount || {}; B.sumCount[h.id] = (B.sumCount[h.id] || 0) + 1; }
   summonAnim(m.uid, CARDS[m.id].type === 'vanguard' || levelOf(CARDS[m.id]) >= 7); flashSet(m.uid); burst(m.uid, CARDS[m.id].type === 'vanguard' || levelOf(CARDS[m.id]) >= 7 ? 'summon big' : 'summon'); const d = CARDS[m.id];
   if (d.onSummonDraw) { log(`${d.name} triggers: draw ${d.onSummonDraw}.`); for (let i = 0; i < d.onSummonDraw; i++) drawCard(h, true); }
   if (d.onSummonSearch) searchDeck(h, d.onSummonSearch, d.name);
@@ -2001,7 +2003,7 @@ function startBattleTurn() {
   const h = hero(B.turnOwner);
   if (sideKey(h.id) !== B.lastSide) { fighters().forEach(x => fieldMons(x).forEach(({ mon }) => { mon.attacked = false; mon.boost = 0; mon.veilUsed = false; })); B.protect = {}; B.noDmg = {}; }
   B.lastSide = sideKey(h.id);
-  B.normalSummoned = false; B.regrants = 0; B.attackedThisTurn = false; B.stepped = false; B.priority = null; B.ui = {}; B.phase = h.isKing ? 'main' : 'draw';
+  B.normalSummoned = false; B.regrants = 0; B.sumCount = {}; B.attackedThisTurn = false; B.stepped = false; B.priority = null; B.ui = {}; B.phase = h.isKing ? 'main' : 'draw';
   turnBanner(h);
   if (!h.isKing) setTimeout(() => { if (G.battle === B && B.phase === 'draw') { banner('DRAW PHASE', h.team); render(); } }, T(900));
   if (!h.isKing) setTimeout(() => { if (G.battle === B && B.phase === 'draw') { B.phase = 'standby'; render(); } }, T(1900));
@@ -2224,6 +2226,7 @@ function responses(hid) {
   h.hand.forEach(c => {
     const d = CARDS[c.id];
     if (d.handFx === 'kuriboh' && top.kind === 'attack' && foeTop && !top.negated && ms <= 2) out.push({ kind: 'kuri', uid: c.uid, id: c.id, speed: 2, label: 'Puffball Guardian (discard from hand)' });
+    if (d.handFx === 'primeval' && foeTop && !top.negated && ms <= 2 && ((B.sumCount || {})[top.owner] || 0) + (top.kind === 'summon' ? 1 : 0) >= 5 && h.mons.some(x => !x)) out.push({ kind: 'primeval', uid: c.uid, id: c.id, speed: 2, label: 'Primeval Star Titan (from hand)' });
     if (d.type !== 'spell' || d.speed < ms) return;
     if (!okCard(h, d, c)) return;
     out.push({ kind: 'hand', uid: c.uid, id: c.id, speed: d.speed, label: d.name });
@@ -2270,6 +2273,10 @@ function doResponse(hid, r) {
   if (r.kind === 'hand') {
     const i = h.hand.findIndex(c => c.uid === r.uid); if (i < 0) return; const c = h.hand.splice(i, 1)[0]; const d = CARDS[c.id];
     return addLink(hid, { name: d.name, speed: d.speed, kind: 'spell', eff: effOf(d, c), negate: !!d.negate, card: c, data: { attackLink: B.chain.length - 1 } });
+  }
+  if (r.kind === 'primeval') {
+    const i = h.hand.findIndex(c => c.uid === r.uid); if (i < 0) return; const c = h.hand.splice(i, 1)[0];
+    return addLink(hid, { name: 'Primeval Star Titan', label: 'Primeval Star Titan (from hand)', speed: 2, kind: 'monster', eff: 'primeval', card: c, data: {} });
   }
   if (r.kind === 'kuri') {
     const i = h.hand.findIndex(c => c.uid === r.uid); if (i < 0) return; const c = h.hand.splice(i, 1)[0]; sendToGy(h, c);
@@ -2343,6 +2350,12 @@ function applyLink(L) {
     case 'negate': {
       const T = B.chain[L.target];
       if (T && !T.negated) { T.negated = true; T.negatedBy = L.n; log(`Link ${L.n} negates link ${T.n} (${T.name}).`); }
+      return;
+    }
+    case 'primeval': {
+      log('Primeval Star Titan crashes down from the sky! Every monster is wiped away.');
+      fighters().forEach(x => fieldMons(x).forEach(({ ref }) => destroyMon(x, ref, false)));
+      const s = h.mons.findIndex(x => !x); if (s >= 0) { h.mons[s] = mkMon(L.card, 'atk'); L.placed = true; onSummon(h, h.mons[s]); } else sendToGy(h, L.card);
       return;
     }
     case 'cinderfall': {
@@ -2890,7 +2903,7 @@ function cpuRespond(hid) {
   const t = threatOf(top); const me = hero(hid);
   const scored = rs.map(r => {
     const d = CARDS[r.id] || {}; let v = 0;
-    if (r.kind === 'kuri' || r.kind === 'intercede') v = top.kind === 'attack' ? (t >= 1500 ? 3 : 1) : -9;
+    if (r.kind === 'primeval') v = 4; else if (r.kind === 'kuri' || r.kind === 'intercede') v = top.kind === 'attack' ? (t >= 1500 ? 3 : 1) : -9;
     else if (d.negate) v = t >= 2000 ? 4 : t >= 1500 ? 2 : 0.5;
     else if (['mirrorforce', 'mirrorwall', 'cylinder', 'waboku', 'draining', 'navigation', 'scapegoat'].includes(d.fx) || ['mirrorforce', 'cylinder'].includes(r.id)) v = top.kind === 'attack' ? 3.5 : -9;
     else if (d.heal) v = me.lp < me.maxLp * 0.5 ? 1.5 : -1;
@@ -2996,7 +3009,7 @@ function render() { try { setTimeout(coachUI, 0); } catch (e) { }
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.3</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.4</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
