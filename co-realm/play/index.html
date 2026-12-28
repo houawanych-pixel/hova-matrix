@@ -580,6 +580,17 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 .md-bot .mdinfo.mate.me.m1{left:50%!important;right:auto!important;bottom:30px!important;top:auto!important;transform:translateX(-50%) scale(.85);outline:2px solid #ff6ad5}
 .md-bot .mdinfo:not(.mate){outline:2px solid #e8c06a}
 }
+
+@media (orientation:portrait){
+.md-top,.md-bot{flex-wrap:wrap}
+.md-top .mdinfo.mate,.md-bot .mdinfo.mate{flex-basis:auto;order:0;transform:scale(.72);transform-origin:left top;margin:0 0 -26px!important;outline:2px solid #3ee0c0;border-radius:12px}
+.md-top .mdinfo.mate.m1,.md-bot .mdinfo.mate.m1{outline-color:#ff6ad5}
+.md-top:has(.mate) .md-extra,.md-bot:has(.mate) .md-extra{display:none}
+.dtable .tz.tg1>.slot.full{right:30%!important;outline:2px solid #e8c06a}
+.dtable .tz.tg2>.slot.full{left:30%!important;z-index:2;outline:2px solid #3ee0c0}
+.dtable .tz.tg3>.slot.full{left:15%!important;right:15%!important;top:-8%!important;z-index:1;outline:2px solid #ff6ad5}
+.dtable .tz.tg2>.slot:not(.full){display:none}
+}
 </style>
 </head>
 <body>
@@ -2875,7 +2886,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.9</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
