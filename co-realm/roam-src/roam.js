@@ -486,6 +486,7 @@ export async function start(o) {
   setTimeout(() => msg('Find the enemy and SLASH!'), 600);
   return {
     toast: t => toast(t), meId: () => me && me.id,
+    near: (id, r) => { const u = units.find(x => x.id === id); return u ? units.filter(o => o !== u && live(o) && Math.hypot(o.x - u.x, o.z - u.z) < r).map(o => o.id) : []; },
     resume(info = {}) { // back from a duel: push the two fighters apart, carry on
       host.style.display = ''; paused = false; last = performance.now();
       for (const u of units) { if (u.ride) dismount(u); u.reacted = null; u.y = u.vy = 0; if (u.glide) glideOn(u, false); u.queue = null; if (u.st !== 'idle') act(u, 'idle'); }

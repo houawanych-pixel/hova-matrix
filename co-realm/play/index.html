@@ -563,6 +563,22 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 .md-top .md-log:nth-of-type(1){left:calc(50% + 50px)}.md-top .md-log:nth-of-type(2){left:calc(50% + 92px)}
 .ptable .tz.pp.half{display:none}
 }
+
+@media (orientation:landscape) and (max-height:600px){
+.md-field .dtable.ptable{transform:translateX(-50%) perspective(1100px) rotateX(20deg)!important;transform-style:preserve-3d}
+.ptable .tz:not(.pp):not(.emz){transform-style:preserve-3d}
+.dtable .tz:not(.pp):not(.emz)>.slot.full{inset:auto!important;left:50%!important;bottom:6%!important;height:108%!important;width:auto!important;aspect-ratio:.7;transform-origin:50% 100%;transform:translateX(-50%) rotateX(-12deg);box-shadow:0 12px 14px #000c;z-index:2}
+.dtable .tz.tg1:not(.pp):not(.emz)>.slot.full{transform:translateX(-82%) rotateX(-12deg);outline:2px solid #e8c06a;outline-offset:-1px}
+.dtable .tz.tg2:not(.pp):not(.emz)>.slot.full{transform:translateX(-18%) rotateX(-12deg);outline:2px solid #3ee0c0;outline-offset:-1px;z-index:3}
+.dtable .tz.tg3:not(.pp):not(.emz)>.slot.full{transform:translateX(-50%) translateY(-8%) rotateX(-12deg);outline:2px solid #ff6ad5;z-index:1}
+.dtable .tz.tgt3:not(.pp):not(.emz)>.slot.full{transform:translateX(-95%) rotateX(-12deg)}
+.dtable .tz.tg2>.slot:not(.full){display:none}
+.md-top .mdinfo.mate,.md-bot .mdinfo.mate{position:fixed!important;margin:0!important}
+.md-top .mdinfo.mate.opp.m0{left:6px!important;right:auto!important;top:6px!important;flex-direction:row;text-align:left;outline:2px solid #3ee0c0}
+.md-top .mdinfo.mate.opp.m1{left:50%!important;right:auto!important;top:30px!important;transform:translateX(-50%) scale(.85);outline:2px solid #ff6ad5}
+.md-bot .mdinfo.mate.me.m0{right:76px!important;left:auto!important;bottom:6px!important;top:auto!important;outline:2px solid #3ee0c0}
+.md-bot .mdinfo.mate.me.m1{left:50%!important;right:auto!important;bottom:30px!important;top:auto!important;transform:translateX(-50%) scale(.85);outline:2px solid #ff6ad5}
+.md-bot .mdinfo:not(.mate){outline:2px solid #e8c06a}
 }
 </style>
 </head>
@@ -1764,6 +1780,25 @@ const aliveIn = k => G.battle.sides[k].filter(id => hero(id).alive);
 const leadOf = k => aliveIn(k)[0] || G.battle.sides[k][0];
 const teammates = id => aliveIn(sideKey(id)).filter(x => x !== id);
 function enemies(id) { return aliveIn(sideKey(id) === 'A' ? 'D' : 'A').map(hero); }
+/* Tag duels: partners on one side share one board (zones and life points). Each keeps their own deck, hand and graveyard. Cards are colour coded by owner. */
+function tagLink(ids) {
+  ids.map(hero).forEach(h => [...h.deck, ...h.hand, ...h.gy, ...h.extra, ...(h.removed || []), ...h.mons.filter(Boolean), ...h.st.filter(Boolean)].forEach(c => { OWNER[c.uid] = h.id; }));
+  if (ids.length < 2) return; const p = hero(ids[0]);
+  ids.slice(1).map(hero).forEach(q => {
+    q.tagOwn = { lp: q.lp }; Object.defineProperty(q, 'lp', { get: () => p.lp, set: v => { p.lp = v; }, configurable: true, enumerable: true });
+    q.tagPrimary = p.id; p.tagMates = (p.tagMates || []).concat(q.id);
+    log(`${q.name} joins ${p.name} — TAG DUEL! They share the board and one life total; each zone holds one card from each partner.`);
+  });
+}
+function tagUnlink(ids) {
+  ids.map(hero).filter(q => q && q.tagOwn).forEach(q => {
+    const p = hero(q.tagPrimary), lpNow = p.lp; delete q.lp; q.lp = Math.max(0, Math.min(lpNow, q.tagOwn.lp));
+    delete q.tagOwn; delete q.tagPrimary; p.tagMates = (p.tagMates || []).filter(x => x !== q.id);
+  });
+}
+const OWNER = {};
+function ownerOf(uid) { return OWNER[uid]; }
+
 function other(id) { return leadOf(sideKey(id) === 'A' ? 'D' : 'A'); }
 const fighters = () => [...aliveIn('A'), ...aliveIn('D')].map(hero);
 function fieldMons(h) {
@@ -1796,7 +1831,9 @@ function atkOf(h, m) {
 }
 
 function joinersFor(f, foe) {
-  if (!CONFIG.allowJoin || G.roam) return [];
+  if (G.roam) { if (!ROAM || !ROAM.near) return []; const close = new Set([...ROAM.near(foe.id, 7), ...ROAM.near(f.id, 7)]);
+    return Object.values(G.heroes).filter(o => o.alive && !o.isKing && !o.wander && o.team === f.team && o.id !== f.id && close.has(o.id) && !(G.roamOut && G.roamOut[o.id])).slice(0, 1).map(o => o.id); }
+  if (!CONFIG.allowJoin) return [];
   return Object.values(G.heroes).filter(o => o.alive && !o.isKing && o.team === f.team && o.id !== f.id && adjacent(o, foe)).map(o => o.id);
 }
 function beginEngage(a, d) {
@@ -1808,6 +1845,7 @@ function beginEngage(a, d) {
     negCount: { [a.id]: 0, [d.id]: 0 }, aegisUsed: {}, protect: {}, normalSummoned: false, attackedThisTurn: false,
     resolving: false, stage: 'center', ui: {}, noDmg: {}, lastSide: null };
   const inFight = new Set([...sideA, ...sideD]);
+  tagLink(sideA); tagLink(sideD);
   G.battle.support = { [a.id]: supportsFor(a).filter(id => !inFight.has(id)), [d.id]: supportsFor(d).filter(id => !inFight.has(id)) };
   G.battle.supLinks = {}; G.battle.interceded = {};
   log(`${a.name} ENGAGES ${d.name}! Boards link.`);
@@ -1864,6 +1902,7 @@ async function endEngagement(reason) {
   cine('UNLINK', 'Back to the battlefield');
   const g0 = G; await sleep(900); if (G !== g0 || G.battle !== B) return;
   [...B.sides.A, ...B.sides.D].map(hero).forEach(h => { fieldMons(h).forEach(({ mon }) => { mon.boost = 0; mon.attacked = false; }); if (h.alive) h.abilityCd = 0; });
+  tagUnlink([...B.sides.A, ...B.sides.D]);
   G.battle = null; G.mode = 'world'; G.ui = {};
   const wasAuto = G.autoDuel; G.autoDuel = false; duelResult([...B.sides.A, ...B.sides.D].map(hero), wasAuto);
   if (checkWin()) { if (G.roam) roamBack(); return render(); }
@@ -2828,7 +2867,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.7</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.8</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
@@ -2976,12 +3015,14 @@ function ptableHTML(top, bot) {
   const pile = (h, c, r, kind, label, n, artId, half) => `<div class="tz tzp pp${half != null ? ' half' : ''}" style="${half != null ? pzHalf(c, r, half) : pz(c, r)}" ${kind ? `onclick="openSheet('pile','${h.id}:${kind}')"` : ''}><div class="pc ${n ? (artId ? 'face' : 'back') : 'empty'}">${n && artId ? artImg(artId) : ''}</div><i>${label}</i>${n ? `<b>${n}</b>` : ''}</div>`;
   const fieldZ = (h, c, r) => `<div class="tz tzp pp" style="${pz(c, r)}"><div class="pc ${h.equip.field ? 'face' : 'empty'}">${h.equip.field ? artImg(h.equip.field.id) : ''}</div><i>${h.equip.field ? CARDS[h.equip.field.id].name : 'Field'}</i></div>`;
   const lastId = a => a.length ? a[a.length - 1].id : null;
-  const put = (h, rowM, rowS) => {
+  const mates = h => h && G.battle ? (G.battle.sides[sideKey(h.id)] || []).map(hero).filter(o => o && o !== h && o.alive && o.tagPrimary === h.id).slice(0, 2) : [];
+  const put = (h, rowM, rowS, cls = '') => {
     if (!h) return;
-    h.mons.forEach((m, i) => s += `<div class="tz" style="${pz(i, rowM)}">${slotHTML(h, 'm' + i, m)}</div>`);
-    h.st.forEach((c, i) => s += `<div class="tz" style="${pz(i, rowS)}">${stHTML(h, i, c)}</div>`);
+    h.mons.forEach((m, i) => { if (cls.includes('tg2') && !m) return; s += `<div class="tz${cls}" style="${pz(i, rowM)}">${slotHTML(h, 'm' + i, m)}</div>`; });
+    h.st.forEach((c, i) => { if (cls.includes('tg2') && !c) return; s += `<div class="tz${cls}" style="${pz(i, rowS)}">${stHTML(h, i, c)}</div>`; });
   };
-  put(top, 1, 0); put(bot, 3, 4);
+  const tm = mates(top), bm = mates(bot), tg = n => n === 1 ? ' tg1' : n === 2 ? ' tg1 tgt3' : '';
+  put(top, 1, 0, tg(tm.length)); put(bot, 3, 4, tg(bm.length)); tm.forEach((q, i) => put(q, 1, 0, i ? ' tg2 tg3' : ' tg2')); bm.forEach((q, i) => put(q, 3, 4, i ? ' tg2 tg3' : ' tg2'));
   const PZ = G.battle && G.battle.ui.mode === 'pickZone' ? G.battle.ui : null;
   if (PZ) { const who = hero(PZ.owner), rowIdx = who === bot ? (PZ.row === 'st' ? 4 : 3) : (PZ.row === 'st' ? 0 : 1);
     (PZ.row === 'st' ? who.st : who.mons).forEach((v, i) => { if (!v) s += `<div class="tz zpick" style="${pz(i, rowIdx)}" onclick="pickZone(${i})"></div>`; }); }
@@ -3021,7 +3062,8 @@ function mdBattle(flip) {
     return `<div class="md autoduel"><div class="ad-box"><div class="md-q">AUTO DUEL</div>${hs.map(h => `<div class="resrow ${h.team}"><img src="${faceSrc(h)}" alt="" onerror="this.remove()"><b>${h.name}</b><span>${h.lp} LP</span></div>`).join('')}<div class="hint" style="text-align:center">Fighting it out…</div></div></div>`;
   }
   const topIds = (flip ? B.sides.A : B.sides.D).map(hero).filter(x => x.alive), botIds = (flip ? B.sides.D : B.sides.A).map(hero).filter(x => x.alive);
-  const top = topIds.find(x => !x.isKing) || topIds[0], bot = botIds.find(x => !x.isKing) || botIds[0];
+  const prim = x => x && x.tagPrimary ? hero(x.tagPrimary) : x;
+  const top = prim(topIds.find(x => !x.isKing) || topIds[0]), bot = prim(botIds.find(x => !x.isKing) || botIds[0]);
   const T = top && !top.isKing ? top : null, Bo = bot && !bot.isKing ? bot : null;
   // whose hand is shown: the human who must act, else the bottom player
   let hh = Bo;
@@ -3035,7 +3077,8 @@ function mdBattle(flip) {
   }
   const owner = hero(B.turnOwner), myTurn = B.stage === 'fight' && !B.priority && !B.resolving && humanSees(owner) && canOpen(owner.id);
   let s = `<div class="md">`;
-  s += `<div class="md-top">${top ? mdInfo(top, 'opp') : ''}<div class="md-extra">${topIds.filter(x => x !== top).map(x => `<span class="chip ${x.team}">${x.name} ${x.lp}</span>`).join('')}</div>
+  const matesOf = h => h ? Object.values(G.heroes).filter(o => o.alive && o.tagPrimary === h.id && B.order.includes(o.id)).slice(0, 2) : [], mateInfo = (h, pos, k) => h ? mdInfo(h, pos).replace('class="mdinfo', `class="mdinfo mate ${pos} m${k}`) : '';
+  s += `<div class="md-top">${top ? mdInfo(top, 'opp') : ''}${matesOf(top).map((q, k) => mateInfo(q, 'opp', k)).join('')}<div class="md-extra">${topIds.filter(x => x !== top).map(x => `<span class="chip ${x.team}">${x.name} ${x.lp}</span>`).join('')}</div>
     <div class="md-round"><span>Round ${B.round}/${CONFIG.battleRounds}</span></div><button class="md-log" onclick="openSheet('log')">Log</button><button class="md-log" onclick="openSheet('menu')">☰</button></div>`;
   s += phaseStrip();
   s += `<div class="md-field">${B.chain.length ? chainHTML() : ''}${ptableHTML(T, Bo)}`;
@@ -3045,7 +3088,7 @@ function mdBattle(flip) {
     s += `<div class="md-prompt">Choose a target${open.length ? ` ${open.map(e => `<button class="danger" onclick="declareAttack('${B.ui.atkRef}','direct','${e.id}')">Direct attack ${e.name}</button>`).join('')}` : ''}<button onclick="B_cancel()">Cancel</button></div>`;
   }
   s += `</div>`;
-  s += `<div class="md-bot">${bot ? mdInfo(bot, 'me') : ''}<div class="md-extra">${botIds.filter(x => x !== bot).map(x => `<span class="chip ${x.team}">${x.name} ${x.lp}</span>`).join('')}</div>
+  s += `<div class="md-bot">${bot ? mdInfo(bot, 'me') : ''}${matesOf(bot).map((q, k) => mateInfo(q, 'me', k)).join('')}<div class="md-extra">${botIds.filter(x => x !== bot).map(x => `<span class="chip ${x.team}">${x.name} ${x.lp}</span>`).join('')}</div>
     <button class="md-auto ${G.autoAll ? 'on' : ''}" onclick="duelAuto()">AUTO${G.autoAll ? ' ON' : ''}</button><button class="spdbtn md-spd" onclick="cycleSpeed()" title="Auto speed: 1 normal, 2 fast, 3 skip duels">x${autoSpeed()}</button>
     <button class="md-skill" onclick="openSheet('skills')" ${myTurn ? '' : 'disabled'}>Skill</button>
     <button class="md-phase ${B.phase === 'battle' ? 'bp' : ''}" onclick="phaseMenu(this)" ${myTurn ? '' : 'disabled'}><span>${({ draw: 'DP', standby: 'SP', main: 'MP', battle: 'BP', end: 'EP' })[B.phase] || 'MP'}</span><small>${myTurn ? 'Phase' : B.resolving ? 'Chain' : 'Wait'}</small></button></div>`;
