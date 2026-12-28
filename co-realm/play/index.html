@@ -604,6 +604,23 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 #coach.duel{left:calc(50% - 112px);top:calc(4px + (100dvh - 56px) * 0.5);transform:translate(-100%,-50%)}
 #coach.duel #coachb{top:auto;bottom:54px;left:-60px}
 @media (orientation:portrait){#coach.duel{left:8px;top:auto;bottom:250px;transform:none}#coach.duel #coachb{bottom:54px;left:0}}
+
+/* v7.2 portrait tag: small faces three across, LP number under each */
+@media (orientation:portrait){
+.md-top:has(.mate) .mdinfo,.md-bot:has(.mate) .mdinfo{position:fixed!important;flex-direction:column!important;align-items:center;gap:1px;width:74px!important;min-width:0!important;padding:3px 2px!important;margin:0!important;transform:none!important;text-align:center;border-radius:12px}
+.md-top:has(.mate) .mdinfo .face,.md-bot:has(.mate) .mdinfo .face{width:40px!important;height:40px!important}
+.md-top:has(.mate) .mdinfo .nm,.md-bot:has(.mate) .mdinfo .nm{font-size:9px!important;max-width:70px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.md-top:has(.mate) .mdinfo .lp,.md-bot:has(.mate) .mdinfo .lp{font-size:15px!important}
+.md-top:has(.mate) .mdinfo .lpbar,.md-top:has(.mate) .mdinfo .sub,.md-bot:has(.mate) .mdinfo .lpbar,.md-bot:has(.mate) .mdinfo .sub{display:none}
+.md-top:has(.mate) .mdinfo{top:6px!important;bottom:auto!important}
+.md-top:has(.mate) .mdinfo:not(.mate){right:6px!important;left:auto!important}
+.md-top .mdinfo.mate.opp.m0{left:6px!important;right:auto!important}
+.md-top .mdinfo.mate.opp.m1{left:calc(50% - 37px)!important;right:auto!important;top:80px!important}
+.md-bot:has(.mate) .mdinfo{top:auto!important}
+.md-bot:has(.mate) .mdinfo:not(.mate){left:6px!important;right:auto!important}
+.md-bot .mdinfo.mate.me.m0{right:6px!important;left:auto!important;bottom:178px!important}
+.md-bot .mdinfo.mate.me.m1{left:calc(50% - 37px)!important;right:auto!important;bottom:178px!important}
+}
 </style>
 </head>
 <body>
@@ -2976,7 +2993,7 @@ function render() { try { setTimeout(coachUI, 0); } catch (e) { }
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.1</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.2</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
