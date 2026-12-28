@@ -591,6 +591,19 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 .dtable .tz.tg3>.slot.full{left:15%!important;right:15%!important;top:-8%!important;z-index:1;outline:2px solid #ff6ad5}
 .dtable .tz.tg2>.slot:not(.full){display:none}
 }
+
+#coach{position:fixed;z-index:60;display:flex;align-items:center;gap:6px;pointer-events:none}
+#coach button{pointer-events:auto}
+#coachf{width:46px;height:46px;border-radius:50%;padding:0;overflow:hidden;border:2px solid #9fdcff;background:#0b1736;box-shadow:0 0 14px #6fd0ff88}
+#coachf img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+#coachl{height:28px;min-width:34px;border-radius:14px;padding:0 8px;font-size:11px;font-weight:900;background:#0b1736;border:1px solid #9fdcff;color:#fff}
+#coach.live #coachl{background:#c0203a;border-color:#ff8a9a;animation:pspulse 1.2s infinite}
+#coachb{position:absolute;left:0;top:54px;width:min(320px,70vw);background:#0b1736f0;border:1px solid #9fdcff;border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35;color:#eaf6ff;box-shadow:0 6px 20px #000a;opacity:0;transform:translateY(-6px);transition:.25s;pointer-events:none}
+#coachb.on{opacity:1;transform:none}
+#coach.roam{left:50%;top:40px;transform:translateX(-50%)}
+#coach.duel{left:calc(50% - 112px);top:calc(4px + (100dvh - 56px) * 0.5);transform:translate(-100%,-50%)}
+#coach.duel #coachb{top:auto;bottom:54px;left:-60px}
+@media (orientation:portrait){#coach.duel{left:8px;top:auto;bottom:250px;transform:none}#coach.duel #coachb{bottom:54px;left:0}}
 </style>
 </head>
 <body>
@@ -1145,6 +1158,83 @@ function bgDuelResult(a, d) {
   if (!a || !d) return; const pow = h => h.lp / 4 + fieldMons(h).reduce((t, x) => t + atkOf(h, x.mon), 0) + h.hand.length * 300 + Math.random() * 2500;
   const [w, l] = pow(a) >= pow(d) ? [a, d] : [d, a], dmg = 1500 + Math.floor(Math.random() * 3) * 500;
   log(`${w.name} wins the duel against ${l.name} on the map (${dmg} damage).`); loseLP(l, dmg, w.name, false); if (ROAM && ROAM.toast) ROAM.toast(`${w.name} beat ${l.name} in their duel!`); render();
+}
+
+/* ===== Aurora the coach: tap her face (on the map or in the middle of the duel table) and she tells you the best next play; LIVE keeps her listening while you play ===== */
+const COACH_BRAIN = 'https://echo-brain.houawan-ych.workers.dev/v1/chat/completions';
+const COACH = { live: false, rec: null, last: '', speaking: false, follow: false };
+const HOW = { summonA: 'summon it in attack position', summonG: 'set it in defense', activate: 'activate it', set: 'set it face-down', equip: 'equip it' };
+function cnm(id) { return CARDS[id] ? CARDS[id].name : id; }
+function adviseMove(h) {
+  h = h || hero(ROAM && ROAM.meId && ROAM.meId()); if (!h) return "I can't see your cards yet.";
+  const B = G.battle;
+  if (!B || G.mode !== 'battle') {
+    const n = h.hand.length; const mon = h.hand.filter(c => CARDS[c.id].type === 'monster').sort((a, b) => cardPower(b) - cardPower(a))[0];
+    if (n >= 3 && fieldMons(h).length < 2) return `You're holding ${n} cards and your board is thin. Find a safe spot, open MY FIELD${mon ? ` and summon ${cnm(mon.id)}` : ''}, then set a trap before you pick a fight.`;
+    return `Your board is ready. Land three hits on a duelist to start a duel, or go help your Crystal. Strike a glowing duel to jump in with a teammate.`;
+  }
+  if (B.priority === h.id) { const rs = responses(h.id); if (rs.length) { const r = rs[0]; return `Your chance to respond! You can ${r.kind === 'trap' ? 'flip' : 'use'} ${cnm(r.id || (h.st[r.slot] || {}).id)} now. Use it if their play would hurt you; otherwise pass.`; } return 'Nothing you can answer that with. Pass and keep your cards.'; }
+  if (B.turnOwner !== h.id && !(h.tagPrimary && B.turnOwner === h.tagPrimary)) return "It's their turn. Watch what they summon; I'll tell you if you can respond.";
+  if (B.phase === 'draw' || B.phase === 'standby') return 'Drawing your card... give it a second.';
+  const tips = [];
+  const ex = extraReady(h).sort((a, b) => (CARDS[b.id].atk || 0) - (CARDS[a.id].atk || 0))[0];
+  if (ex) { const mm = extraMats(h, CARDS[ex.id]); return `Big play: ${CARDS[ex.id].tune ? 'Tune' : 'Stack'} Summon ${cnm(ex.id)} using ${mm.map(x => cnm(x.m.id)).join(' + ')}. Tap Extra Summon. ${CARDS[ex.id].text || ''}`; }
+  const plays = []; h.hand.forEach(c => battleCardOptions(h, c).forEach(([how]) => { if (how !== 'respond') plays.push({ c, how, v: playValue(h, c, how) + comboBonus(h, c, how) + (how === 'activate' ? battleSpellBonus(h, c) : 0) }); }));
+  plays.sort((a, b) => b.v - a.v);
+  if (plays.length && plays[0].v > 0.5) {
+    const p = plays[0], d = CARDS[p.c.id]; let t = `Play ${d.name}: ${HOW[p.how] || p.how}.`;
+    if (d.onSummonSearch) t += ` It pulls ${d.onSummonSearch.map(cnm).slice(0, 2).join(' or ')} from your deck into your hand.`;
+    if (d.onSummonCallDeck) t += ` It brings ${d.onSummonCallDeck.map(cnm).join(' / ')} straight out of your deck.`;
+    if (d.onSummonDraw) t += ` You draw ${d.onSummonDraw}.`;
+    if (d.type === 'monster' && p.how.startsWith('summon')) { const sl = h.mons.indexOf(null); if (sl >= 0) { h.mons[sl] = mkMon(p.c, 'atk'); const nx = extraReady(h)[0]; h.mons[sl] = null; if (nx) t += ` Then you can ${CARDS[nx.id].tune ? 'Tune' : 'Stack'} Summon ${cnm(nx.id)}!`; } }
+    if (plays[1] && plays[1].v > 0.5 && plays[1].c !== p.c) t += ` After that: ${cnm(plays[1].c.id)}.`;
+    return t;
+  }
+  for (let i = 0; i < h.st.length; i++) { const c = h.st[i]; if (c && openTrapOk(h, c) && battleSpellBonus(h, c) > 1) return `Flip your set ${cnm(c.id)} now, it's a good moment.`; }
+  const atk = attackers(h).sort((a, b) => atkOf(h, b.mon) - atkOf(h, a.mon));
+  for (const { mon } of atk) { const pw = atkOf(h, mon), foes = enemies(h.id), open = foes.find(e => !fieldMons(e).length);
+    if (open) return `Go to the Battle Phase and attack directly with ${cnm(mon.id)} for ${pw}!`;
+    let best = null; foes.forEach(e => fieldMons(e).forEach(({ ref, mon: tm }) => { if (covered(e, ref)) return; const val = tm.stance === 'atk' ? atkOf(e, tm) : defOf(e, tm); if (pw > val && (!best || val > best.val)) best = { tm, val }; }));
+    if (best) return `Attack ${cnm(best.tm.id)} (${best.val}) with ${cnm(mon.id)} (${pw}). You win that fight.`; }
+  return "Nothing good left this turn. Hold your cards and end the turn.";
+}
+function coachState() {
+  const h = hero(ROAM && ROAM.meId && ROAM.meId()); if (!h) return '';
+  const B = G.battle, foes = B ? enemies(h.id) : [];
+  return `PLAYER ${h.name} LP ${h.lp}. Hand: ${h.hand.map(c => cnm(c.id)).join(', ') || 'empty'}. Board: ${fieldMons(h).map(x => cnm(x.mon.id) + ' ' + atkOf(h, x.mon)).join(', ') || 'empty'}. Set: ${h.st.filter(Boolean).length} cards. Extra: ${h.extra.map(c => cnm(c.id)).join(', ') || 'none'}.` +
+    (B ? ` IN A DUEL, phase ${B.phase}, ${B.turnOwner === h.id ? 'your turn' : 'their turn'}. Enemies: ${foes.map(e => `${e.name} LP ${e.lp} board ${fieldMons(e).map(x => cnm(x.mon.id) + ' ' + atkOf(e, x.mon)).join(', ') || 'empty'}`).join('; ')}. Engine suggests: ${adviseMove(h)}` : ' ON THE MAP.');
+}
+async function coachAsk(q) {
+  q = (q || '').trim(); let a;
+  if (!q || /what (should|do|can) i do|best (move|play)|help me|hint|what now|next move|combo/i.test(q)) a = adviseMove();
+  else {
+    const sys = `You are Aurora, a friendly coach in the card game Co Realm. Answer in 1-3 short spoken sentences, plain words, no lists. Use the game state below; when asked about a play, build on the engine suggestion. Game state: ${coachState()}`;
+    try { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); const r = await fetch(COACH_BRAIN, { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: [{ role: 'system', content: sys }, { role: 'user', content: q }], temperature: .5, max_tokens: 700, reasoning_effort: 'low' }) }); clearTimeout(t);
+      a = r.ok ? ((await r.json()).choices?.[0]?.message?.content || '').trim() : ''; } catch (e) { a = ''; }
+    if (!a) a = adviseMove();
+  }
+  coachSay(a);
+}
+function coachSay(t) {
+  COACH.last = t; const el = document.getElementById('coachb'); if (el) { el.textContent = t; el.classList.add('on'); clearTimeout(COACH.hideT); COACH.hideT = setTimeout(() => el.classList.remove('on'), 9000 + t.length * 40); }
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1.05; u.pitch = 1.15; COACH.speaking = true; if (COACH.rec) try { COACH.rec.abort(); } catch (e) { }
+    u.onend = u.onerror = () => { COACH.speaking = false; if (COACH.live) coachListen(); }; speechSynthesis.speak(u); } catch (e) { }
+}
+function coachListen() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { coachSay("Your browser can't hear me talk back here. Tap me for tips instead."); COACH.live = false; coachUI(); return; }
+  if (COACH.speaking || !COACH.live) return; try { COACH.rec && COACH.rec.abort(); } catch (e) { }
+  const r = COACH.rec = new SR(); r.lang = 'en-US'; r.interimResults = false; r.continuous = false;
+  r.onresult = e => { const q = e.results[0][0].transcript; COACH.rec = null; coachAsk(q); };
+  r.onend = () => { if (COACH.rec === r) { COACH.rec = null; if (COACH.live && !COACH.speaking) setTimeout(coachListen, 300); } };
+  try { r.start(); } catch (e) { }
+}
+function coachLive() { COACH.live = !COACH.live; coachUI(); if (COACH.live) { coachSay("I'm listening. Just talk to me while you play. Ask what you should do anytime."); } else { try { COACH.rec && COACH.rec.abort(); } catch (e) { } COACH.rec = null; } }
+function coachUI() {
+  let w = document.getElementById('coach');
+  if (!w) { w = document.createElement('div'); w.id = 'coach'; w.innerHTML = `<button id="coachf" title="Aurora: what should I do?" onclick="coachAsk('')"><img src="../../evertail/play/a/aurora_face.webp" alt="Aurora"></button><button id="coachl" onclick="coachLive()">🎙</button><div id="coachb"></div>`; document.body.append(w); }
+  w.classList.toggle('duel', !!G && G.mode === 'battle'); w.classList.toggle('roam', !!G && G.mode === 'roam'); w.classList.toggle('live', COACH.live);
+  w.style.display = G && (G.mode === 'battle' || G.mode === 'roam') && G.roam ? '' : 'none';
+  const l = document.getElementById('coachl'); if (l) l.textContent = COACH.live ? 'LIVE' : '🎙';
 }
 function deckChoices() { return Object.keys(DECKS).filter(k => DECKS[k].src && DECKS[k].src.deck).map(k => ({ key: k, label: DECKS[k].label })).sort((a, b) => (b.label.startsWith('Meta') ? 1 : 0) - (a.label.startsWith('Meta') ? 1 : 0)); }
 function swapDeck(hid, key) {
@@ -2880,13 +2970,13 @@ function coverHTML(team) {
     <div class="big">Pass to ${TEAM_NAME[team]}</div><div class="who">${why}<br>Hands and set cards stay hidden until they tap.</div>
     <button class="primary" onclick="reveal()">I'm ${TEAM_NAME[team]} — show my cards</button></div>`;
 }
-function render() {
+function render() { try { setTimeout(coachUI, 0); } catch (e) { }
   const app = document.getElementById('app');
   document.body.classList.toggle('duel', !!G && G.mode === 'battle');
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.1</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
