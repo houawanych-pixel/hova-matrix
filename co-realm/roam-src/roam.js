@@ -279,9 +279,41 @@ export async function start(o) {
   const block = (u, on) => { if (on && ['idle', 'run'].includes(u.st)) { act(u, 'block'); u.bk0 = T; u.A.play('Block', { fade: .06 }); } else if (!on && u.st === 'block') { act(u, 'idle'); } };
   const kingNear = u => { const t = u.team === 'dawn' ? 'dusk' : 'dawn', c = CRYS[t]; return c && kings[t] && o.alive(kings[t].id) && Math.hypot(c.x - u.x, c.z - u.z) < 3.2 ? { x: c.x, z: c.z, id: kings[t].id } : null; };
   let paused = false, T = 0, OV = null, hudT = 0, roundT = 0, round = 1; const ROUND_S = o.roundSec || 20, WIN_PTS = o.winPts || 20;
-  const clash = (a, dId, why) => { paused = true; AU && AU.log(`${a.name} starts a duel with ${dId} (${why})`); msg(why || 'DUEL!'); host.querySelector('canvas').style.filter = 'brightness(1.6)'; setTimeout(() => { host.style.display = 'none'; host.querySelector('canvas').style.filter = ''; o.onClash(a.id, dId); }, 650); };
+  /* duels between two other fighters happen right on the map: a glowing column, cards up, duel disk on the arm. Walk up and strike either one to jump in. */
+  const cylG = new THREE.CylinderGeometry(2.6, 2.6, 3, 48, 1, true), cardG = new THREE.PlaneGeometry(.16, .23), diskG = new THREE.CylinderGeometry(.34, .34, .035, 28);
+  const cardM = new THREE.MeshBasicMaterial({ color: 0xffe9a8, side: THREE.DoubleSide }), backM = new THREE.MeshBasicMaterial({ color: 0x5a2d8a, side: THREE.DoubleSide }), diskM = new THREE.MeshLambertMaterial({ color: 0x2a3a6a, emissive: 0x113366 });
+  const BG = []; let G_join = null;
+  function props(u, on) {
+    const R = u.A.B && u.A.B('DEF-hand.R') || u.A.B && u.A.B('DEF-handR'), L = u.A.B && u.A.B('DEF-hand.L') || u.A.B && u.A.B('DEF-handL'); if (!R || !L) return;
+    if (on) { u.propHid = [...R.children, ...L.children].filter(c => c.visible); u.propHid.forEach(c => { c.visible = false; });
+      const ws = R.getWorldScale(new V3()).x || 1, fan = new THREE.Group(); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(cardG, i % 2 ? cardM : backM); c.position.set((i - 1.5) * .05, .12, 0); c.rotation.z = (i - 1.5) * .22; fan.add(c); } fan.scale.setScalar(1 / ws); fan.position.set(0, .08 / ws, .04 / ws); R.add(fan);
+      const disk = new THREE.Group(), base = new THREE.Mesh(diskG, diskM); disk.add(base); for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(cardG, cardM); c.rotation.x = -Math.PI / 2; c.position.set((i - 2) * .12, .03, 0); c.scale.setScalar(.7); disk.add(c); }
+      disk.scale.setScalar(1 / ws); disk.position.set(0, .12 / ws, 0); disk.rotation.z = Math.PI / 2; L.add(disk); u.propAdd = [fan, disk]; }
+    else { (u.propAdd || []).forEach(m => m.removeFromParent()); (u.propHid || []).forEach(c => { c.visible = true; }); u.propAdd = u.propHid = null; }
+  }
+  function bgDuel(a, d, why) {
+    if (!a || !d || a.duelBg || d.duelBg) return; const mx = (a.x + d.x) / 2, mz = (a.z + d.z) / 2;
+    const col = new THREE.Mesh(cylG, new THREE.MeshBasicMaterial({ color: TEAMC[a.team] || 0x66ccff, transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    col.position.set(mx, hAt(mx, mz) + 1.5, mz); scene.add(col);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.45, 2.65, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .8, depthWrite: false })); ring.position.set(mx, hAt(mx, mz) + .06, mz); scene.add(ring);
+    const D = { a, d, col, ring, t: 22, x: mx, z: mz }; BG.push(D); a.duelBg = d.duelBg = D;
+    for (const u of [a, d]) { u.kx = u.kz = 0; if (u.ride) dismount(u); act(u, 'idle'); u.A.play('Block', { fade: .2 }); props(u, true); }
+    toast(`${a.name} and ${d.name} are dueling nearby. Walk up and strike to jump in!`); AU && AU.log(`${a.name} duels ${d.name} on the map (${why})`);
+  }
+  function endBg(D, joined) {
+    BG.splice(BG.indexOf(D), 1); D.col.removeFromParent(); D.ring.removeFromParent();
+    for (const u of [D.a, D.d]) { u.duelBg = null; props(u, false); if (u.st !== 'idle') act(u, 'idle'); u.cd = 2; }
+    if (!joined && o.onBgDuel) o.onBgDuel(D.a.id, D.d.id);
+  }
+  function tickBg(dt) {
+    for (const D of BG.slice()) { D.t -= dt; D.col.rotation.y += dt * .6; D.col.material.opacity = .18 + Math.sin(T * 4) * .06;
+      for (const u of [D.a, D.d]) { const f = u === D.a ? D.d : D.a; u.a = Math.atan2(f.x - u.x, f.z - u.z); u.kx = u.kz = 0; if (u.A.cur !== 'Block') u.A.play('Block', { fade: .2 }); }
+      if (D.t <= 0 || !live(D.a) || !live(D.d)) endBg(D, false); }
+  }
+  const clash = (a, dId, why) => { const dd = units.find(x => x.id === dId); if (a !== me && dd && dd !== me && o.onBgDuel && !G_join) return bgDuel(a, dd, why); paused = true; AU && AU.log(`${a.name} starts a duel with ${dId} (${why})`); msg(why || 'DUEL!'); host.querySelector('canvas').style.filter = 'brightness(1.6)'; setTimeout(() => { host.style.display = 'none'; host.querySelector('canvas').style.filter = ''; o.onClash(a.id, dId, G_join); G_join = null; }, 650); };
   function strike(u) { // the blade comes down: dodge, parry, block or hit
-    const M = MOVES[u.mv], kg = kingNear(u); const tg = units.filter(e => live(e) && e.team !== u.team).find(e => { const dx = e.x - u.x, dz = e.z - u.z; return Math.hypot(dx, dz) < M.reach && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; });
+    const M = MOVES[u.mv], kg = kingNear(u); const tg = units.filter(e => live(e) && e.team !== u.team && (!e.duelBg || u === me)).find(e => { const dx = e.x - u.x, dz = e.z - u.z; return Math.hypot(dx, dz) < M.reach && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; });
+    if (tg && tg.duelBg && u === me) { const D = tg.duelBg, mate = D.a.team === me.team ? D.a : D.d.team === me.team ? D.d : null, foe = D.a.team === me.team ? D.d : D.a; endBg(D, true); msg('YOU JUMP IN!'); if (mate) { G_join = me.id; return clash(mate, foe.id, 'TAG DUEL!'); } return clash(me, tg.id, 'You jump into the duel!'); }
     if (!tg) { if (kg && Math.abs(angD(u.a, Math.atan2(kg.x - u.x, kg.z - u.z))) < 1.4) { const cr = CRYS[u.team === 'dawn' ? 'dusk' : 'dawn']; const c = (cr.hitBy && cr.hitBy.id === u.id && T - cr.hitBy.t < 6 ? cr.hitBy.n : 0) + 1; o.hurt && o.hurt(kg.id, 300); cr.hitBy = { id: u.id, n: c, t: T }; if (c < 3) { if (u === me) msg(`CRYSTAL HIT ${c}/3`); return; } cr.hitBy = null; clash(u, kg.id, 'CRYSTAL ATTACK!'); return; }
       const inArc = (x, z, r) => { const dx = x - u.x, dz = z - u.z; return Math.hypot(dx, dz) < M.reach + r && Math.abs(angD(u.a, Math.atan2(dx, dz))) < M.arc; };
       for (const b of beasts) if (b.st !== 'dead' && b.st !== 'ridden' && !b.tame && inArc(b.x, b.z, b.d.r)) hitBeast(b, u, DMG[u.mv] || 1, u.mv === 'spin');
@@ -404,7 +436,7 @@ export async function start(o) {
       return `PLAYER NOW: playing ${me.name} on the ${me.team === 'dawn' ? 'Blue' : 'Red'} team, deck ${i.deck || 'unknown'}, ${i.lp ?? '?'} LP, ${3 - (i.flees || 0)} flees left. Position x ${me.x.toFixed(0)} z ${me.z.toFixed(0)}, doing ${me.st}. Nearest enemy: ${f ? `${f.name}${f.wander ? ' (wanderer)' : ''}, ${Math.hypot(f.x - me.x, f.z - me.z).toFixed(0)} m to the ${dir}` : 'none'}. Allies alive: ${units.filter(u => u.team === me.team && live(u)).map(u => u.name).join(', ')}.`; } });
   const camT = new V3(me.x, 0, me.z); let last = performance.now(), raf;
   function step(dt) {
-    T += dt; fade.uT.value = T;
+    T += dt; fade.uT.value = T; tickBg(dt);
     for (const v of VUL) { v.a += v.sp * dt; const x = v.cx + Math.cos(v.a) * v.r, z = v.cz + Math.sin(v.a) * v.r; v.m.position.set(x, hAt(clamp(x, 1, W - 1), clamp(z, 1, D - 1)) * .3 + v.h + Math.sin(T * .7 + v.r) * .6, z); v.m.rotation.set(0, Math.atan2(-Math.sin(v.a) * Math.sign(v.sp), Math.cos(v.a) * Math.sign(v.sp)), -Math.sign(v.sp) * .35, 'YXZ'); const fl = Math.sin(T * 1.3 + v.r * 3); v.m.scale.y = 1.1 * (1 + Math.max(0, fl - .85) * 2); }
     for (const u of units) { if (!live(u)) { if (!u.gone && ux(u).visible) ux(u).visible = false; continue; } if (!ux(u).visible) { ux(u).visible = true; if (u.home) { u.x = u.home[0]; u.z = u.home[1]; } else { const [bx, bz] = BASE[u.team]; u.x = bx + (u.team === 'dawn' ? 3 : -3); u.z = bz + (u.team === 'dawn' ? -3 : 3); } act(u, 'idle'); }
       let mx = 0, mz = 0; u.t += dt; u.cd -= dt; u.canFall = true;
@@ -413,6 +445,7 @@ export async function start(o) {
       if (u.ride) { if (u === me) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (inp.sx || 0); mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + (inp.sz || 0); } rideStep(u, dt, mx, mz); ux(u).position.set(u.x, hAt(u.x, u.z) + (u.y || 0), u.z); u.A.inner && (u.A.inner.rotation.y = u.a); u.A.play('Driving_Loop'); u.A.update(dt); continue; }
       if (u === me) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (inp.sx || 0); mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + (inp.sz || 0); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
         if (inp.atkH) inp.atkT += dt; if (inp.k.spin && ['idle', 'run', 'counter'].includes(u.st)) swing(u, 'spin'); else if (inp.k.atk) swing(u); if (inp.k.jump) jump(u); if (inp.k.roll) roll(u, mx, mz); block(u, !!inp.blk && u.st !== 'atk' && u.st !== 'jump'); u.A.glow = inp.atkH && inp.atkT > .5 ? [.35, .3, .1] : null; }
+      else if (u.duelBg) { mx = mz = 0; }
       else [mx, mz] = brain(u, dt);
       if (u.st === 'atk') { const M = MOVES[u.mv], ct = u.t * M.sp; if (M.lunge && !u.did) { const k = (u.run ? 1.5 : 1) * M.lunge; move(u, Math.sin(u.a) * k * dt, Math.cos(u.a) * k * dt); }
         if (u.y > 0 || u.vy) { u.vy -= GRAV * dt; u.y += u.vy * dt; if (u.y <= 0) { u.y = 0; u.vy = 0; } }
@@ -493,7 +526,7 @@ export async function start(o) {
       const [a, d] = [units.find(u => u.id === info.a), units.find(u => u.id === info.d)]; if (a && d) { const k = Math.atan2(a.x - d.x, a.z - d.z); a.kx = Math.sin(k) * 6; a.kz = Math.cos(k) * 6; d.kx = -a.kx; d.kz = -a.kz; a.cd = d.cd = 2.5; }
       if (!live(me)) { const n = units.find(u => u.team === me.team && live(u)); if (n) { me = n; msg('Now playing ' + me.name); } }
     },
-    debug: { trees: () => TREEH, crys: () => CRYS, apples: () => APPLES, dropped: () => dropped, beasts: () => beasts, meat: () => meat, carried: () => carried, bushes: () => BUSH, fires: () => FIRES, aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
+    debug: { bgDuel: (a, d) => bgDuel(units.find(u => u.id === a), units.find(u => u.id === d), 'test'), bg: () => BG, trees: () => TREEH, crys: () => CRYS, apples: () => APPLES, dropped: () => dropped, beasts: () => beasts, meat: () => meat, carried: () => carried, bushes: () => BUSH, fires: () => FIRES, aurora: () => AU, ov: v => { OV = v; }, freeze() { cancelAnimationFrame(raf); }, draw() { R3.render(scene, cam); }, press: down, release: up, run(n, dt = 1 / 60) { const L = []; for (let i = 0; i < n; i++) { step(dt); L.push(me.st + ':' + (me.mv || '') + ':' + (me.y || 0).toFixed(2)); } return L; }, units, get me() { return me; }, step, hAt },
     stop() { cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); R3.dispose(); host.remove(); css.remove(); }
   };
 }

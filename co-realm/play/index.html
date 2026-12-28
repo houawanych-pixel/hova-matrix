@@ -1129,6 +1129,12 @@ function newGame() {
 /* ---- free roam (Whisperwood Wilds): walk the 3D wood, a landed slash starts the duel ---- */
 let ROAM = null;
 // wandering duelers: not the main targets, but a duel with one still costs you life points
+/* a duel between two computer fighters on the map that nobody joined: settle it by board strength and a little luck */
+function bgDuelResult(a, d) {
+  if (!a || !d) return; const pow = h => h.lp / 4 + fieldMons(h).reduce((t, x) => t + atkOf(h, x.mon), 0) + h.hand.length * 300 + Math.random() * 2500;
+  const [w, l] = pow(a) >= pow(d) ? [a, d] : [d, a], dmg = 1500 + Math.floor(Math.random() * 3) * 500;
+  log(`${w.name} wins the duel against ${l.name} on the map (${dmg} damage).`); loseLP(l, dmg, w.name, false); if (ROAM && ROAM.toast) ROAM.toast(`${w.name} beat ${l.name} in their duel!`); render();
+}
 function deckChoices() { return Object.keys(DECKS).filter(k => DECKS[k].src && DECKS[k].src.deck).map(k => ({ key: k, label: DECKS[k].label })).sort((a, b) => (b.label.startsWith('Meta') ? 1 : 0) - (a.label.startsWith('Meta') ? 1 : 0)); }
 function swapDeck(hid, key) {
   const h = hero(hid), D = DECKS[key]; if (!h || !D || !D.src || !D.src.deck) return 'That deck could not be found.';
@@ -1231,7 +1237,8 @@ function startRoam() {
     hurt: (id, n) => { const h = hero(id); if (!h || !h.alive || G.over) return; h.lp = Math.max(0, h.lp - n); G.shownLP[h.id] = h.lp; if (h.lp <= 0) { h.alive = false; log(`${h.name} was knocked out by a wild animal!`); G.roamLast = {}; roamBack(); } },
     heal: (id, n) => { const h = hero(id); if (!h || !h.alive) return 0; const was = h.lp; h.lp = Math.min(h.maxLp, h.lp + n); G.shownLP[h.id] = h.lp; return h.lp - was; },
     hold: () => document.getElementById('title') || (G && G.sheet) ? 'hide' : G && G.duelResult ? 'wait' : '', alive: id => !!(G === g0 && hero(id) && hero(id).alive),
-    onClash: (a, d) => { if (G !== g0 || G.over) return; G.roamLast = { a, d }; beginEngage(hero(a), hero(d)); } })).then(r => { if (G === g0) ROAM = r; else r.stop(); })
+    onClash: (a, d, join) => { if (G !== g0 || G.over) return; G.roamLast = { a, d }; G.forceJoin = join || null; beginEngage(hero(a), hero(d)); G.forceJoin = null; },
+    onBgDuel: (a, d) => { if (G !== g0 || G.over) return; bgDuelResult(hero(a), hero(d)); } })).then(r => { if (G === g0) ROAM = r; else r.stop(); })
     .catch(e => { console.error(e); log('Free roam could not load: ' + e.message); });
 }
 function roamBack() {
@@ -1831,6 +1838,7 @@ function atkOf(h, m) {
 }
 
 function joinersFor(f, foe) {
+  if (G.roam && G.forceJoin && hero(G.forceJoin) && hero(G.forceJoin).team === f.team && G.forceJoin !== f.id) { const extra = ROAM && ROAM.near ? Object.values(G.heroes).filter(o => o.alive && !o.isKing && !o.wander && o.team === f.team && o.id !== f.id && o.id !== G.forceJoin && new Set([...ROAM.near(foe.id, 7), ...ROAM.near(f.id, 7)]).has(o.id)).slice(0, 1).map(o => o.id) : []; return [G.forceJoin, ...extra]; }
   if (G.roam) { if (!ROAM || !ROAM.near) return []; const close = new Set([...ROAM.near(foe.id, 7), ...ROAM.near(f.id, 7)]);
     return Object.values(G.heroes).filter(o => o.alive && !o.isKing && !o.wander && o.team === f.team && o.id !== f.id && close.has(o.id) && !(G.roamOut && G.roamOut[o.id])).slice(0, 1).map(o => o.id); }
   if (!CONFIG.allowJoin) return [];
@@ -2867,7 +2875,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.8</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.9</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
