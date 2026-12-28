@@ -857,6 +857,15 @@ Object.assign(DUEL_CARDS, {
   ptremix: M('Pulse Tune Remix', 9, 3000, 2500, { extra: true, tune: true, allTuners: true, onSummonBreak: 2, text: 'Tune Summon (Level 9, all tuners). When Tune Summoned: destroy the 2 strongest enemy monsters.' }),
   kaltor: M('Chained Wyrm Kaltor', 10, 3300, 2800, { extra: true, tune: true, onSummonEat: 1, text: 'Tune Summon (Level 10: 1 tuner + any others). When Tune Summoned: the strongest enemy monster is dragged off to the graveyard.' }),
   // ---- Vexblade: Level 4 blade fighters that Stack Summon into Rank 4 bosses (2 Level-4 monsters stacked under it).
+  yuvow1: M('Ilyra, Vowbound Wing', 10, 0, 0, { vow: true, noTribute: true, yuReflect: true, yuNext: 'yuvow2', text: 'Vowbound. Summon with no tribute. Can\'t be destroyed by battle; when attacked, the attacker\'s owner takes damage equal to the attacker\'s ATK instead. When destroyed: Ilyra, Wrath Unbound rises from your deck.' }),
+  yuvow2: M('Ilyra, Wrath Unbound', 11, 0, 0, { vow: true, yuReflect: true, yuNext: 'yuvow3', onSummonBreak: 1, text: 'Vowbound. Can\'t be destroyed by battle; reflects attack damage onto the attacker. When summoned: destroy the strongest enemy monster. When destroyed: Ilyra, Endless Nightmare rises from your deck.' }),
+  yuvow3: M('Ilyra, Endless Nightmare', 12, 0, 0, { vow: true, yuReflect: true, onSummonQuell: true, text: 'Vowbound. Can\'t be destroyed by battle; reflects attack damage onto the attacker. When summoned: every enemy monster is negated this battle.' }),
+  yulotus: M('Ashen Vow Lotus', 1, 0, 0, { vow: true, tuner: true, onSummonSearch: ['yuvow1', 'yugate'], text: 'Vowbound. Tuner. When summoned: add Ilyra, Vowbound Wing or Opening of the Vow Gate from your deck to your hand.' }),
+  yupain: M('Thorn of Sorrow', 3, 1000, 1000, { vow: true, onSummonSearch: ['yuthrone', 'yufuse', 'yuvow1'], text: 'Vowbound. When summoned: add a Vowbound spell or Ilyra from your deck to your hand.' }),
+  yuphantom: M('Phantom of the Broken Vow', 12, 0, 0, { extra: true, vow: true, yuReflect: true, onSummonBreak: 2, text: 'Summoned only by Nightmare Binding. Can\'t be destroyed by battle; reflects attack damage onto the attacker. When summoned: destroy the 2 strongest enemy monsters.' }),
+  yugate: { name: 'Opening of the Vow Gate', type: 'spell', speed: 1, where: 'any', fx: 'yugate', limit: 1, text: 'Summon Ilyra, Vowbound Wing from your hand or deck.' },
+  yuthrone: { name: 'Throne of Endless Dreams', type: 'spell', speed: 1, where: 'any', fx: 'yuthrone', limit: 2, text: 'Summon an Ilyra from your graveyard, or if there is none, add Ilyra, Vowbound Wing from your deck to your hand.' },
+  yufuse: { name: 'Nightmare Binding', type: 'spell', speed: 1, where: 'any', fx: 'yufuse', limit: 2, text: 'Send an Ilyra and 1 other monster from your field or hand to the graveyard: summon Phantom of the Broken Vow from your Extra deck.' },
   lgprim: M('Legion Herald Primera', 4, 1600, 1600, { legion: true, tuner: true, onSummonSearch: ['lgaux', 'lggarg', 'lgtrud', 'lgembl', 'lgstand'], text: 'Legion. Tuner. When summoned: add another Legion card from your deck to your hand. Legion monsters in your back row march onto the field at the start of your turn.' }),
   lgaux: M('Legion Shieldbearer Auxila', 4, 1600, 1800, { legion: true, onSummonPost: 1, text: 'Legion. When summoned: place a Legion monster from your deck face-up in your back row as a standing order. It marches onto the field at the start of your turn.' }),
   lggarg: M('Legion Gargoyle Sentry', 5, 2200, 1400, { legion: true, noTribute: true, onSummonPost: 1, text: 'Legion. Summon with no tribute. When summoned: place a Legion monster from your deck in your back row.' }),
@@ -1045,6 +1054,7 @@ DECKS.ashcoil = { label: 'Meta: Ashcoil (ember shrine)', src: Object.assign({}, 
 DECKS.houndline = { label: 'Meta: Houndline (patrol and negate)', src: Object.assign({}, HEROES[0], { deck: { hlpup: 3, hlguard: 3, hlhowl: 1, hlleash: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, rebootrejection: 2, recoil: 2, quickmend: 1, lastword: 1, bulwark: 2, veilfang: 2, shellback: 1 }, extra: ['hlchief', 'hlchief', 'hlchief', 'aurelion'] }) };
 DECKS.valorbrand = { label: 'Meta: Valorbrand (hand power)', src: Object.assign({}, HEROES[0], { deck: { vlsquire: 3, vlknight: 3, vlbanner: 1, vlchampion: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 2, veilfang: 2 }, extra: ['aurelion'] }) };
 DECKS.sealedtitan = { label: 'Meta: Sealed Titan (gather 5 pieces to win)', src: Object.assign({}, HEROES[0], { deck: { sealedtitan: 1, titanrarm: 1, titanlarm: 1, titanrleg: 1, titanlleg: 1, hearthkindling: 1, strictlesson: 1, greedlessurn: 1, twinfatepot: 1, dayofcalm: 1, pot: 1, shellback: 3, bulwark: 3, waboku: 2, negateattack: 2, drainingshield: 2, quickmend: 2 }, extra: ['aurelion'] }) };
+DECKS.vowbound = { label: 'Meta: Vowbound (Yubel-style reflect)', src: Object.assign({}, HEROES[0], { deck: { yuvow1: 3, yuvow2: 1, yuvow3: 1, yulotus: 3, yupain: 3, yugate: 1, yuthrone: 2, yufuse: 2, kuriboh: 2, shellback: 2, solemn: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1 }, extra: ['yuphantom', 'yuphantom', 'lgleg'] }) };
 DECKS.legion = { label: 'Meta: Legion (Centur-Ion-style back row)', src: Object.assign({}, HEROES[0], { deck: { lgprim: 3, lgaux: 3, lggarg: 2, lgtrud: 2, lgembl: 3, lgstand: 1, rnrise: 2, rnfenrir: 2, kuriboh: 2, solemn: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1 }, extra: ['lgleg', 'lgleg', 'lgleg', 'rnshangri', 'rnshangri', 'rnarise'] }) };
 DECKS.riftnomads = { label: 'Meta: Rift Nomads (Kashtira-style banish)', src: Object.assign({}, HEROES[0], { deck: { rnrise: 3, rnogre: 3, rnunicorn: 2, rnfenrir: 3, rnclaw: 2, rnprep: 3, rnbirth: 1, rnasc: 1, rnbang: 2, kuriboh: 2, solemn: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1 }, extra: ['rnshangri', 'rnshangri', 'rnarise', 'rnarise', 'vbbreak'] }) };
 DECKS.triclaw = { label: 'Meta: Triclaw Band (Band Summons)', src: Object.assign({}, HEROES[0], { deck: { tbkitt: 3, tbnerva: 3, tbkerass: 3, tbfrak: 3, tbgather: 3, tbrise: 2, kuriboh: 2, traphole: 2, solemn: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1 }, extra: ['tbferri', 'tbferri', 'tbbear', 'tbbear', 'tbshur', 'tbshur', 'tbrugal'] }) };
@@ -1738,6 +1748,14 @@ function stapleFx(h, fx) {
 }
 function glyphFx(h, fx) {
   if (stapleFx(h, fx)) return true;
+  if (fx === 'yugate') { let src = h.hand, i = src.findIndex(c => c.id === 'yuvow1'); if (i < 0) { src = h.deck; i = src.findIndex(c => c.id === 'yuvow1'); } if (i < 0 || !h.mons.includes(null)) { log('No Ilyra to call.'); return true; } placeMon(h, src.splice(i, 1)[0], 'atk', 'The Vow Gate opens: '); return true; }
+  if (fx === 'yuthrone') { const i = h.gy.findIndex(c => ['yuvow1', 'yuvow2', 'yuvow3'].includes(c.id)); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.gy.splice(i, 1)[0], 'atk', 'Throne of Endless Dreams: '); else searchDeck(h, ['yuvow1'], 'Throne of Endless Dreams'); return true; }
+  if (fx === 'yufuse') { const ex = h.extra.findIndex(c => c.id === 'yuphantom'); if (ex < 0) { log('No Phantom in your Extra deck.'); return true; } const isI = id => ['yuvow1', 'yuvow2', 'yuvow3'].includes(id);
+    const pool = [...h.mons.map((m, i) => m ? { from: 'f', i, id: m.id, m } : null).filter(Boolean), ...h.hand.map(c => ({ from: 'h', id: c.id, c })).filter(x => CARDS[x.id] && CARDS[x.id].type === 'monster')];
+    const a = pool.find(x => isI(x.id)); const b = pool.find(x => x !== a && !isI(x.id)) || pool.find(x => x !== a);
+    if (!a || !b) { log('Nightmare Binding needs an Ilyra and 1 other monster.'); return true; }
+    [a, b].forEach(x => { if (x.from === 'f') { h.mons[x.i] = null; sendToGy(h, x.m); } else { h.hand.splice(h.hand.indexOf(x.c), 1); sendToGy(h, x.c); } });
+    const c = h.extra.splice(ex, 1)[0]; placeMon(h, c, 'atk', 'Nightmare Binding: '); return true; }
   if (fx === 'lgembl') { legionPost(h, 'Legion Emblem'); return true; }
   if (fx === 'lgstand') { const n = legionMarch(h, 'Stand Up, Legion!'); if (!n) log('No Legion monster waiting in the back row.'); drawCard(h, true); return true; }
   if (fx === 'rnprep') { searchDeck(h, ['rnrise', 'rnogre', 'rnunicorn', 'rnfenrir', 'rnclaw'], 'Rift Preparations'); return true; }
@@ -2429,7 +2447,7 @@ function applyLink(L) {
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
     case 'reborn': rebornFor(h, fighters()); return;
     case 'rebornown': rebornFor(h, [h]); return;
-    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': case 'acrise': case 'tbgather': case 'tbrise': case 'lgembl': case 'lgstand': case 'rnprep': case 'rnbirth': case 'rnasc': case 'rnbang': case 'hlhowl': case 'vlbanner': case 'kindling': case 'offerings': case 'lesson': case 'planet': case 'wager': case 'bannerduel': case 'standoff': case 'tuneground': case 'lonecrown': case 'voidcharge': glyphFx(h, L.eff); return;
+    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': case 'acrise': case 'tbgather': case 'tbrise': case 'yugate': case 'yuthrone': case 'yufuse': case 'lgembl': case 'lgstand': case 'rnprep': case 'rnbirth': case 'rnasc': case 'rnbang': case 'hlhowl': case 'vlbanner': case 'kindling': case 'offerings': case 'lesson': case 'planet': case 'wager': case 'bannerduel': case 'standoff': case 'tuneground': case 'lonecrown': case 'voidcharge': glyphFx(h, L.eff); return;
     case 'tunecall': { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); return; }
     case 'bladecall': { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); return; }
     case 'pick3': { const top = h.deck.splice(-3); if (!top.length) return; top.sort((a, b) => (CARDS[b.id].atk || (CARDS[b.id].type !== 'monster' ? 1800 : 0)) - (CARDS[a.id].atk || (CARDS[a.id].type !== 'monster' ? 1800 : 0))); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); return; }
@@ -2466,6 +2484,7 @@ function destroyMon(h, ref, byBattle) {
   fxSlot(m.uid, 'Destroyed', '#ff6b78'); burst(m.uid, 'shatter'); shatterGhost(m.uid);
   clearMon(h, ref); if (CARDS[m.id].type === 'vanguard') h.extra.push({ uid: m.uid, id: m.id }); else sendToGy(h, m);
   log(`${CARDS[m.id].name} is destroyed.`);
+  { const nx = CARDS[m.id].yuNext; if (nx) { const i = h.deck.findIndex(c => c.id === nx); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'The vow transforms: '); } }
   return true;
 }
 function doAttack(L) {
@@ -2492,6 +2511,7 @@ function doAttack(L) {
   }
   const tm = getMon(D, d.tgtRef);
   if (!tm || tm.uid !== d.tgtUid) { log('The target left the field. Attack fizzles.'); return; }
+  if (CARDS[tm.id].yuReflect && !tm.quelled) { log(`${CARDS[tm.id].name} takes the blow and turns it back! ${A.name} takes ${av}.`); fxSlot(tm.uid, 'Reflect', '#ff6ad5'); if (av > 0) loseLP(A, av, 'reflected', true); return; }
   if (tm.stance === 'atk') {
     const tv = atkOf(D, tm);
     if (av > tv) { killD(d.tgtRef); hitD(av - tv, 'battle'); }
@@ -2871,7 +2891,7 @@ function cpuSchedule() {
   CPU_T = setTimeout(() => { CPU_T = null; try { cpuStep(); } catch (e) { console.error('cpu', e); } }, G.autoDuel ? 15 : (CONFIG.cpuDelay || 650) * spdF());
 }
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-function monScore(d) { return (d.atk || 0) + (d.def || 0) / 3; }
+function monScore(d) { return d.yuReflect ? 2600 : (d.atk || 0) + (d.def || 0) / 3; }
 function cpuStep() {
   if (G.mode === 'world') return cpuWorld();
   if (G.mode === 'battle') return cpuBattle();
@@ -3053,7 +3073,7 @@ function render() { try { setTimeout(coachUI, 0); } catch (e) { }
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.7</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.8</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
