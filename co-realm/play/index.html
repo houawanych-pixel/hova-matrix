@@ -1119,12 +1119,30 @@ function addWanderer(cid, deckId, team) {
 // the Crystal gets its own guard deck in free roam: walls and traps. It never moves or flees,
 // and while nobody attacks it, it keeps building its board, so the longer you wait the harder it gets.
 function crystalDeck(h) {
+  let pick = null; try { pick = localStorage.getItem('corealm.crystalDeck'); } catch (e) { }
+  const myTeam = ROAM && ROAM.meId && hero(ROAM.meId()) ? hero(ROAM.meId()).team : null;
+  if (pick && DECKS[pick] && DECKS[pick].src && DECKS[pick].src.deck && h.team === myTeam) return crystalFromDeck(h, pick);
   const C = Object.entries(CARDS), walls = C.filter(([k, c]) => c.type === 'monster' && c.level <= 4 && c.def >= 1700 && !c.token && !c.extra).sort((a, b) => b[1].def - a[1].def).slice(0, 8).map(e => e[0]);
   const traps = C.filter(([k, c]) => c.type === 'trap').slice(0, 5).map(e => e[0]), ids = [];
   const heals = C.filter(([k, c]) => c.type === 'spell' && (c.heal || c.fx === 'quickmend') && !c.token).sort((a, b) => (b[1].heal || 1000) - (a[1].heal || 1000)).slice(0, 3).map(e => e[0]);
   walls.forEach(k => ids.push(k, k)); traps.forEach(k => ids.push(k, k)); heals.forEach(k => ids.push(k, k, k));
   h.deck = ids.map(makeCard); shuffle(h.deck); h.hand = []; for (let i = 0; i < CONFIG.startHand; i++) drawCard(h, true);
   h.def.role = 'Crystal Guard'; h.def.ability = Object.assign({}, h.def.ability, { text: 'The Crystal guards with walls, traps and healing spells, and has double life. It never flees, it builds its board and heals itself while nobody attacks it. If it is destroyed, its team loses.' });
+}
+function crystalFromDeck(h, key) {
+  const D = DECKS[key], ids = []; for (const [id, n] of Object.entries(D.src.deck)) for (let i = 0; i < n; i++) if (CARDS[id] && !CARDS[id].extra) ids.push(id);
+  const heals = Object.entries(CARDS).filter(([k, c]) => c.type === 'spell' && (c.heal || c.fx === 'quickmend') && !c.token).slice(0, 2).map(e => e[0]); heals.forEach(k => ids.push(k, k));
+  h.deck = ids.map(makeCard); shuffle(h.deck); h.extra = (D.src.extra || []).filter(id => CARDS[id]).map(makeCard); h.hand = []; for (let i = 0; i < CONFIG.startHand; i++) drawCard(h, true);
+  h.def.role = 'Crystal (' + D.label.replace(/^Meta: |^Original: /, '').split(' (')[0] + ')'; h.crystalKey = key;
+}
+function setCrystalDeck(key) {
+  try { if (key === 'guard') localStorage.removeItem('corealm.crystalDeck'); else localStorage.setItem('corealm.crystalDeck', key); } catch (e) { }
+  const me = ROAM && ROAM.meId && hero(ROAM.meId()); if (!me) return '';
+  const c = Object.values(G.heroes).find(h => h.isKing && h.team === me.team); if (!c) return 'Saved. Your Crystal will use it next game.';
+  if (G.mode !== 'roam') return 'Saved. Your Crystal switches after this duel.';
+  c.mons = Z(); c.st = Z(); c.gy = []; c.removed = []; c.extra = []; c.deck = [];
+  if (key === 'guard') { delete c.crystalKey; try { localStorage.removeItem('corealm.crystalDeck'); } catch (e) { } crystalDeck(c); } else crystalFromDeck(c, key);
+  log(`Your Crystal now plays the ${c.def.role.replace(/^Crystal \(|\)$/g, '')} deck.`); render(); return '';
 }
 function crystalBuild() { // one quiet build step for each Crystal
   if (!G.roam || G.over || G.mode !== 'roam') return;
@@ -1175,7 +1193,7 @@ function startRoam() {
   const playerTeam = G.viewerTeam || 'dawn';
   if (ROAM) { ROAM.stop(); ROAM = null; }
   const g0 = G;
-  import('./roam/roam.js').then(m => m.start({ theme: typeof map().roam === 'string' ? map().roam : 'wood', units, playerTeam, decks: () => deckChoices(), setDeck: (id, k) => swapDeck(id, k), info: id => { const h = hero(id); return h ? { deck: h.def && DECKS[h.def.deckId] ? DECKS[h.def.deckId].label.split(' (')[0] : '', lp: h.lp, max: h.maxLp, flees: h.flees || 0 } : {}; },
+  import('./roam/roam.js').then(m => m.start({ theme: typeof map().roam === 'string' ? map().roam : 'wood', units, playerTeam, decks: () => deckChoices(), setDeck: (id, k) => swapDeck(id, k), setCrystalDeck: k => setCrystalDeck(k), info: id => { const h = hero(id); return h ? { deck: h.def && DECKS[h.def.deckId] ? DECKS[h.def.deckId].label.split(' (')[0] : '', lp: h.lp, max: h.maxLp, flees: h.flees || 0 } : {}; },
     point: (team, n) => { G.pts = G.pts || {}; G.pts[team] = n; log(`${TEAM_NAME[team]}'s Crystal holds the middle: ${n}/20 points.`); if (n >= 20 && !G.over) { G.over = team; G.mode = 'over'; log(`${TEAM_NAME[team]} wins by holding the middle!`); if (ROAM) { ROAM.stop(); ROAM = null; } render(); } },
     hurt: (id, n) => { const h = hero(id); if (!h || !h.alive || G.over) return; h.lp = Math.max(0, h.lp - n); G.shownLP[h.id] = h.lp; if (h.lp <= 0) { h.alive = false; log(`${h.name} was knocked out by a wild animal!`); G.roamLast = {}; roamBack(); } },
     heal: (id, n) => { const h = hero(id); if (!h || !h.alive) return 0; const was = h.lp; h.lp = Math.min(h.maxLp, h.lp + n); G.shownLP[h.id] = h.lp; return h.lp - was; },
@@ -2793,7 +2811,7 @@ function render() {
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.5</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v6.6</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();

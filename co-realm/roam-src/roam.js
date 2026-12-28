@@ -399,7 +399,7 @@ export async function start(o) {
     return [Math.sin(a) * .85, Math.cos(a) * .85];
   }
   /* loop */
-  let auP = false; const AU = aurora({ scene, host, me: () => me, decks: () => (o.decks ? o.decks() : []), setDeck: k => (o.setDeck ? o.setDeck(me.id, k) : 'Deck switching is not ready.'), busy: () => paused, pause: v => { auP = v; last = performance.now(); }, mute: () => !!(o.muted && o.muted()),
+  let auP = false; const AU = aurora({ scene, host, me: () => me, decks: () => (o.decks ? o.decks() : []), setDeck: k => (o.setDeck ? o.setDeck(me.id, k) : 'Deck switching is not ready.'), setCrystalDeck: k => (o.setCrystalDeck ? o.setCrystalDeck(k) : 'Not ready.'), busy: () => paused, pause: v => { auP = v; last = performance.now(); }, mute: () => !!(o.muted && o.muted()),
     state: () => { const i = o.info ? o.info(me.id) : {}, foes = units.filter(e => live(e) && e.team !== me.team).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)), f = foes[0], dir = f ? ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][((Math.round(Math.atan2(f.x - me.x, -(f.z - me.z)) * 180 / Math.PI / 45) % 8) + 8) % 8] : '';
       return `PLAYER NOW: playing ${me.name} on the ${me.team === 'dawn' ? 'Blue' : 'Red'} team, deck ${i.deck || 'unknown'}, ${i.lp ?? '?'} LP, ${3 - (i.flees || 0)} flees left. Position x ${me.x.toFixed(0)} z ${me.z.toFixed(0)}, doing ${me.st}. Nearest enemy: ${f ? `${f.name}${f.wander ? ' (wanderer)' : ''}, ${Math.hypot(f.x - me.x, f.z - me.z).toFixed(0)} m to the ${dir}` : 'none'}. Allies alive: ${units.filter(u => u.team === me.team && live(u)).map(u => u.name).join(', ')}.`; } });
   const camT = new V3(me.x, 0, me.z); let last = performance.now(), raf;
