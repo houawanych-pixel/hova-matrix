@@ -25,7 +25,7 @@ The helper from My Echo Vision, with her free brain, as one file any game page c
 `AURORA.log('text')` adds a line to the event log. If the page has `SOUND.duck(on)`, the music goes down while she talks.
 
 ## Godot games
-`global-mecha-strike/play/aurora.gd` shows how. The page copies it and an `override.cfg` in next to the game before it starts, so the game's own export isn't touched and any new export keeps working. It tells the page what's going on, where the buttons are, and what the code says. Set `window.AURORA_QUIET` before loading `aurora.js` to leave out the engine's own chatter.
+`games/global-mecha-strike/play/aurora.gd` in the gametapgo repo shows how. The page copies it and an `override.cfg` in next to the game before it starts, so the game's own export isn't touched and any new export keeps working. It tells the page what's going on, where the buttons are, and what the code says. Set `window.AURORA_QUIET` before loading `aurora.js` to leave out the engine's own chatter.
 
 ## Reading a report
 The last block is the player's saved game: `base64 -d | gunzip`. Her guess is an AI guess from part of the code, so check it.

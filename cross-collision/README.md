@@ -1,6 +1,3 @@
 # Cross Collision
 
-3-on-3 tag fighting game. Early build v2.1. Play it at `play/`.
-
-- `play/index.html` is the whole game, built from its own project. `play/music/` holds each fighter's two songs.
-- The 23 newest fighters use coloured stand-in models until their own are made.
+Hosted at https://gametapgo.com/games/cross-collision/ (repo houawanych-pixel/gametapgo, folder `games/cross-collision/`), because this site is at GitHub's 1 GB limit. Update the game there. The pages here only send old links on.
