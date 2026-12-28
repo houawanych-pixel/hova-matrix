@@ -857,6 +857,16 @@ Object.assign(DUEL_CARDS, {
   ptremix: M('Pulse Tune Remix', 9, 3000, 2500, { extra: true, tune: true, allTuners: true, onSummonBreak: 2, text: 'Tune Summon (Level 9, all tuners). When Tune Summoned: destroy the 2 strongest enemy monsters.' }),
   kaltor: M('Chained Wyrm Kaltor', 10, 3300, 2800, { extra: true, tune: true, onSummonEat: 1, text: 'Tune Summon (Level 10: 1 tuner + any others). When Tune Summoned: the strongest enemy monster is dragged off to the graveyard.' }),
   // ---- Vexblade: Level 4 blade fighters that Stack Summon into Rank 4 bosses (2 Level-4 monsters stacked under it).
+  tbkitt: M('Triclaw Kit Scout', 1, 300, 600, { tribe: 'triclaw', onSummonSearch: ['tbnerva', 'tbkerass', 'tbfrak'], text: 'Triclaw. When summoned: add another Triclaw beast from your deck to your hand.' }),
+  tbnerva: M('Triclaw Nerva Pup', 2, 1200, 800, { tribe: 'triclaw', regrant: true, text: 'Triclaw. When summoned: you get 1 more normal summon this turn.' }),
+  tbkerass: M('Triclaw Kerass Ram', 4, 1700, 1000, { tribe: 'triclaw', onSummonCall: ['tbkitt', 'tbnerva', 'tbfrak'], text: 'Triclaw. When summoned: summon another Triclaw beast from your hand.' }),
+  tbfrak: M('Triclaw Fraktall Owl', 3, 1400, 1000, { tribe: 'triclaw', onSummonCallDeck: ['tbkitt', 'tbnerva'], text: 'Triclaw. When summoned: summon Kit Scout or Nerva Pup straight from your deck.' }),
+  tbferri: M('Triclaw Ferrijit, Pack Chief', 2, 1400, 0, { extra: true, band: true, mats: 2, tribe: 'triclaw', onSummonDraw: 1, text: 'Band Summon: 2 Triclaw beasts. When summoned: draw 1.' }),
+  tbbear: M('Triclaw Bearbrumm, Den Guard', 3, 2000, 0, { extra: true, band: true, mats: 2, tribe: 'triclaw', onSummonSearch: ['tbgather', 'tbrise'], text: 'Band Summon: 2 Triclaw beasts. When summoned: add a Triclaw spell or trap from your deck to your hand.' }),
+  tbshur: M('Triclaw Shuraig, Omen Kite', 4, 2800, 0, { extra: true, band: true, mats: 3, tribe: 'triclaw', onSummonBreak: 1, onSummonSearch: ['tbkitt', 'tbnerva', 'tbkerass', 'tbfrak'], text: 'Band Summon: 3 Triclaw beasts. When summoned: destroy the strongest enemy monster and add a Triclaw beast from your deck to your hand.' }),
+  tbrugal: M('Triclaw Rugal, Storm Sovereign', 5, 3000, 0, { extra: true, band: true, mats: 3, tribe: 'triclaw', onSummonQuell: true, text: 'Band Summon: 3 Triclaw beasts. When summoned: every enemy monster is negated this battle.' }),
+  tbgather: { name: 'Triclaw Rallying Call', type: 'spell', speed: 1, where: 'any', fx: 'tbgather', limit: 3, text: 'Add a Triclaw beast from your deck to your hand.' },
+  tbrise: { name: 'Triclaw Uprising', type: 'trap', speed: 2, fx: 'tbrise', limit: 2, text: 'Summon up to 2 Triclaw beasts from your graveyard.' },
   vbfrost: M('Vexblade Frostline', 4, 1700, 1200, { onSummonSearch: ['vbvolt', 'vbedge', 'vbover'], text: 'When summoned: add another Vexblade from your deck to your hand.' }),
   vbvolt: M('Vexblade Voltline', 4, 1800, 1000, { onSummonCall: ['vbfrost', 'vbedge', 'vbover'], text: 'When summoned: you may summon another Vexblade from your hand.' }),
   vbedge: M('Vexblade Edgeline', 4, 1900, 1400, { onSummonCallDeck: ['vbover'], text: 'When summoned: summon Vexblade Overline from your deck.' }),
@@ -1017,6 +1027,7 @@ DECKS.ashcoil = { label: 'Meta: Ashcoil (ember shrine)', src: Object.assign({}, 
 DECKS.houndline = { label: 'Meta: Houndline (patrol and negate)', src: Object.assign({}, HEROES[0], { deck: { hlpup: 3, hlguard: 3, hlhowl: 1, hlleash: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, rebootrejection: 2, recoil: 2, quickmend: 1, lastword: 1, bulwark: 2, veilfang: 2, shellback: 1 }, extra: ['hlchief', 'hlchief', 'hlchief', 'aurelion'] }) };
 DECKS.valorbrand = { label: 'Meta: Valorbrand (hand power)', src: Object.assign({}, HEROES[0], { deck: { vlsquire: 3, vlknight: 3, vlbanner: 1, vlchampion: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 2, veilfang: 2 }, extra: ['aurelion'] }) };
 DECKS.sealedtitan = { label: 'Meta: Sealed Titan (gather 5 pieces to win)', src: Object.assign({}, HEROES[0], { deck: { sealedtitan: 1, titanrarm: 1, titanlarm: 1, titanrleg: 1, titanlleg: 1, hearthkindling: 1, strictlesson: 1, greedlessurn: 1, twinfatepot: 1, dayofcalm: 1, pot: 1, shellback: 3, bulwark: 3, waboku: 2, negateattack: 2, drainingshield: 2, quickmend: 2 }, extra: ['aurelion'] }) };
+DECKS.triclaw = { label: 'Meta: Triclaw Band (Band Summons)', src: Object.assign({}, HEROES[0], { deck: { tbkitt: 3, tbnerva: 3, tbkerass: 3, tbfrak: 3, tbgather: 3, tbrise: 2, kuriboh: 2, traphole: 2, solemn: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1 }, extra: ['tbferri', 'tbferri', 'tbbear', 'tbbear', 'tbshur', 'tbshur', 'tbrugal'] }) };
 DECKS.pulsetune.src.extra.push('perfecthydradrive');
 DECKS.vexblade = { label: 'Meta: Vexblade (Stack Summons)', src: Object.assign({}, HEROES[0], { deck: { vbfrost: 3, vbvolt: 3, vbedge: 3, vbover: 3, vbcross: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, bulwark: 1, recoil: 1, lastword: 1 }, extra: ['vbbreak', 'vbbreak', 'vbtwin', 'vbtwin', 'aurelion'] }) };
 /* ---- deck builder: your own decks, saved on this device */
@@ -1706,6 +1717,8 @@ function stapleFx(h, fx) {
 }
 function glyphFx(h, fx) {
   if (stapleFx(h, fx)) return true;
+  if (fx === 'tbgather') { searchDeck(h, ['tbkitt', 'tbnerva', 'tbkerass', 'tbfrak'], 'Triclaw Rallying Call'); return true; }
+  if (fx === 'tbrise') { let n = 0; for (let k = 0; k < 2 && h.mons.includes(null); k++) { const i = h.gy.findIndex(c => CARDS[c.id] && CARDS[c.id].tribe === 'triclaw' && !CARDS[c.id].extra); if (i < 0) break; placeMon(h, h.gy.splice(i, 1)[0], 'atk', 'Uprising: '); n++; } if (!n) log('No Triclaw beasts in the graveyard.'); return true; }
   if (fx === 'acrise') { const sh = h.shrine || []; let n = 0; while (sh.length && h.mons.includes(null)) { placeMon(h, sh.shift(), 'atk', 'Rekindle: '); n++; } if (!n) log('The ember shrine is empty.'); return true; }
   if (fx === 'hlhowl') { const i = h.deck.findIndex(c => CARDS[c.id].hound && !CARDS[c.id].extra); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Rally Howl: '); else log('Rally Howl finds no hound.'); return true; }
   if (fx === 'vlbanner') { const n = Math.max(1, Math.floor(h.hand.filter(c => CARDS[c.id].valor).length / 2)); for (let k = 0; k < n; k++) drawCard(h, true); log(`Valorbrand Banner: draw ${n}.`); return true; }
@@ -1736,6 +1749,7 @@ function extraMats(h, d) {
   for (let mask = 1; mask < (1 << n); mask++) {
     const pick = f.filter((_, j) => mask & (1 << j)); if (pick.length < 2) continue;
     if (d.tune) { const tn = pick.filter(x => x.d.tuner).length; if (d.allTuners ? tn !== pick.length : tn !== 1) continue; if (pick.reduce((a, x) => a + levelOf(x.d), 0) !== levelOf(d)) continue; }
+    else if (d.band) { if (pick.length !== (d.mats || 2) || pick.some(x => x.d.extra || x.d.tribe !== d.tribe)) continue; }
     else if (d.stack) { if (pick.length !== (d.mats || 2) || pick.some(x => x.d.extra || levelOf(x.d) !== levelOf(d))) continue; }
     else continue;
     const cost = pick.reduce((a, x) => a + atkOf(h, x.m), 0); if (!best || cost < best.cost) best = { pick, cost };
@@ -1743,15 +1757,15 @@ function extraMats(h, d) {
   if (!best && d.totemStack) { const top = h.mons.map((m, i) => m ? { i, m, d: CARDS[m.id] } : null).filter(Boolean).filter(x => x.d.totemStack && x.m.id !== d.id).sort((p, q) => (q.m.mats || []).length - (p.m.mats || []).length)[0]; if (top) return [top]; }
   return best ? best.pick : null;
 }
-function extraReady(h) { return h.extra.filter(c => { const d = CARDS[c.id]; return d && (d.tune || d.stack) && extraMats(h, d); }); }
+function extraReady(h) { return h.extra.filter(c => { const d = CARDS[c.id]; return d && (d.tune || d.stack || d.band) && extraMats(h, d); }); }
 function extraSummon(h, exUid) {
   const ei = h.extra.findIndex(c => c.uid === exUid); if (ei < 0) return false; const d = CARDS[h.extra[ei].id];
   const pick = extraMats(h, d); if (!pick) { log(`Not the right monsters for ${d.name}.`); return false; }
   const c = h.extra.splice(ei, 1)[0], mats = [];
   pick.forEach(x => { h.mons[x.i] = null; burst(x.m.uid, 'shatter'); if (d.stack) { if (x.m.mats) { mats.push(...x.m.mats); x.m.mats = null; } mats.push({ uid: x.m.uid, id: x.m.id }); } else sendToGy(h, x.m); });
   const sl = h.mons.indexOf(null); h.mons[sl] = mkMon(c, 'atk'); if (d.stack) h.mons[sl].mats = mats;
-  const how = d.tune ? 'Tune Summons' : 'Stack Summons';
-  if (pick.length === 1) log(`${h.name} stacks ${d.name} on top of ${CARDS[pick[0].m.id].name} (${mats.length} cards underneath)!`); else log(`${h.name} ${how} ${d.name} using ${pick.map(x => CARDS[x.m.id].name).join(' + ')}!`); pop(d.name, 1, h.team, d.tune ? 'Tune Summon' : 'Stack Summon');
+  const how = d.tune ? 'Tune Summons' : d.band ? 'Band Summons' : 'Stack Summons';
+  if (pick.length === 1) log(`${h.name} stacks ${d.name} on top of ${CARDS[pick[0].m.id].name} (${mats.length} cards underneath)!`); else log(`${h.name} ${how} ${d.name} using ${pick.map(x => CARDS[x.m.id].name).join(' + ')}!`); pop(d.name, 1, h.team, d.tune ? 'Tune Summon' : d.band ? 'Band Summon' : 'Stack Summon');
   onSummon(h, h.mons[sl]); return true;
 }
 function extraSummonUi(exUid) { const h = G.mode === 'battle' ? hero(G.battle.turnOwner) : hero(ROAM && ROAM.meId()); if (!h) return; extraSummon(h, exUid); G.sheet = null; render(); }
@@ -2385,7 +2399,7 @@ function applyLink(L) {
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
     case 'reborn': rebornFor(h, fighters()); return;
     case 'rebornown': rebornFor(h, [h]); return;
-    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': case 'acrise': case 'hlhowl': case 'vlbanner': case 'kindling': case 'offerings': case 'lesson': case 'planet': case 'wager': case 'bannerduel': case 'standoff': case 'tuneground': case 'lonecrown': case 'voidcharge': glyphFx(h, L.eff); return;
+    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': case 'acrise': case 'tbgather': case 'tbrise': case 'hlhowl': case 'vlbanner': case 'kindling': case 'offerings': case 'lesson': case 'planet': case 'wager': case 'bannerduel': case 'standoff': case 'tuneground': case 'lonecrown': case 'voidcharge': glyphFx(h, L.eff); return;
     case 'tunecall': { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); return; }
     case 'bladecall': { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); return; }
     case 'pick3': { const top = h.deck.splice(-3); if (!top.length) return; top.sort((a, b) => (CARDS[b.id].atk || (CARDS[b.id].type !== 'monster' ? 1800 : 0)) - (CARDS[a.id].atk || (CARDS[a.id].type !== 'monster' ? 1800 : 0))); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); return; }
@@ -3009,7 +3023,7 @@ function render() { try { setTimeout(coachUI, 0); } catch (e) { }
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.4</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.5</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
