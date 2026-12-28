@@ -857,6 +857,13 @@ Object.assign(DUEL_CARDS, {
   ptremix: M('Pulse Tune Remix', 9, 3000, 2500, { extra: true, tune: true, allTuners: true, onSummonBreak: 2, text: 'Tune Summon (Level 9, all tuners). When Tune Summoned: destroy the 2 strongest enemy monsters.' }),
   kaltor: M('Chained Wyrm Kaltor', 10, 3300, 2800, { extra: true, tune: true, onSummonEat: 1, text: 'Tune Summon (Level 10: 1 tuner + any others). When Tune Summoned: the strongest enemy monster is dragged off to the graveyard.' }),
   // ---- Vexblade: Level 4 blade fighters that Stack Summon into Rank 4 bosses (2 Level-4 monsters stacked under it).
+  lgprim: M('Legion Herald Primera', 4, 1600, 1600, { legion: true, tuner: true, onSummonSearch: ['lgaux', 'lggarg', 'lgtrud', 'lgembl', 'lgstand'], text: 'Legion. Tuner. When summoned: add another Legion card from your deck to your hand. Legion monsters in your back row march onto the field at the start of your turn.' }),
+  lgaux: M('Legion Shieldbearer Auxila', 4, 1600, 1800, { legion: true, onSummonPost: 1, text: 'Legion. When summoned: place a Legion monster from your deck face-up in your back row as a standing order. It marches onto the field at the start of your turn.' }),
+  lggarg: M('Legion Gargoyle Sentry', 5, 2200, 1400, { legion: true, noTribute: true, onSummonPost: 1, text: 'Legion. Summon with no tribute. When summoned: place a Legion monster from your deck in your back row.' }),
+  lgtrud: M('Legion Trudea Vanguard', 8, 2800, 2000, { legion: true, onSummonBreak: 1, text: 'Legion. Tribute summon (or march in from your back row). When summoned: destroy the strongest enemy monster.' }),
+  lgleg: M('Legion Captain Legatia', 8, 3000, 2400, { extra: true, tune: true, legion: true, onSummonBreak: 1, onSummonPost: 1, text: 'Tune Summon (Level 8). When summoned: destroy the strongest enemy monster and place a Legion monster from your deck in your back row.' }),
+  lgembl: { name: 'Legion Emblem', type: 'spell', speed: 1, where: 'any', fx: 'lgembl', limit: 3, text: 'Place a Legion monster from your deck face-up in your back row. It marches onto the field at the start of your turn.' },
+  lgstand: { name: 'Stand Up, Legion!', type: 'spell', speed: 2, where: 'any', fx: 'lgstand', limit: 1, text: 'Quick. Every Legion monster in your back row marches onto the field right now, then draw 1.' },
   rnrise: M('Rift Nomad Riseheart', 7, 1500, 2100, { rift: true, noTribute: true, onSummonPeel: 3, text: 'Rift Nomad. Summon with no tribute. When summoned: banish the top 3 cards of every enemy deck.' }),
   rnogre: M('Rift Nomad Ogre Knight', 7, 2100, 1600, { rift: true, noTribute: true, onSummonPeel: 2, onSummonDraw: 1, text: 'Rift Nomad. Summon with no tribute. When summoned: draw 1 and banish the top 2 cards of every enemy deck.' }),
   rnunicorn: M('Rift Nomad Unicorn', 7, 2100, 1200, { rift: true, noTribute: true, onSummonGust: true, text: 'Rift Nomad. Summon with no tribute. When summoned: blow the strongest enemy monster back to its owner\'s hand.' }),
@@ -1038,6 +1045,7 @@ DECKS.ashcoil = { label: 'Meta: Ashcoil (ember shrine)', src: Object.assign({}, 
 DECKS.houndline = { label: 'Meta: Houndline (patrol and negate)', src: Object.assign({}, HEROES[0], { deck: { hlpup: 3, hlguard: 3, hlhowl: 1, hlleash: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, rebootrejection: 2, recoil: 2, quickmend: 1, lastword: 1, bulwark: 2, veilfang: 2, shellback: 1 }, extra: ['hlchief', 'hlchief', 'hlchief', 'aurelion'] }) };
 DECKS.valorbrand = { label: 'Meta: Valorbrand (hand power)', src: Object.assign({}, HEROES[0], { deck: { vlsquire: 3, vlknight: 3, vlbanner: 1, vlchampion: 3, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1, surge: 2, severance: 2, quickmend: 1, recoil: 1, lastword: 1, bulwark: 2, veilfang: 2 }, extra: ['aurelion'] }) };
 DECKS.sealedtitan = { label: 'Meta: Sealed Titan (gather 5 pieces to win)', src: Object.assign({}, HEROES[0], { deck: { sealedtitan: 1, titanrarm: 1, titanlarm: 1, titanrleg: 1, titanlleg: 1, hearthkindling: 1, strictlesson: 1, greedlessurn: 1, twinfatepot: 1, dayofcalm: 1, pot: 1, shellback: 3, bulwark: 3, waboku: 2, negateattack: 2, drainingshield: 2, quickmend: 2 }, extra: ['aurelion'] }) };
+DECKS.legion = { label: 'Meta: Legion (Centur-Ion-style back row)', src: Object.assign({}, HEROES[0], { deck: { lgprim: 3, lgaux: 3, lggarg: 2, lgtrud: 2, lgembl: 3, lgstand: 1, rnrise: 2, rnfenrir: 2, kuriboh: 2, solemn: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1 }, extra: ['lgleg', 'lgleg', 'lgleg', 'rnshangri', 'rnshangri', 'rnarise'] }) };
 DECKS.riftnomads = { label: 'Meta: Rift Nomads (Kashtira-style banish)', src: Object.assign({}, HEROES[0], { deck: { rnrise: 3, rnogre: 3, rnunicorn: 2, rnfenrir: 3, rnclaw: 2, rnprep: 3, rnbirth: 1, rnasc: 1, rnbang: 2, kuriboh: 2, solemn: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1 }, extra: ['rnshangri', 'rnshangri', 'rnarise', 'rnarise', 'vbbreak'] }) };
 DECKS.triclaw = { label: 'Meta: Triclaw Band (Band Summons)', src: Object.assign({}, HEROES[0], { deck: { tbkitt: 3, tbnerva: 3, tbkerass: 3, tbfrak: 3, tbgather: 3, tbrise: 2, kuriboh: 2, traphole: 2, solemn: 1, tempeststorm: 1, raigeki: 1, mirrorforce: 1, mst: 1, galerecall: 1, startitan: 1, swiftverdict: 1, greedlessurn: 1, hastyrevival: 1 }, extra: ['tbferri', 'tbferri', 'tbbear', 'tbbear', 'tbshur', 'tbshur', 'tbrugal'] }) };
 DECKS.pulsetune.src.extra.push('perfecthydradrive');
@@ -1667,6 +1675,7 @@ function onSummon(h, m) {
   if (d.onSummonEat && G.battle) { for (let k = 0; k < d.onSummonEat; k++) { let best = null; for (const e of enemies(h.id)) for (const fm of fieldMons(e)) { const a = atkOf(e, fm.mon); if (!best || a > best.a) best = { e, fm, a }; }
       if (!best) { if (!k) log(`${d.name}: no enemy monster to offer up.`); break; } const vm = best.fm.mon; fxSlot(vm.uid, 'Offered', '#ffb050'); burst(vm.uid, 'shatter'); clearMon(best.e, best.fm.ref); if (CARDS[vm.id].type === 'vanguard') best.e.extra.push({ uid: vm.uid, id: vm.id }); else sendToGy(best.e, vm); log(`${d.name} devours ${best.e.name}'s ${CARDS[vm.id].name}!`); }
     if (d.selfBurn) loseLP(h, d.selfBurn, d.name, false); }
+  if (d.onSummonPost) for (let k = 0; k < d.onSummonPost; k++) legionPost(h, d.name);
   if (d.regrant) grantSummon(h, d.name);
   if (d.onSummonBurn && G.battle) enemies(h.id).forEach(e => { log(`${d.name} bombards ${e.name} for ${d.onSummonBurn}.`); loseLP(e, d.onSummonBurn, d.name, false); });
   if (d.onSummonPeel && G.battle) enemies(h.id).forEach(e => { const got = e.deck.splice(-d.onSummonPeel); e.removed.push(...got); log(`${d.name} banishes ${got.length} cards off ${e.name}'s deck.`); });
@@ -1729,6 +1738,8 @@ function stapleFx(h, fx) {
 }
 function glyphFx(h, fx) {
   if (stapleFx(h, fx)) return true;
+  if (fx === 'lgembl') { legionPost(h, 'Legion Emblem'); return true; }
+  if (fx === 'lgstand') { const n = legionMarch(h, 'Stand Up, Legion!'); if (!n) log('No Legion monster waiting in the back row.'); drawCard(h, true); return true; }
   if (fx === 'rnprep') { searchDeck(h, ['rnrise', 'rnogre', 'rnunicorn', 'rnfenrir', 'rnclaw'], 'Rift Preparations'); return true; }
   if (fx === 'rnbirth') { const isR = c => CARDS[c.id] && CARDS[c.id].rift && !CARDS[c.id].extra; let i = h.gy.findIndex(isR), from = h.gy; if (i < 0) { from = h.removed || (h.removed = []); i = from.findIndex(isR); } if (i < 0 || !h.mons.includes(null)) { log('No Rift Nomad to bring back.'); return true; } placeMon(h, from.splice(i, 1)[0], 'atk', 'Rift Birth: '); return true; }
   if (fx === 'rnasc') { if (!fieldMons(h).some(x => CARDS[x.mon.id].rift)) { log('Rift Ascension needs a Rift Nomad on your field.'); return true; } enemies(h.id).forEach(e => { const n = e.hand.length; if (!n) return; e.deck.push(...e.hand.splice(0)); for (let i = e.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [e.deck[i], e.deck[j]] = [e.deck[j], e.deck[i]]; } for (let k = 0; k < Math.max(0, n - 1); k++) drawCard(e, true); log(`Rift Ascension: ${e.name}'s hand is torn into the rift (${n} cards, draws ${Math.max(0, n - 1)}).`); }); return true; }
@@ -1822,6 +1833,8 @@ function payDiscardLevel(h, d, c) {
   const i = h.hand.findIndex(x => x !== c && CARDS[x.id].type === 'monster' && levelOf(CARDS[x.id]) === d.discardLevel);
   if (i >= 0) { const x = h.hand.splice(i, 1)[0]; log(`${h.name} discards ${CARDS[x.id].name}.`); sendToGy(h, x); }
 }
+function legionPost(h, why) { const s = h.st.indexOf(null); if (s < 0) { log(`${why}: no free back-row zone.`); return false; } const i = h.deck.findIndex(c => CARDS[c.id] && CARDS[c.id].legion && !CARDS[c.id].extra && CARDS[c.id].type === 'monster'); if (i < 0) { log(`${why}: no Legion monster left in the deck.`); return false; } const c = h.deck.splice(i, 1)[0]; c.posted = true; h.st[s] = c; log(`${why}: ${CARDS[c.id].name} takes position in ${h.name}'s back row.`); return true; }
+function legionMarch(h, why) { let n = 0; h.st.forEach((c, i) => { if (!c || CARDS[c.id].type !== 'monster' || !h.mons.includes(null)) return; h.st[i] = null; delete c.posted; placeMon(h, c, 'atk', (why || 'March') + ': '); n++; }); return n; }
 function placeMon(h, card, stance, why) {
   const s = h.mons.indexOf(null); if (s < 0) return null;
   h.mons[s] = mkMon(card, stance); log(`${why || ''}${CARDS[card.id].name} is summoned.`); onSummon(h, h.mons[s]); return h.mons[s];
@@ -2033,6 +2046,7 @@ function startBattleTurn() {
   const h = hero(B.turnOwner);
   if (sideKey(h.id) !== B.lastSide) { fighters().forEach(x => fieldMons(x).forEach(({ mon }) => { mon.attacked = false; mon.boost = 0; mon.veilUsed = false; })); B.protect = {}; B.noDmg = {}; }
   B.lastSide = sideKey(h.id);
+  if (!h.isKing && h.st.some(c => c && CARDS[c.id].type === 'monster')) legionMarch(h, 'The Legion marches');
   B.normalSummoned = false; B.regrants = 0; B.sumCount = {}; B.attackedThisTurn = false; B.stepped = false; B.priority = null; B.ui = {}; B.phase = h.isKing ? 'main' : 'draw';
   turnBanner(h);
   if (!h.isKing) setTimeout(() => { if (G.battle === B && B.phase === 'draw') { banner('DRAW PHASE', h.team); render(); } }, T(900));
@@ -2120,7 +2134,7 @@ function activateSetCard(slot) {
     return addLink(hid, { name: d.name, speed: d.speed, kind: d.type === 'trap' ? 'trap' : 'spell', eff: effOf(d, c), card: c });
   }
 }
-function openTrapOk(h, c) { const d = CARDS[c.id]; if (c.setTag === G.turnTag) return false; if (d.negate || d.cond) return false; return playableNow(h, d, c); }
+function openTrapOk(h, c) { const d = CARDS[c.id]; if (d.type === 'monster') return false; if (c.setTag === G.turnTag) return false; if (d.negate || d.cond) return false; return playableNow(h, d, c); }
 
 function battleAbilityOk(h) {
   const ab = h.def.ability; if (h.abilityCd > 0 || !canOpen(h.id)) return false;
@@ -2262,7 +2276,7 @@ function responses(hid) {
     out.push({ kind: 'hand', uid: c.uid, id: c.id, speed: d.speed, label: d.name });
   });
   h.st.forEach((c, i) => {
-    if (!c) return; const d = CARDS[c.id];
+    if (!c) return; const d = CARDS[c.id]; if (d.type === 'monster') return;
     if (d.speed < ms || c.setTag === G.turnTag) return;
     if (!okCard(h, d, c)) return;
     out.push({ kind: 'trap', slot: i, id: c.id, speed: d.speed, label: d.name + ' (set)' });
@@ -2415,7 +2429,7 @@ function applyLink(L) {
     case 'knives': { const list = enemies(L.owner).flatMap(e => fieldMons(e).map(x => ({ e, ...x }))).sort((p, q) => atkOf(q.e, q.mon) - atkOf(p.e, p.mon)); if (list.length) destroyMon(list[0].e, list[0].ref, false); return; }
     case 'reborn': rebornFor(h, fighters()); return;
     case 'rebornown': rebornFor(h, [h]); return;
-    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': case 'acrise': case 'tbgather': case 'tbrise': case 'rnprep': case 'rnbirth': case 'rnasc': case 'rnbang': case 'hlhowl': case 'vlbanner': case 'kindling': case 'offerings': case 'lesson': case 'planet': case 'wager': case 'bannerduel': case 'standoff': case 'tuneground': case 'lonecrown': case 'voidcharge': glyphFx(h, L.eff); return;
+    case 'glyphpeel': case 'glyphecho': case 'glyphweave': case 'emwnest': case 'emwroar': case 'tmhowl': case 'ibforge': case 'sdmap': case 'sdgust': case 'acrise': case 'tbgather': case 'tbrise': case 'lgembl': case 'lgstand': case 'rnprep': case 'rnbirth': case 'rnasc': case 'rnbang': case 'hlhowl': case 'vlbanner': case 'kindling': case 'offerings': case 'lesson': case 'planet': case 'wager': case 'bannerduel': case 'standoff': case 'tuneground': case 'lonecrown': case 'voidcharge': glyphFx(h, L.eff); return;
     case 'tunecall': { const i = h.deck.findIndex(c => CARDS[c.id].tuner && c.id.startsWith('pt') && levelOf(CARDS[c.id]) <= 3); if (i >= 0 && h.mons.includes(null)) placeMon(h, h.deck.splice(i, 1)[0], 'atk', 'Harmony Drop: '); else log('Harmony Drop finds no tuner.'); return; }
     case 'bladecall': { searchDeck(h, ['vbfrost', 'vbvolt', 'vbedge', 'vbover'], 'Vexblade Crossroads'); return; }
     case 'pick3': { const top = h.deck.splice(-3); if (!top.length) return; top.sort((a, b) => (CARDS[b.id].atk || (CARDS[b.id].type !== 'monster' ? 1800 : 0)) - (CARDS[a.id].atk || (CARDS[a.id].type !== 'monster' ? 1800 : 0))); h.hand.push(top.shift()); h.deck.push(...top); shuffle(h.deck); log(`${h.name} picks 1 of the top 3.`); return; }
@@ -3039,7 +3053,7 @@ function render() { try { setTimeout(coachUI, 0); } catch (e) { }
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.6</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.7</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
