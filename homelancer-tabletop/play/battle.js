@@ -14,7 +14,7 @@ const N = {
 const LOAD = () => ({ missiles: true, super: false, jam: false, nuke: false }), load = p => p.on = p.on || LOAD();
 // what a wing carries: a missile launcher or its own cannon. Lose the wing and it's gone, and the mech's arm on that side with it (owner)
 const arm = (p, i) => !(p.wings || [1, 1])[i] ? null : (p.use || [])[i] === 'gun' && (p.guns || [])[i] ? 'gun' : (p.racks || [1, 1])[i] ? 'rack' : null;
-const tubes = p => { const t = D.MARKS[p.mark].tubes, n = [t - (t >> 1), t >> 1]; return n.reduce((a, v, i) => a + (arm(p, i) === 'rack' ? v : 0), 0); };
+const tubes = p => { const t = p.tubesTop || D.MARKS[p.mark].tubes, n = [t - (t >> 1), t >> 1]; return n.reduce((a, v, i) => a + (arm(p, i) === 'rack' ? v : 0), 0); };
 const wingDice = g => [g.tier + 1, H.GUNS[g.type].s], mechGun = p => N.mech[Math.min(2, p.mech || 0)];
 function ready(p) {                                                              // what goes out if you attack now
   const o = load(p), c = []; if (p.form === 'mech') c.push({ w: 'mech', n: 'Mech cannon', type: 'laser', dice: mechGun(p) }); else c.push({ w: 'core', n: 'Core cannon', type: p.gun.type, dice: H.gunDice(p.gun) });

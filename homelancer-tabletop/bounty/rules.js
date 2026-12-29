@@ -10,7 +10,7 @@ const TIER = ['Mk I', 'Mk II', 'Mk III'], GUNS = {                              
 }, SHOTS = { regular: [3, 6], super: [4, 8], nuke: [6, 10] };
 const gunDice = g => [g.tier + 2, GUNS[g.type].s], gunName = g => GUNS[g.type].n + ' ' + TIER[g.tier], words = ([n, s]) => n + 'd' + s;
 // first-pass numbers, not yet approved by the owner: life by mark, boss life and guns, kits
-const LIFE = [{ shield: 20, hull: 40 }, { shield: 30, hull: 60 }, { shield: 40, hull: 80 }], BOSS = [{ hp: 30, gun: [2, 6] }, { hp: 50, gun: [3, 6] }, { hp: 80, gun: [3, 8] }, { hp: 120, gun: [4, 8] }], KIT = 20, full = p => ({ shield: LIFE[p.mark].shield + 10 * (p.gen || 0), hull: LIFE[p.mark].hull });   // each shield generator adds 10
+const LIFE = [{ shield: 20, hull: 40 }, { shield: 30, hull: 60 }, { shield: 40, hull: 80 }], BOSS = [{ hp: 30, gun: [2, 6] }, { hp: 50, gun: [3, 6] }, { hp: 80, gun: [3, 8] }, { hp: 120, gun: [4, 8] }], KIT = 20, full = p => p.top ? { ...p.top } : ({ shield: LIFE[p.mark].shield + 10 * (p.gen || 0), hull: LIFE[p.mark].hull });   // each shield generator adds 10
 // One shot on a ship: the shield takes it first, and what gets through hits the hull. Each kind of weapon is better at one or the other (owner, Dec 27, 2026)
 function strikes(p, dmg, kind) {
   const a = N.against[kind] || N.against.laser, e = { shield: 0, hull: 0 }; let left = dmg; if (p.shield > 0) { const s = Math.round(left * a.shield); e.shield = Math.min(p.shield, s); p.shield -= e.shield; left = s > e.shield ? (s - e.shield) / a.shield : 0; }

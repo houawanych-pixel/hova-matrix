@@ -44,6 +44,9 @@ function make(MAP, C, CARDS, MAPS, R) {
   function hurt(G, n) { G.dmg += n; if (G.dmg < life(G)) return false; [G.sys, G.st] = G.last; G.dmg = Math.floor(life(G) / 2); G.foe = null; G.job = null; G.day++; G.lostN = (G.lostN || 0) + 1; return true; }
   function fight(G) { if (!G.foe) return null; const e = toss(G, { need: hitNeed(G) }); e.hit = e.die >= e.need; if (e.hit) { G.foe = null; G.credits += e.got = 500; } else if (!(e.saved = guard(G))) { e.lost = MISS; e.dead = hurt(G, MISS); } return e; }
   function boost(G) { if (!G.foe || !G.boosts) return false; G.boosts--; G.foe = null; return true; }
+  // ---- a ship battle (war.js) is over
+  function warWon(G, job) { if (job) { G.job.stage = 'back'; return { job: G.job }; } G.foe = null; G.credits += 500; return { got: 500 }; }
+  const warLost = G => { hurt(G, 1e6); return { dead: true }; };
   function heal(G) { if (!G.kits || !G.dmg) return 0; G.kits--; const n = Math.min(20, G.dmg); G.dmg -= n; return n; }
   const belt = G => S(G.sys).i.find(i => i.k === 'b');
   function mine(G) { if (!belt(G) || G.st !== null || G.foe || G.mined === G.sys + G.day) return null; G.mined = G.sys + G.day; const e = { die: d6(G) }; if (e.die === 1) { G.foe = { n: 'Pirates' }; e.foe = G.foe; } else G.credits += e.got = e.die === 6 ? 1000 : e.die * 100; return e; }                         // first pass
@@ -108,7 +111,7 @@ function make(MAP, C, CARDS, MAPS, R) {
   function unpack(s) {
     const G = JSON.parse(s, (k, v) => v && v.$set ? new Set(v.$set) : v && v.$map ? new Map(v.$map) : v), r = G.run; if (r) { r.rnd = Math.random; const own = r.cards; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARDS.find(c => c.id === src), id, src }; } for (const q of r.placed) if (!r.cards[q.id]) r.cards[q.id] = CARDS.find(c => c.id === q.id); } return fit(G);
   }
-  return { fit, slots, has, ready, equip, wear, arcOf, ab, stars, star, power, seen, CH, LIVE, game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, think, pack, unpack, LEADERS, blocOf };
+  return { fit, slots, has, ready, equip, wear, arcOf, ab, stars, star, power, seen, CH, LIVE, game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, warWon, warLost, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, think, pack, unpack, LEADERS, blocOf };
 }
 const api = { make, HOME, BLOC, RIVAL };
 if (typeof module !== 'undefined') module.exports = api; else root.CAMPAIGN = api;
