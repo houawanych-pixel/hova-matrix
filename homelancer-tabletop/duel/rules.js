@@ -27,9 +27,9 @@ function fire(G, n, big) {                                                      
   const u = me(G); if (!canFire(G) || (n ? n > Math.min(u.tubes, u.missiles) : Math.min(u.tubes, u.missiles) > 0)) return null;
   if (big && !(u[big + 's'] > 0)) return null; G.acted = G.moved = true; u.missiles -= n; if (big) u[big + 's']--; return { n: n || 1, m: n, guns: !n && big !== 'super', big, cover: hidden(G, foe(G)) };
 }
-const inbound = shot => shot.guns ? 0 : shot.m + (shot.big === 'super' ? 1 : 0);
-function drop(G, shot, m) {                                                                  // one mine stops one missile. The Super Missile is stopped first. Nothing stops a nuke but a boost
-  const b = foe(G); m = Math.max(0, Math.min(m, b.mines, inbound(shot))); b.mines -= m; shot.mined = m; shot.stopped = shot.big === 'super' && m > 0; if (shot.stopped) m--; shot.left = Math.max(0, shot.m - m); return shot;
+const inbound = shot => shot.guns ? 0 : Math.ceil(shot.m / H.N.mineStops) + (shot.big === 'super' ? 1 : 0);      // how many mines do any good
+function drop(G, shot, m) {                                                                  // one mine destroys two missiles. The Super Missile is stopped first. Nothing stops a nuke but a boost
+  const b = foe(G); m = Math.max(0, Math.min(m, b.mines, inbound(shot))); b.mines -= m; shot.mined = m; shot.stopped = shot.big === 'super' && m > 0; if (shot.stopped) m--; shot.left = Math.max(0, shot.m - m * H.N.mineStops); return shot;
 }
 function land(shot, d, gun) {                                                                // 3d6 for every missile that gets past the mines, plus the cannon
   shot.rolls = shot.guns ? [] : Array.from({ length: shot.left }, () => H.toss(d, H.SHOTS.regular)); shot.rolls.push(shot.cannon = H.toss(d, H.gunDice(gun))); shot.gun = gun.type; if (shot.big === 'super' && !shot.stopped) shot.rolls.push(shot.boom = H.toss(d, H.SHOTS.super)); const t = H.sum(shot.rolls.map(H.sum)); shot.dmg = shot.cover ? Math.ceil(t / 2) : t; return shot;
