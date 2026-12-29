@@ -7,6 +7,8 @@
 const SIDE = ['N', 'E', 'S', 'W'], KEYS = ['Y', 'O', 'R', 'P'], NAME = { B: 'boss', Y: 'yellow', O: 'orange', R: 'red', P: 'purple' }, LIFE = 4, SLOTS = 8, BOMB = 30, ROCKET = 50, MECH = 30, SHAPES = ['triangle', 'circle'];
 const many = o => Object.entries(o).flatMap(([k, n]) => Array(n).fill(k));
 const PILE = many({ care: 2, grenade: 3, rocket: 3, triangle: 1, circle: 1, credits: 2, alarm: 3, empty: 1 }), PRIZES = ['rifle', 'charge', 'belt'], CREDITS = 500;
+// Searching (owner, Dec 29, 2026): a room holds what that kind of room would hold, and often there's nothing. Roll the die. 1 sets off the alarm; most numbers find nothing. What the good numbers find, by kind of room (first pass):
+const FINDS = [[/Workshop|Weapon|Machine Shop|Vehicle/, 'weapons', { 5: 'grenade', 6: 'rocket' }], [/Cargo|Hangar|Store|Loading/, 'crates', { 5: 'grenade', 6: 'care' }], [/Barracks|Crew|Lounge|Security/, 'lockers', { 5: 'credits', 6: 'grenade' }], [/Mess|Galley|Canteen|Lobby/, 'shelves', { 6: 'care' }], [/Engineering|Plant|Coolant|Sensors|Operations|Bio Lab|Customs/, 'desks', { 6: 'credits' }]], finds = c => FINDS.find(f => f[0].test(c.name)) || null;   // halls and passages have nothing to search
 const START = many({ care: 1, grenade: 1 }), SHIP = many({ gun: 1, stealth: 1, grenade: 1 }), SLOT = { launcher: 2, rifle: 0, belt: 0, triangle: 0, circle: 0 };            // your pack, and what waits in your ship
 // lasers: your roll times ten, plus this
 const GUNS = { laser: { n: 'Laser', plus: 0 }, gun: { n: 'Gunnar Rifle', plus: 10 }, rifle: { n: 'Rail Rifle', plus: 20 } };
@@ -49,7 +51,7 @@ const HALLS = [0, 3, 4, 5, 6], HALL = [0, '23', '23', '21', '21', '22', '28'], W
 function equip(G, k) { if (!k) return G; Object.assign(G, { life: LIFE + k.suit, max: LIFE + k.suit, carry: k.suit + 1, brought: 0, arm: ['laser', 'gun', 'rifle'][k.arm], mech: k.mech, plate: k.mech + 1 }); if (k.arm) G.ship = G.ship.map(i => i === 'gun' ? 'care' : i); return G; }
 function game(cards, deck, job, gap, rnd = Math.random, tier = 0, map = null, kit = null) {
   const [place, who] = deck.split('-'), crewOf = who || (LETTER[deck] ? deck : undefined), all = cards.filter(c => c.deck === place), is = k => all.find(c => c.kind === k), mix = f => shuffle(all.filter(c => c.kind === 'room' && f(c)).map(c => c.id), rnd), letter = all[0].id[0];
-  const ways = map && map.l || [], site = map && map.key || null; if (map && map.p) map = map.p; const G = { ace: shuffle(['vexa', 'garrik', 'nyx'], rnd)[0], cards: Object.fromEntries(all.map(c => [c.id, c])), deck, place: place === 'base' ? 'base' : 'ship', tier, job, gap, side: crewOf, noship: tier > 1, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), chief: LEADER[job] || Object.keys(FOES).find(k => FOES[k].boss === (crewOf || place)), layers: [], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [], n: 0 };
+  const ways = map && map.l || [], site = map && map.key || null; if (map && map.p) map = map.p; const G = { ace: shuffle(['vexa', 'garrik', 'nyx'], rnd)[0], cards: Object.fromEntries(all.map(c => [c.id, c])), deck, place: place === 'base' ? 'base' : 'ship', tier, job, gap, side: crewOf, foot: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => !f.boss && !f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), mechs: shuffle(many(Object.fromEntries(Object.entries(FOES).filter(([, f]) => f.mech && f.side === crewOf).map(([k, f]) => [k, f.copies]))), rnd), chief: LEADER[job] || Object.keys(FOES).find(k => FOES[k].boss === (crewOf || place)), layers: [], placed: [], state: {}, pile: shuffle(PILE, rnd), prizes: shuffle(PRIZES, rnd), keys: [], items: [...START], ship: [...SHIP], life: LIFE, max: LIFE, credits: 0, goal: false, over: null, fight: null, turns: 1, acted: false, rnd, jam: new Set(), lifts: [], n: 0 };
   if (map) {                                                                    // the set map (owner, Dec 25, 2026): every ship and facility is its own place. The same colors, keys and guards as the rolled game, but the halls and rooms stay put
     G.fixed = G.dice = true; G.soldiers = new Map(); G.links = ways; G.site = site; if (!map.some(m => m[0] === '25')) G.keys.push('Y'); G.layers = [0, 1, 2, 3, 4].map(() => ({ halls: 0, cards: [] })); const deep = Math.max(...map.map(m => m[4])), zone = map.find(m => m[0] === is(job)?.id.slice(1)); G.last = zone && !LEADER[job] ? zone[4] : deep; if (job === 'visit') { G.peace = G.stocked = true; G.ship = []; if (!map.length) lay(G, is('start').id, { x: 0, y: 0, r: 0, L: 1 }); }
     for (const [i, x, y, r, L] of map) { const far = /^[A-Z]/.test(i), src = far ? i : letter + i.split('#')[0], id = far ? i : letter + i, c = G.cards[src] = G.cards[src] || cards.find(q => q.id === src); if (id !== src) G.cards[id] = { ...c, id, src }; if (!G.peace && (c.kind === 'hall' || c.kind === 'room' && !c.guard && !c.kitroom && L > 1 && rnd() < .5)) { const n = WATCH[L][die(G)]; if (n) G.soldiers.set(id, n); } lay(G, id, { x, y, r, L }); }
@@ -174,7 +176,7 @@ function odds(G) {                                                              
 const S = f => f.life >= 50 && !f.mech && !f.boss;                               // rank S, not the last boss
 function down(G) {
   const f = G.fight, s = G.state[f.id]; s.guards--; if (s.guards > 0) { f.e = foe(G, s.foe); f.n = s.guards; return { more: s.guards }; } s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) { G.bossDown = true; if (LEADER[G.job]) { G.goal = true; if (G.dice) return { boss: true, captured: true }; } } if (G.dice) got = !f.boss && !f.alarm && !G.soldiers.has(f.id) ? s.L === G.last ? 'P' : KEYS[s.L] : null; else if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got && !G.keys.includes(got)) G.keys.push(got);
-  const drop = !f.alarm && S(FOES[f.e.k]); if (drop) ['rocket', 'rocket'].forEach(i => gain(G, i)); let piece = null; if (G.dice && got && (s.L === 1 || s.L === 2)) { piece = SHAPES[s.L - 1]; gain(G, piece); }   // rank S leaves two rockets
+  const drop = !f.alarm && S(FOES[f.e.k]); if (drop) gain(G, 'rocket'); let piece = null; if (G.dice && got && (s.L === 1 || s.L === 2)) { piece = SHAPES[s.L - 1]; gain(G, piece); }   // rank S leaves a rocket
   // yellow's guard has one piece for the safe, orange's the other
   return { key: got, piece, drop, boss: f.boss, captured: f.boss && !!LEADER[G.job] };
 }
@@ -192,11 +194,14 @@ function flee(G) {                                                              
   const o = odds(G); if (!o) return null; const e = G.fight.e; G.life = Math.max(0, G.life - o.cost); if (!G.life) { G.over = 'lost'; G.fight = null; } else back(G); return { t: 'flee', n: o.cost, e };
 }
 function enter(G) {                                                              // what happens in the room you just walked into
-  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen && !c.tile && !G.peace) G.acted = true; s.seen = true; if (s.guards > 0) return face(G);
+  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen && !c.tile && !G.peace) G.acted = true; if (!s.seen) G.out = true; s.seen = true; if (s.guards > 0) return face(G);
   if (c.kind === 'start' && G.goal && key(G.at) === key(G.home)) { G.over = 'win'; return { t: 'win' }; } return null;
 }
 // ---- your pack and your ship
-const docked = G => !G.over && !G.fight && spot(G).kind === 'start' && (!G.noship || !G.left);
+const docked = G => !G.over && !G.fight && spot(G).kind === 'start';                 // your ship waits for you, on every mission (owner, Dec 29, 2026)
+// Back at your ship you can patch up and restock (owner, Dec 29, 2026): full HP, your mech repaired, and the locker filled up again. It takes your turn, and the locker only fills after you've been out to a new room.
+const LOCKER = G => ['care', 'grenade', ...(G.items.includes('launcher') || G.ship.includes('launcher') ? ['rocket', 'rocket'] : [])], canRest = G => docked(G) && !G.peace && !!G.left && !G.acted && (G.life < G.max || !!G.out || (G.plate || 0) < (G.mech === undefined ? 0 : G.mech + 1));
+function rest(G) { if (!canRest(G)) return null; const n = G.max - G.life, got = []; G.life = G.max; if (G.mech !== undefined) G.plate = G.mech + 1; if (G.out) { for (const i of new Set(LOCKER(G))) { const want = LOCKER(G).filter(k => k === i).length; while (G.ship.filter(k => k === i).length < want) { G.ship.push(i); got.push(i); } } G.brought = 0; } G.out = false; G.stocked = false; G.acted = true; return { t: 'rest', n, got }; }
 const hands = G => G.carry ? G.carry - G.brought : 99;                              // how many more things you can bring in
 function load(G, i) { const k = G.ship.indexOf(i); if (!docked(G) || k < 0 || !room(G, i) || hands(G) < 1) return false; if (G.carry) G.brought++; G.ship.splice(k, 1); G.items.push(i); return true; }
 function store(G, i) { if (!docked(G) || !spend(G, i)) return false; if (G.carry) G.brought = Math.max(0, G.brought - 1); G.ship.push(i); return true; }
@@ -211,14 +216,15 @@ function use(G, i) {
   if (G.over) return null; if (i === 'care') { if (G.life >= G.max || !spend(G, i)) return null; G.life++; return { t: 'care' }; }
   return null;
 }
-function lootable(G) { const c = spot(G); if (!c || G.peace || G.fight || G.over) return null; const s = G.state[c.id]; if (c.kind === 'safe') return s.done ? null : { t: 'safe', ok: SHAPES.every(k => G.items.includes(k)), need: SHAPES.filter(k => !G.items.includes(k)) }; if (c.kind === 'loot') return s.done ? null : { t: 'armory' }; if (c.kind === G.job) return G.goal ? null : { t: 'goal' }; if (c.kitroom && !s.searched) return { t: 'medbay' }; if ((c.kind === 'room' || c.src && c.src.endsWith('28')) && !s.searched) return { t: 'search' }; return null; }
+const searchable = c => c.kind === 'room' && !c.kitroom && !!finds(c);
+function lootable(G) { const c = spot(G); if (!c || G.peace || G.fight || G.over) return null; const s = G.state[c.id]; if (c.kind === 'safe') return s.done ? null : { t: 'safe', ok: SHAPES.every(k => G.items.includes(k)), need: SHAPES.filter(k => !G.items.includes(k)) }; if (c.kind === 'loot') return s.done ? null : { t: 'armory' }; if (c.kind === G.job) return G.goal ? null : { t: 'goal' }; if (c.kitroom) return s.searched || s.guards ? null : { t: 'medbay', full: G.life >= G.max }; if (searchable(c) && !s.searched) return { t: 'search', what: finds(c)[1] }; return null; }
 function loot(G) {
   const l = lootable(G); if (!l) return null; const c = spot(G), s = G.state[c.id]; if (l.t === 'safe' && !l.ok) return null;                                                      // everything in a room is free: a new room is your action
-  if (l.t === 'safe') { SHAPES.forEach(k => spend(G, k)); s.done = true; const g = G.prizes.shift(); gain(G, g); if (g === 'belt') { G.max += 2; G.life += 2; } return { t: 'safe', got: g }; }
+  if (l.t === 'medbay' && l.full) return null; if (l.t === 'safe') { SHAPES.forEach(k => spend(G, k)); s.done = true; const g = G.prizes.shift(); gain(G, g); if (g === 'belt') { G.max += 2; G.life += 2; } return { t: 'safe', got: g }; }
   if (l.t === 'armory') { s.done = true; ['launcher', 'rocket', 'rocket'].forEach(i => gain(G, i)); return { t: 'armory', got: 'launcher' }; }
   if (l.t === 'goal') { G.goal = true; return { t: 'goal' }; }
-  s.searched = true; if (l.t === 'medbay') { gain(G, 'care'); return { t: 'medbay', got: 'care' }; }
-  const g = G.pile.shift() || 'empty'; let full = false; if (g === 'credits') G.credits += CREDITS; else if (g === 'alarm') { s.guards = 1; face(G, true); } else if (g !== 'empty') full = !gain(G, g); return { t: 'search', got: g, full };
+  s.searched = true; if (l.t === 'medbay') { const n = G.max - G.life; G.life = G.max; return { t: 'medbay', n }; }                    // the medbay patches you all the way up, once: it stays there until you need it
+  const roll = die(G), g = roll === 1 ? 'alarm' : finds(c)[2][roll] || 'empty'; let full = false; if (g === 'credits') G.credits += CREDITS; else if (g === 'alarm') { s.guards = 1; face(G, true); } else if (g !== 'empty') full = !gain(G, g); return { t: 'search', got: g, full, roll };
 }
 function blast(G, d) { if (!d || d.link === 'lift' || !d.lock || d.lock === 'B' || !spend(G, 'charge')) return false; for (const q of [d, ...(d.stops || []).map(s => s.e)]) (G.opened = G.opened || new Set()).add(key([q.x, q.y])); G.acted = true; return true; }
 const locked = G => doors(G).filter(d => (d.to || !d.shut) && d.lock && !pass(G, d) && mine(G, d));
@@ -227,14 +233,15 @@ function plan(G) {
   if (G.over) return null; if (G.life < G.max && G.items.includes('care') && G.life <= 2) return { do: 'use', i: 'care' };
   if (G.fight) { const o = odds(G), e = G.fight.e; if (canSneak(G)) return { do: 'sneak' }; if (o.need < 3) return { do: 'fire' }; if (o.rocket && (e.life > BOMB || !o.bomb)) return { do: 'rocket' }; if (o.bomb && (e.life <= BOMB || o.need > 4)) return { do: 'bomb' }; return { do: 'fire' }; }
   const s0 = G.state[here(G).id]; for (const i of s0.floor) if (room(G, i) && !(i === 'rocket' && !G.items.includes('launcher')) && !(i === 'grenade' && s0.floor.includes('launcher')) && !(i === 'grenade' && G.items.includes('launcher') && s0.floor.includes('rocket'))) return { do: 'take', i }; for (const i of s0.floor) if (i === 'launcher' || i === 'rocket' && G.items.includes('launcher')) for (const x of ['grenade', ...(i === 'launcher' ? ['rocket'] : [])]) if (G.items.includes(x)) return { do: 'leave', i: x };
-  if (docked(G) && !G.stocked) return { do: 'stock' };
-  const l = lootable(G); if (l && (l.t !== 'safe' || l.ok)) return { do: 'loot' };
+  if (canRest(G) && (G.life <= G.max / 2 || G.out && G.life < G.max)) return { do: 'rest' }; if (docked(G) && !G.stocked) return { do: 'stock' };
+  const l = lootable(G); if (l && (l.t !== 'safe' || l.ok) && (l.t !== 'medbay' || G.life < G.max - 1)) return { do: 'loot' };
   if (!G.goal) { const o = openable(G); if (o.length) return { do: 'open', d: o[0] }; }
   if (!G.goal && !G.acted && noDoors(G)) return { do: 'lift' };
   const far = reach(G), D = doors(G), aims = [];
-  if (G.goal) aims.push([G.home, 0]); else {
+  const hurt = G.life <= 2 && !G.items.includes('care') && G.left && spot(G).kind !== 'start'; if (hurt) { for (const p of G.placed) if (G.cards[p.id].kitroom && G.state[p.id].seen && !G.state[p.id].searched) doors(G).filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, 0]))); if (G.life < G.max) aims.push([G.home, 0]); }
+  if (G.goal) aims.push([G.home, 0]); else if (!hurt || !aims.some(a => far.has(key(a[0])))) {
     for (const d of D) { if (d.link) { for (const q of d.stops) if (can(G, q.lock) && (!G.state[q.e.id].seen || G.state[q.e.id].guards)) aims.push([sides(q.e)[0], G.state[q.e.id].guards ? 40 : 0]); continue; } if (!d.to && !d.shut && pass(G, d)) sides(d).forEach(s => aims.push([s, 6])); if (d.to && (!G.state[d.to].seen || G.state[d.to].guards) && can(G, d.lock)) { const e = D.find(q => q.id === d.to && q.x === d.x && q.y === d.y); sides(e).forEach(s => aims.push([s, G.fixed && G.state[d.to].guards && !G.state[d.to].boss && G.keys.length > 2 ? 40 : 0])); } }
-    for (const p of G.placed) { const q = G.cards[p.id], s = G.state[p.id]; if (!s.guards && (q.kind === G.job || q.kind === 'loot' && !s.done || (q.kind === 'room' || q.src && q.src.endsWith('28')) && !s.searched || q.kind === 'safe' && !s.done && SHAPES.every(k => G.items.includes(k)))) D.filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, q.kind === G.job ? -50 : 0]))); }
+    for (const p of G.placed) { const q = G.cards[p.id], s = G.state[p.id]; if (!s.guards && (q.kind === G.job || q.kind === 'loot' && !s.done || (q.kitroom ? !s.searched && G.life < G.max - 1 : searchable(q) && !s.searched) || q.kind === 'safe' && !s.done && SHAPES.every(k => G.items.includes(k)))) D.filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, q.kind === G.job ? -50 : 0]))); }
     for (const l of G.lifts) if (!G.state[cardAt(G, ...l[1]).id].seen) aims.push([l[1], 0]); for (const v of drops(G)) if (!G.state[v.to].seen || G.state[v.to].guards) aims.push([v.land, 4]);
   }
   if (!G.goal && G.acted && aims.some(a => key(a[0]) === key(G.at))) return { do: 'end' };
@@ -242,6 +249,6 @@ function plan(G) {
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { seal, setmap, hull, place, siteName, HULL, FAR, floorAt, floorOf, floors, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, hands, leave, take, stock, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { seal, setmap, hull, place, siteName, HULL, FAR, floorAt, floorOf, floors, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, hands, leave, take, stock, rest, canRest, searchable, finds, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);

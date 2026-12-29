@@ -1,5 +1,6 @@
 # The Bio Weapon: our own alien, sculpted from swept muscle shapes, fused, wrinkled and rendered. python3 creature.py <out.png> <samples> <size>
-import bpy,math,sys,random
+import bpy,math,sys,random,os
+FM=int(os.environ.get('BIO_FORM','1')); GL={1:(.1,.9,.3),2:(1,.42,.04),3:(1,.05,.03)}[FM]; EY={1:(.6,1,.3),2:(1,.7,.15),3:(1,.2,.1)}[FM]   # it changes when it gets away (owner, Dec 29, 2026): green, then orange with twice the spikes, then red with four great arms
 from mathutils import Vector,Matrix,noise
 OUT,SM,SZ=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
@@ -31,7 +32,7 @@ def mat(n,c,r,m=0,em=None,sub=0,bump=0):
         L=N.links; t=N.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=9; t.inputs['Detail'].default_value=8; v=N.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=22; g=N.nodes.new('ShaderNodeMath'); g.operation='MULTIPLY_ADD'; g.inputs[1].default_value=.7; L.new(v.outputs['Distance'],g.inputs[0]); L.new(t.outputs['Fac'],g.inputs[2]); u=N.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value=bump; u.inputs['Distance'].default_value=.035; L.new(g.outputs[0],u.inputs['Height']); L.new(u.outputs[0],b.inputs['Normal'])
         q=N.nodes.new('ShaderNodeValToRGB'); q.color_ramp.elements[0].position=.38; q.color_ramp.elements[0].color=(c[0]*.25,c[1]*.25,c[2]*.3,1); q.color_ramp.elements[1].position=.68; q.color_ramp.elements[1].color=(c[0]*1.9,c[1]*1.7,c[2]*1.6,1); L.new(t.outputs['Fac'],q.inputs[0]); L.new(q.outputs[0],b.inputs['Base Color'])
     return a
-skin=mat('skin',(.075,.05,.095),.36,bump=.9); bone=mat('bone',(.42,.34,.26),.38,bump=.35); claw=mat('claw',(.05,.04,.045),.2,.1); glow=mat('glow',(.1,.9,.3),.3,em=((.08,1,.22),2.6)); eye=mat('eye',(.6,1,.3),.2,em=((.35,1,.08),5)); gum=mat('gum',(.30,.03,.07),.2,bump=.4)
+skin=mat('skin',{1:(.075,.05,.095),2:(.10,.05,.035),3:(.11,.018,.022)}[FM],.36,bump=.9); bone=mat('bone',(.42,.34,.26),.38,bump=.35); claw=mat('claw',(.05,.04,.045),.2,.1); glow=mat('glow',GL,.3,em=((.08,1,.22) if FM==1 else GL,2.6 if FM==1 else 4)); eye=mat('eye',EY,.2,em=((.35,1,.08) if FM==1 else GL,5)); gum=mat('gum',(.30,.03,.07),.2,bump=.4)
 V,F=[],[]; add=lambda P,n=8,flat=1.0: sweep(P,n,20,flat,V,F)
 # facing -Y, a little to its left. Spine from the tail to the neck, shoulders high, belly pulled in
 add([(1.4,4.6,.5,.03),(2.1,3.9,.35,.10),(1.9,3.0,.7,.17),(1.0,2.4,1.4,.26),(.35,1.8,2.0,.42),(.05,1.1,2.35,.60),(0,.3,2.55,.62),(0,-.5,2.95,.92),(0,-1.1,3.0,.72),(0,-1.65,2.75,.48),(0,-2.1,2.5,.42)],10)
@@ -43,6 +44,10 @@ for s in(-1,1):
     add([(s*.12,-2.15,2.85,.30),(s*.32,-2.6,2.62,.24),(s*.36,-2.95,2.45,.17),(s*.24,-3.22,2.32,.12)])                                                            # brow, snout side
     add([(s*.3,-2.0,2.35,.24),(s*.46,-2.4,2.02,.17),(s*.44,-2.85,1.74,.13),(s*.30,-3.12,1.62,.09)])                                                             # split jaw
     add([(s*.4,-2.0,2.95,.2),(s*.72,-1.65,3.2,.15),(s*.95,-1.2,3.55,.09),(s*1.02,-.8,3.95,.02)])                                                              # swept horn crest
+if FM>2:
+    for s in(-1,1): add([(s*.2,.1,3.3,.55),(s*1.2,.25,3.95,.46),(s*2.1,-.1,3.9,.3),(s*2.65,-.95,3.3,.22),(s*2.6,-1.75,2.6,.24),(s*2.5,-2.15,2.15,.15)])   # the second pair of great arms, raised
+if FM>1:
+    for s in(-1,1): add([(s*.3,-.6,3.2,.7),(s*.9,-.4,3.45,.5),(s*1.35,-.3,3.3,.3)])                                          # heavier shoulders
 add([(0,-1.9,2.9,.42),(0,-2.4,2.82,.32),(0,-2.95,2.52,.21),(0,-3.28,2.34,.12)])
 def toes(cx,cy,cz,s,n,l,r,fan,turn=0):
     for i in range(n):
@@ -66,9 +71,17 @@ for s in(-1,1):
 horns(L,claw)
 L=[]
 for i in range(11):                                                             # the ridge down its back
-    t=i/10; y=-1.25+t*3.3; z=[3.62,3.78,3.82,3.55,3.25,3.1,3.0,2.92,2.75,2.45,2.1][i]; h=(.85,1.05,1.1,.95,.8,.72,.65,.55,.45,.35,.25)[i]
+    t=i/10; y=-1.25+t*3.3; z=[3.62,3.78,3.82,3.55,3.25,3.1,3.0,2.92,2.75,2.45,2.1][i]; h=(.85,1.05,1.1,.95,.8,.72,.65,.55,.45,.35,.25)[i]*(1,1.35,1.5)[FM-1]
     for s in(-1,1): x=s*(.16+.1*math.sin(t*3)); L.append([(x,y,z-.25,.12),(x+s*.1,y+.12,z+h*.35,.09),(x+s*.16,y+.42,z+h*.75,.045),(x+s*.12,y+.8,z+h,.004)])
 for s in(-1,1): L.append([(s*1.35,-.55,3.35,.13),(s*1.7,-.3,3.75,.09),(s*1.85,.15,4.05,.004)]); L.append([(s*1.95,-.6,1.85,.09),(s*2.2,-.25,1.95,.06),(s*2.35,.15,2.2,.004)])
+if FM>1:
+    for s in(-1,1):
+        for i in range(5): y=-1.0+i*.42; L.append([(s*(.62+.05*i),y,3.45-.16*i,.13),(s*(.95+.05*i),y+.15,3.95-.14*i,.085),(s*(1.2+.05*i),y+.5,4.45-.2*i,.004)])   # a second row of spikes
+        L.append([(s*.55,-1.95,3.05,.12),(s*.85,-2.25,3.45,.08),(s*.8,-2.75,3.85,.004)])                                        # horns
+if FM>2:
+    for s in(-1,1):
+        for k in range(4): a=-.55+k*.36; L.append([(s*2.5+a*.25,-2.15,2.1,.075),(s*2.5+a*.75,-2.55,1.85,.055),(s*2.5+a*.95,-2.75,1.4,.004)])       # claws on the raised arms
+        L.append([(s*2.1,-.0,4.1,.12),(s*2.4,.25,4.5,.08),(s*2.5,.7,4.85,.004)])
 horns(L,bone)
 L=[]
 for s in(-1,1):
@@ -88,7 +101,7 @@ obj('veins',v,f,glow)
 # light: a cold rim, a green tank glow from below, very little from the front
 def lamp(p,c,e,s,t=(0,-.8,2)):
     l=bpy.data.lights.new('l','AREA'); l.energy=e; l.color=c; l.size=s; o=bpy.data.objects.new('l',l); S.collection.objects.link(o); o.location=p; o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
-lamp((-5,3.5,6),(.45,.75,1),1500,2); lamp((5,3,5),(.2,1,.45),1500,2); lamp((-3.4,-6,1.1),(.3,1,.5),260,2); lamp((2.6,-6.5,6),(1,.9,.85),620,2.5)
+lamp((-5,3.5,6),(.45,.75,1),1500,2); lamp((5,3,5),(.2,1,.45) if FM==1 else GL,1500,2); lamp((-3.4,-6,1.1),(.3,1,.5) if FM==1 else EY,260,2); lamp((2.6,-6.5,6),(1,.9,.85),620,2.5)
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.03,.05,.07,1)
-cam=bpy.data.cameras.new('c'); cam.lens=62; o=bpy.data.objects.new('c',cam); S.collection.objects.link(o); o.location=(-4.6,-10.6,2.5); o.rotation_euler=(Vector((.12,-.6,2.12))-o.location).to_track_quat('-Z','Y').to_euler(); S.camera=o
+cam=bpy.data.cameras.new('c'); cam.lens=(62,58,50)[FM-1]; o=bpy.data.objects.new('c',cam); S.collection.objects.link(o); o.location=(-4.6,-10.6,2.5); o.rotation_euler=(Vector((.12,-.6,2.12))-o.location).to_track_quat('-Z','Y').to_euler(); S.camera=o
 r=S.render; r.engine='CYCLES'; S.cycles.samples=SM; S.cycles.use_denoising=True; r.film_transparent=True; r.resolution_x=r.resolution_y=SZ; r.image_settings.color_mode='RGBA'; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.5; r.filepath=OUT; bpy.ops.render.render(write_still=True)
