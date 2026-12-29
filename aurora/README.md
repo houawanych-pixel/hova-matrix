@@ -19,6 +19,7 @@ The helper from My Echo Vision, with her free brain, as one file any game page c
 | `say` | The element with the game's messages, for the event log |
 | `files` | The game's scripts, for code questions |
 | `code()` | Instead of `files`: hand over the code yourself, as `{ name: text }` (used for Godot games) |
+| `read(text)`, `hush()` | If the game has that line recorded, play it and return a promise, else `null` and the phone's voice reads it. `hush()` stops it |
 | `opened()`, `closed()` | Called when her talk screen opens and closes, to pause the game |
 | `extra()`, `save()` | More lines for a report, and the saved game as text |
 

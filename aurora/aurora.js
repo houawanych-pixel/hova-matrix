@@ -8,7 +8,7 @@
    ===================================================================== */
 (() => {
 'use strict';
-const BRAIN = 'https://echo-brain.houawan-ych.workers.dev/v1/chat/completions', MODEL = 'openai/gpt-oss-120b', HOME = document.currentScript.src.replace(/aurora\.js.*$/, ''), V = '?v=1.6', T0 = performance.now(), LOG = [], ERR = [];
+const BRAIN = 'https://echo-brain.houawan-ych.workers.dev/v1/chat/completions', MODEL = 'openai/gpt-oss-120b', HOME = document.currentScript.src.replace(/aurora\.js.*$/, ''), V = '?v=1.7', T0 = performance.now(), LOG = [], ERR = [];
 const at = () => ((performance.now() - T0) / 1000).toFixed(0) + 's', $ = s => document.querySelector(s), mem = { get(k) { try { return localStorage.getItem('aurora-' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('aurora-' + k, v); } catch (e) { /* private window */ } } };
 let C = null, ui = null;
 /* ---------- what happened lately, and anything that broke ---------- */
@@ -65,9 +65,10 @@ async function report(desc) {
 /* ---------- her voice: the phone's own, free ---------- */
 const FEM = /samantha|ava|allison|susan|zoe|joelle|nicky|victoria|karen|moira|tessa|serena|fiona|kate|zira|jenny|aria|michelle|emma|sonia|libby|natasha|female|google us english|en-us-x-(tpf|sfg|iob|iog|tpc)/i; let voices = [], loud = mem.get('voice') !== '0';
 const load = () => { try { voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch (e) { voices = []; } }; if ('speechSynthesis' in window) { load(); try { speechSynthesis.onvoiceschanged = load; } catch (e) { /* old browser */ } }
-const hush = () => { try { speechSynthesis.cancel(); } catch (e) { /* none */ } }, duck = on => { if (window.SOUND && window.SOUND.duck) window.SOUND.duck(on); };
+const hush = () => { try { speechSynthesis.cancel(); } catch (e) { /* none */ } if (C && C.hush) call(C.hush); }, duck = on => { if (window.SOUND && window.SOUND.duck) window.SOUND.duck(on); };
 function speak(t, cb) {
   let done = false; const end = () => { if (done) return; done = true; duck(false); if (ui) ui.face('idle'); if (cb) cb(); }; if (ui) ui.face('talk'); if (!loud || !('speechSynthesis' in window)) { setTimeout(end, Math.min(5000, 900 + t.length * 35)); return; }
+  const rec = C.read && call(() => C.read(t), null); if (rec) { hush(); rec.then(end); return; }       // the game has this line recorded in her own voice
   try { hush(); const u = new SpeechSynthesisUtterance(t), v = voices.filter(x => FEM.test(x.name + ' ' + x.voiceURI)).sort((a, b) => (b.localService * 2 + /en.US/i.test(b.lang)) - (a.localService * 2 + /en.US/i.test(a.lang)))[0]; if (v) { u.voice = v; u.lang = v.lang; } u.pitch = v ? 1.12 : 1.4; u.rate = 1.04; u.onend = u.onerror = end; duck(true); speechSynthesis.speak(u); setTimeout(end, 2500 + t.length * 95); } catch (e) { end(); }
 }
 /* ---------- her picture: colour and cut-out side by side in one clip ---------- */
