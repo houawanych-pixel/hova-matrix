@@ -91,6 +91,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.64 (Dec 29, 2026): A mission board you can read: every number on both dice, what it means, and which rows they land on. Every roll shows six dice, green wins and red doesn't, with why. A colour strip shows each player's points and the leaders they've caught.
 - v0.65 (Dec 29, 2026): Ship battles are a chain of attacks now. Set up what fires on your own ship template, green on and blue off, then attack. The other pilot sees it coming and drops mines, boosts, dodges, or turns into a mech and fires straight back, and then it's your turn to answer. Wing cannons, boost batteries at 1,000, 3,000 and 6,000, alliances, and Cybermorphs that hunt everybody.
 - v0.66 (Dec 29, 2026): A title screen. The new key art, with Hova, his wing, the warlord, the mech and the burning capital ship, and three ways in: Play Solara, Campaign, or Explore the board. It shows once a visit.
+- v0.67 (Dec 29, 2026): A painted interface. Gold and blue plates for the buttons, framed panels for the mission board, status cards, dealers and battles, on Play Solara, boarding and the campaign. The words sit on plain dark glass, so nothing covers them.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
