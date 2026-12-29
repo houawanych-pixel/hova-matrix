@@ -24,7 +24,7 @@ document.head.append(css);
 // again: what the page you're on should do when you pick it (New game). Without it, picking it just closes the menu
 function show(again) {
 if (document.getElementById('hltitle')) return;
-const kept = { board: '', camp: '' }; try { const c = JSON.parse(localStorage.getItem('hl-tabletop-campaign') || 'null'), g = c; if (g && g.name) kept.camp = 'Saved: ' + g.name + ', day ' + g.day; } catch (e) { /* no save */ } try { const c = JSON.parse(localStorage.getItem('hl-tabletop-solara') || 'null'), g = c; if (g && g.round) kept.board = 'Saved: round ' + g.round; } catch (e) { /* no save */ }
+const kept = { board: '', camp: '' }; try { const c = JSON.parse(localStorage.getItem('hl-tabletop-campaign') || 'null'), g = c; if (g && g.name) kept.camp = 'Saved: ' + g.name + ', day ' + g.day; } catch (e) { /* no save */ } try { const c = JSON.parse(localStorage.getItem('hl-tabletop-solara') || 'null'), g = c && c.g && JSON.parse(c.g); if (g && g.round) kept.board = 'Saved: round ' + g.round; } catch (e) { /* no save */ }
 const line = t => t ? '<small>' + String(t).replace(/[<&]/g, '') + '</small>' : '', d = document.createElement('dialog'), path = location.pathname; d.id = 'hltitle'; d.setAttribute('aria-label', 'Homelancer Tabletop');
 d.innerHTML = '<div class="pic"></div><div class="low"></div><div class="in"><h1>HOMELANCER<small>Tabletop</small></h1><nav><button class="g" data-go="play/">Board game' + line(kept.board) + '</button><button data-go="campaign/play/">Campaign' + line(kept.camp) + '</button><button data-go="">Explore the board</button></nav></div>';
 d.addEventListener('close', () => { try { sessionStorage.setItem(KEY, 1); } catch (e) {} d.remove(); });

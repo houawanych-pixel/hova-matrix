@@ -103,6 +103,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.76 (Dec 29, 2026): Ship battles in the campaign. Pirates, patrols and bounties are fought with the board game's battle: attack, answer, third attack, with mines, dodging, boosting and your own mech, round after round. One quick roll is still there. Every faction's own ships and mechs, over the star system you're in. How strong each enemy is comes from thousands of played-out battles, and is a first pass.
 - v0.77 (Dec 29, 2026): The enemy worlds, the goal of the campaign. With a level 9 ship you can attack the home worlds of the Solrath, Gadversee, Arctides, Kaijurai and Phenom, and at level 12 the Cybermorphs. Three battles in a row, then the world falls, with its own voiced scenes. Red dots on the galaxy map show them. Beating the Phenom gives you Flash. Destroying the Cybermorph world wins the campaign. Levels, pay and strength are a first pass.
 - v0.78 (Dec 29, 2026): A main menu. New game and Main menu both open it, and you pick the board game or the campaign. Each keeps its own save, the menu shows what's saved, and starting over asks first. The setup screens have the same choice at the top.
+- v0.79 (Dec 29, 2026): The main menu shows the board game's save too.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
