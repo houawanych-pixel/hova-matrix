@@ -37,7 +37,7 @@ const art = (el, url) => { if (!el) return; el.classList.add('plate'); const u =
 function start(o = {}) {
   const bar = document.querySelector('.tools'), wrap = document.querySelector('.boardwrap'); if (!bar || !wrap) return;
   const mk = (id, t, f, c = '') => { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.className = c; b.textContent = t; b.setAttribute('aria-label', t); b.onclick = f; return b; };
-  if (o.status) { bar.append(mk('status', 'Status', () => o.status('pilot'))); const r = document.createElement('div'); r.className = 'rail'; for (const [k, t, i] of [['pilot', 'Pilot', 'pilot'], ['ship', 'Ship', 'ship'], ['mech', 'Mech', 'mech']]) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ic(i) + t; b.onclick = () => o.status(k); r.append(b); } wrap.prepend(r); }
+  if (o.status) { bar.append(mk('status', 'Status', () => o.status())); const r = document.createElement('div'); r.className = 'rail'; for (const [k, t, i] of [['pilot', 'Pilot', 'pilot'], ['ship', 'Ship', 'ship'], ['mech', 'Mech', 'mech'], ...(o.more || [])]) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ic(i) + t; b.onclick = () => o.status(k); r.append(b); } wrap.prepend(r); }
   bar.append(mk('gear', 'Menu', menu, 't-menu')); later();
 }
 function menu() {

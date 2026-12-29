@@ -219,4 +219,4 @@ $('new').onclick = () => { window.MAPVIEW.stopAuto(); if (G) awake(); setTimeout
 const see = () => { if (inside) A.view(); else if (G) B.look(me().c, me().r, NEAR); else if (window.MAPVIEW.whole) B.whole(); else B.look(24, 24, NEAR); }; window.MAPVIEW.bind($('mine'), $('whole'), see); window.MAPVIEW.addAuto(autoplay); $('in').onclick = () => (inside ? A : B).zoom(1.4); $('out').onclick = () => (inside ? A : B).zoom(1 / 1.4);
 B.set({ tokens: [] }); window.PLAY = { status, show: m => show(m), get G() { return G; }, get busy() { return busy; }, get ask() { return !!answer; }, B, X, A };
 })();
-if (window.UI) window.UI.start({ status: t => { const G = window.PLAY.G; if (!G) return; const h = G.P.findIndex(q => q.human || q.real), m = G.P[G.turn]; window.PLAY.status(h < 0 || m.human ? G.turn : h, t); } });
+if (window.UI) window.UI.start({ status: t => { const G = window.PLAY.G; if (!G) return; const h = G.P.findIndex(q => q.human || q.real), m = G.P[G.turn]; window.PLAY.status(h < 0 || m.human ? G.turn : h, t || 'pilot'); } });

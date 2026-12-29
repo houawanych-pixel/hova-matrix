@@ -1,6 +1,6 @@
 // The galaxy: 121 star system boards, drawn from the digital game's own layout (data.js).
 (() => {
-const G = window.GALAXY, $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), V = '?v=0.72';
+const G = window.GALAXY, $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), V = '?v=0.73';
 const COL = { Unity: '#6fb8ff', Imperium: '#ff5c56', Liberator: '#50d2c8', Savagers: '#ff7832', Elyza: '#7d9cff', Covenant: '#b478ff', Solarion: '#ffbe46', Orion: '#4fc07a', Neutral: '#a9b4c0', Void: '#5a6472', Hidden: '#d8dee6', Heart: '#ffffff', Enemy: '#c0304a' };
 const RIVAL = { Unity: 'Imperium', Imperium: 'Unity', Liberator: 'Savagers', Savagers: 'Liberator', Elyza: 'Covenant', Covenant: 'Elyza', Solarion: 'Orion', Orion: 'Solarion' };
 const SIDE = [['Unity', 'Liberator', 'Elyza', 'Solarion'], ['Imperium', 'Orion', 'Covenant', 'Savagers']];
@@ -19,7 +19,8 @@ function art(k, six) {
   for (const p of I.filter(i => i.k === 'p')) o.push(`<circle cx="${sun.x}" cy="${sun.y}" r="${f(Math.hypot(p.x - sun.x, p.y - sun.y))}" stroke-width=".008" stroke-opacity=".5" stroke-dasharray=".06 .05"/>`);
   o.push('</g>');
   for (const c of I.filter(i => i.k === 'c')) o.push(`<circle cx="${c.x}" cy="${c.y}" r="${c.R}" fill="none" stroke="${c.col}" stroke-opacity=".8" stroke-width=".009" stroke-dasharray=".07 .05"/>`);
-  for (const [a, b, c, d] of s.l) { const L = Math.hypot(c - a, d - b) || 1, x = -(d - b) / L * .02, y = (c - a) / L * .02; o.push(`<path d="M${f(a + x)} ${f(b + y)}L${f(c + x)} ${f(d + y)}M${f(a - x)} ${f(b - y)}L${f(c - x)} ${f(d - y)}" stroke="#78e6ff" stroke-opacity=".9" stroke-width=".009" stroke-dasharray=".045 .03"/>`); }
+  for (const [a, b, c, d] of ['Enemy', 'Void', 'Hidden', 'Heart'].includes(s.f) ? [] : s.l) {   // enemy systems have no trade lanes (owner, Dec 29, 2026)
+    const L = Math.hypot(c - a, d - b) || 1, x = -(d - b) / L * .02, y = (c - a) / L * .02; o.push(`<path d="M${f(a + x)} ${f(b + y)}L${f(c + x)} ${f(d + y)}M${f(a - x)} ${f(b - y)}L${f(c - x)} ${f(d - y)}" stroke="#78e6ff" stroke-opacity=".9" stroke-width=".009" stroke-dasharray=".045 .03"/>`); }
   o.push('<g fill="#5fd7ff" fill-opacity=".62" font-size=".068">' + Array.from({ length: 100 }, (_, i) => `<text x="${i % 10 + .03}" y="${(i / 10 | 0) + .085}" stroke-width=".012">${'ABCDEFGHIJ'[i % 10]}${(i / 10 | 0) + 1}</text>`).join('') + '</g>');
   for (const j of I.filter(i => i.k === 'j')) o.push(`<path d="M${j.x} ${f(j.y - .045)}l.045 .045l-.045 .045l-.045 -.045z" fill="#08192d" stroke="#78e6ff" stroke-width=".009"/>`);
   for (const g of I.filter(i => i.k === 'g')) o.push(`<image href="st/${g.w ? 'warp' : 'jump'}.webp${V}" x="${f(g.x - .2)}" y="${f(g.y - .2)}" width=".4" height=".4"/>`);
