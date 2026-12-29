@@ -595,8 +595,8 @@
    "faction": "Orion",
    "rank": "B",
    "how": "quest",
-   "does": "In your mech or on foot, move one more room or 4 more squares a turn.",
-   "needs": "You need a mech first.",
+   "does": "On foot, you can walk into two new rooms a turn, not one. In open ground, 4 more squares.",
+   "needs": "Finish Orion’s story.",
    "slot": 1
   },
   {
@@ -626,7 +626,57 @@
    "rank": "S",
    "how": "quest",
    "does": "A quick dash forward or to the side. Dodge one attack each battle without using a boost.",
-   "needs": "Phenom are always hostile. Beat their story arc to get it.",
+   "needs": "From the wreck of the Phenom home world, Noctyra. It takes a level 8 ship to go there.",
+   "slot": 1
+  },
+  {
+   "id": "void-shield",
+   "name": "Void Shield",
+   "faction": "Solrath",
+   "rank": "S",
+   "how": "world",
+   "does": "Your shield is 20 stronger in every ship battle.",
+   "needs": "From the wreck of the Solrath home world, Void System. It takes a level 8 ship to go there.",
+   "slot": 1
+  },
+  {
+   "id": "cold-cell",
+   "name": "Cold Cell",
+   "faction": "Arctides",
+   "rank": "S",
+   "how": "world",
+   "does": "Your shield comes back three times as fast, every round of a battle.",
+   "needs": "From the wreck of the Arctides home world, Kronos. It takes a level 8 ship to go there.",
+   "slot": 1
+  },
+  {
+   "id": "titan-heart",
+   "name": "Titan Heart",
+   "faction": "Kaijurai",
+   "rank": "S",
+   "how": "world",
+   "does": "Your hull is 20 stronger in every ship battle, and you have 20 more HP aboard ships.",
+   "needs": "From the wreck of the Kaijurai home world, Genesis. It takes a level 8 ship to go there.",
+   "slot": 1
+  },
+  {
+   "id": "living-hull",
+   "name": "Living Hull",
+   "faction": "Gadversee",
+   "rank": "S",
+   "how": "world",
+   "does": "Your hull heals itself: 5 more every round of a battle, and 20 with every jump.",
+   "needs": "From the wreck of the Gadversee home world, Cynthara. It takes a level 8 ship to go there.",
+   "slot": 1
+  },
+  {
+   "id": "machine-core",
+   "name": "Machine Core",
+   "faction": "Cybermorph",
+   "rank": "S",
+   "how": "world",
+   "does": "Your ship’s cannon rolls one more die.",
+   "needs": "From the wreck of the Cybermorph home world, Cybernet. It takes a level 12 ship to go there.",
    "slot": 1
   }
  ],

@@ -219,7 +219,8 @@ function flee(G) {                                                              
   const o = odds(G); if (!o) return null; const e = G.fight.e; G.life = Math.max(0, G.life - o.cost); if (!G.life) { G.over = 'lost'; G.fight = null; } else back(G); return { t: 'flee', n: o.cost, e };
 }
 function enter(G) {                                                              // what happens in the room you just walked into
-  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen && !c.tile && !G.peace) G.acted = true; if (!s.seen) G.out = true; s.seen = true; if (G.hunt && G.hunt.id === c.id) return pounce(G); if (s.guards > 0) return face(G);
+  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen && !c.tile && !G.peace) { if (G.runner && !G.ran) G.ran = true; else G.acted = true; }                       // Orion's Run (owner, Dec 29, 2026): two new rooms a turn
+  if (!s.seen) G.out = true; s.seen = true; if (G.hunt && G.hunt.id === c.id) return pounce(G); if (s.guards > 0) return face(G);
   if (c.kind === 'start' && G.goal && key(G.at) === key(G.home)) { G.over = 'win'; return { t: 'win' }; } return null;
 }
 // ---- your pack and your ship
@@ -236,7 +237,7 @@ function stock(G) {                                                             
   if (!docked(G)) return false; let any = 0; for (const i of ['gun', 'stealth', 'launcher', 'rocket', 'rocket', 'care', 'care', 'care', 'rocket', 'grenade', 'grenade', 'grenade']) if (load(G, i)) any++; G.stocked = true; return any > 0;
 }
 function go(G, k) { const seen = reach(G); if (!seen.has(k) || !seen.get(k).d || G.fight || G.over) return null; const p = path(seen, k), home = here(G).id; G.at = p[p.length - 1]; let b = p[0]; for (let i = p.length - 2; i >= 0; i--) if (cardAt(G, ...p[i]).id !== here(G).id) { b = p[i]; break; } G.back = b; if (here(G).id !== home || spot(G).kind !== 'start') G.left = true; return p; }
-function end(G) { G.turns++; G.acted = false; mend(G); return G.prowl = prowl(G); }
+function end(G) { G.turns++; G.acted = false; G.ran = false; mend(G); return G.prowl = prowl(G); }
 function use(G, i) {
   if (G.over) return null; if (i === 'care') { if (G.life >= G.max || !spend(G, i)) return null; G.life++; return { t: 'care' }; }
   return null;
