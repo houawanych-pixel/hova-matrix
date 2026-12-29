@@ -5,7 +5,7 @@ h2{overflow-wrap:anywhere}.mut{color:var(--mut)}
 .tools #galaxy[aria-pressed=true]{background:#123354;color:var(--cy)}
 #gal{overflow:auto;overscroll-behavior:contain;padding:4px;position:relative}
 #grid{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;margin:0 auto;position:relative}
-#grid button{aspect-ratio:1;min-width:0;padding:0;position:relative;overflow:hidden;border-radius:3px;background:url(../../galaxy/map.webp?v=0.63) var(--p)/1100% 1100%;box-shadow:inset 0 0 0 2px var(--c);display:flex;align-items:flex-end;text-align:left}
+#grid button{aspect-ratio:1;min-width:0;padding:0;position:relative;overflow:hidden;border-radius:3px;background:url(../../galaxy/map.webp?v=0.64) var(--p)/1100% 1100%;box-shadow:inset 0 0 0 2px var(--c);display:flex;align-items:flex-end;text-align:left}
 #grid span{display:none;font:600 11px/1.15 HL,sans-serif;padding:0 4px 5px 5px;text-shadow:0 0 4px #000,0 0 4px #000,0 1px 2px #000;overflow-wrap:anywhere}.near #grid span{display:block}
 #grid .way{outline:3px dashed #ffd440;outline-offset:-3px}#grid .next{outline:3px solid #5cf08c;outline-offset:-3px}#grid .sel{outline:3px solid #fff;outline-offset:-3px}#grid .job::after{content:"";position:absolute;right:8%;top:8%;width:30%;height:30%;background:#ffd440;transform:rotate(45deg) scale(.7);box-shadow:0 0 0 2px #000}
 #grid .here::before{content:"You";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffd440;color:#141008;font:700 clamp(7px,2vw,13px)/1 HLD,sans-serif;padding:3px 4px;border-radius:4px}
@@ -22,3 +22,4 @@ h2{overflow-wrap:anywhere}.mut{color:var(--mut)}
 @media(max-width:820px) and (orientation:portrait){.table{grid-template-rows:52dvh minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#body{animation:none}}
 #say:empty{display:none}
+.odds{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:9px;width:100%;max-width:330px}#dice .odds i{width:auto;height:42px;margin:0;border-radius:9px;color:#0a1020;background:#a8504c;font-size:20px}#dice .odds .h{background:#5cf08c}#dice .odds .me{outline:4px solid #fff;outline-offset:1px}.odds:has(.me) i:not(.me){opacity:.38}#dice p{margin:0;font-size:15px}

@@ -190,6 +190,10 @@ function mission(G, board, d1, d2, who, place) {                                
   }
   Object.assign(p, { course: null, job: j, at: 0, leg: j.legs[0], stage: 0, left: H.WAVE, done: null, rolled: p.rolled + 1 }); return j;
 }
+function preview(G, board) {                                                    // the mission board: what every number on both dice means for this pilot, without rolling
+  const p = me(G); if (!canRoll(G) || board === 'board' && !bigShip(p)) return null; const keep = { ...p }, found = { ...G.found }, back = () => { for (const k in p) if (!(k in keep)) delete p[k]; Object.assign(p, keep); G.found = { ...found }; };
+  const a = [], b = []; for (let i = 1; i < 7; i++) { const j = mission(G, board, i, 1); back(); a.push({ name: j.name, rank: j.rank, pay: j.pay, big: !!BIG[j.id], id: j.id }); } for (let i = 1; i < 7; i++) { const j = mission(G, board, 1, i); back(); b.push(j.where); } return { a, b };
+}
 const bigShip = p => p.level >= H.NUKE_LEVEL;                                                // a capital ship's shield takes a nuke (owner), and only a level 8 ship can carry one
 const shielded = p => { const l = leg(p); return !!l && l.kind === 'board' && !p.run && !p.job.deck.startsWith('base') && (p.job.hull || 'capital') === 'capital'; };   // smaller ships have no shield like that
 const ready = p => p.rank === 3 && p.mark === 2 && p.gun.tier === 2 && p.suit === 2 && p.arm === 2;       // a boss takes S rank, a Mark Three ship, a High cannon and Mark Three pilot gear (owner: your level 3 ship and your level 3 gear)
@@ -260,6 +264,6 @@ function unpack(WS, s) {
   for (const p of G.P) if (p.run) { const r = p.run, own = r.cards; r.rnd = Math.random; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARD[src], id, src }; } for (const q of r.placed) if (!r.cards[q.id]) r.cards[q.id] = CARD[q.id]; }
   return G;
 }
-const api = { NUM, H, D, R, pack, unpack, boarded, quick, need, bonus, hits, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, SIDES, side, homes, docks, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, dig, digs, DIG, canRoll, mission, hunt, talks, talk, hides, carriers, cloudOf, holds, RESCUES, BIG, free3, SYS, sys, gate, jump, world4, WING, RACK, SIDE2, guns3, refit, JAMS, OUT, rescue, canFree, jailed, shielded, bigShip, ready, GEAR, GEN, UPGRADE, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
+const api = { NUM, H, D, R, pack, unpack, boarded, quick, need, bonus, hits, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, SIDES, side, homes, docks, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, dig, digs, DIG, canRoll, mission, preview, hunt, talks, talk, hides, carriers, cloudOf, holds, RESCUES, BIG, free3, SYS, sys, gate, jump, world4, WING, RACK, SIDE2, guns3, refit, JAMS, OUT, rescue, canFree, jailed, shielded, bigShip, ready, GEAR, GEN, UPGRADE, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
 if (node) module.exports = api; else root.GAME = api;
 })(this);
