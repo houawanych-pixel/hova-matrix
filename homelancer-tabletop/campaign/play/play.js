@@ -1,7 +1,7 @@
 // The campaign's screens: space, the galaxy, stations with people to talk to, and the rooms aboard a ship.
 (async () => {
 'use strict';
-const V = '?v=0.67', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
+const V = '?v=0.68', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
 const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m), cr = n => n.toLocaleString('en-US'), RANK = 'CBAS', LV = ['Low', 'Medium', 'High', 'S rank'], wait = ms => new Promise(k => setTimeout(k, ms * MV.pace)), still = matchMedia('(prefers-reduced-motion: reduce)').matches, esc = ART.esc, the = ART.the, cap = s => s[0].toUpperCase() + s.slice(1), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 let G = null, room = null, gal = false, pick = null, busy = false, dice = '', msg = '', xy = null, inside = null;
 // ---- who works where. Orion's crew and jobs are the digital game's. The others are each faction's own characters, put to work here as a first pass
