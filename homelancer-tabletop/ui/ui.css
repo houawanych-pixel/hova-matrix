@@ -65,3 +65,5 @@ summary{font:700 16px SR,sans-serif!important;text-transform:uppercase}
 #grid .fog{background:radial-gradient(circle at 30% 30%,#2a405c,#101c2e 45%,#060c17 80%)!important;box-shadow:inset 0 0 0 1px #0d1a2b!important}#grid .fog span{display:none!important}
 @media(orientation:portrait){.gs .tabs:has(:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr)}}
 #bt .mv.main:has(small){flex-direction:column;gap:2px}#bt .mv.main small{color:#ffeec2!important}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 20px}.modes>*{display:block;padding:12px 12px 13px;border-radius:10px;border:2px solid #4d9fd6;background:#0a2446;color:#fff;text-decoration:none;text-align:center}.modes b{display:block;font:700 19px/1.2 SR,HLD,sans-serif;color:#fff}.modes small{display:block;margin-top:4px;font:500 14px/1.3 SR,HL,sans-serif;color:#d5e8f7}.modes .on{border-color:#ffd440;background:#4a3305}.modes .on b{color:#ffd440}.modes a:active{filter:brightness(1.3)}.modes a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:480px){.top:has(.b-main) h1{display:none}.top .b-main{margin-right:auto}}

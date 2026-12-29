@@ -1,7 +1,7 @@
 // The campaign's screens: space, the galaxy, stations with people to talk to, and the rooms aboard a ship.
 (async () => {
 'use strict';
-const V = '?v=0.77', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
+const V = '?v=0.78', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
 const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m), cr = n => n.toLocaleString('en-US'), RANK = 'CBAS', LV = ['Low', 'Medium', 'High', 'S rank'], wait = ms => new Promise(k => setTimeout(k, ms * MV.pace)), still = matchMedia('(prefers-reduced-motion: reduce)').matches, esc = ART.esc, the = ART.the, cap = s => s[0].toUpperCase() + s.slice(1), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 let G = null, room = null, gal = false, pick = null, busy = false, dice = '', msg = '', xy = null, inside = null;
 // ---- who works where. Orion's crew and jobs are the digital game's. The others are each faction's own characters, put to work here as a first pass
@@ -167,6 +167,7 @@ const FLY = window.MARKERS.filter(m => ['Heroes', 'Unity', 'Imperium', 'Orion', 
 function chose() { document.querySelectorAll('#pilots button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === who.id)); const s = SIDE(who); $('about').textContent = who.n + ' flies for ' + the(s) + '. You start in ' + sysn(window.CAMPAIGN.HOME[s]) + '.'; $('body').hidden = false; bg('art/' + low(s) + '-shipyard.webp'); $('body').hidden = true; words('../../markers/' + who.id + '.webp', who.n, 'The whole galaxy is out there. Let’s go.'); }
 $('pilots').innerHTML = FLY.map(m => '<button data-v="' + m.id + '" aria-label="' + m.n + ', ' + m.f + '"><img src="../../markers/' + m.id + '.webp" alt="" width="100" height="100" loading="lazy"></button>').join(''); $('pilots').onclick = e => { const b = e.target.closest('button'); if (b) { who = FLY.find(m => m.id === b.dataset.v); chose(); } };
 const begin = (g, m) => { G = g; room = null; gal = false; pick = null; xy = null; inside = null; dice = ''; $('side').scrollTop = 0; show(m); }, old = saved(); if (old) { $('continue').hidden = false; $('continue').textContent = 'Continue with ' + old.name + ', day ' + old.day; $('continue').onclick = () => begin(old, tell('back')); }
+$('new').onclick = () => window.HLTITLE.show(() => location.reload());
 $('start').onclick = () => { if (old && $('start').textContent !== 'Tap again to start over') { $('start').textContent = 'Tap again to start over'; return; } const t = 'You have 1,000 credits.'; begin(X.game(who.n, who.id, SIDE(who)), t); window.THEATER.opening(SIDE(who), who.id === 'hova').then(() => { if (msg === t) show(tell('start') + t); }); };
 chose(); draw(); window.CAMP = { sheet, get G() { return G; }, X, act, get busy() { return busy; }, get room() { return room; }, get gal() { return gal; }, home, A, show };
 })();
