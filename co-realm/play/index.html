@@ -621,9 +621,20 @@ body.duel #app{max-width:min(1000px,100vw);padding:0}
 .md-bot .mdinfo.mate.me.m0{right:6px!important;left:auto!important;bottom:178px!important}
 .md-bot .mdinfo.mate.me.m1{left:calc(50% - 37px)!important;right:auto!important;bottom:178px!important}
 }
+
+/* v8: continuous back-row cards, partner field zones, fullscreen button */
+.dtable .slot.st.cont{position:relative;overflow:hidden;border:2px solid #ffd76a;box-shadow:0 0 10px #ffd76a88}
+.dtable .slot.st.cont img{width:100%;height:100%;object-fit:cover}
+.dtable .slot.st.cont .contlbl{position:absolute;left:0;right:0;bottom:0;font:700 8px/1.4 system-ui;color:#000;background:#ffd76a;text-align:center;font-style:normal}
+.dtable .fzmate{pointer-events:none;transform:translateX(-26%) scale(.82);opacity:.92;outline:2px solid #3fe0c8;border-radius:6px}
+.dtable .fzmate.k1{transform:translateX(26%) scale(.82);outline-color:#ff7ad9}
+
+#fsbtn{position:fixed;z-index:9000;top:8px;left:50%;transform:translateX(170px);width:34px;height:34px;border-radius:10px;border:1px solid #ffffff55;background:#0b1020cc;color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer}
+:fullscreen #fsbtn,:-webkit-full-screen #fsbtn{background:#2a3a6acc}
 </style>
 </head>
 <body>
+<button id="fsbtn" onclick="toggleFull()" title="Full screen" aria-label="Full screen">⛶</button>
 <div id="app"></div>
 <div id="fx"></div>
 <script>
@@ -857,6 +868,8 @@ Object.assign(DUEL_CARDS, {
   ptremix: M('Pulse Tune Remix', 9, 3000, 2500, { extra: true, tune: true, allTuners: true, onSummonBreak: 2, text: 'Tune Summon (Level 9, all tuners). When Tune Summoned: destroy the 2 strongest enemy monsters.' }),
   kaltor: M('Chained Wyrm Kaltor', 10, 3300, 2800, { extra: true, tune: true, onSummonEat: 1, text: 'Tune Summon (Level 10: 1 tuner + any others). When Tune Summoned: the strongest enemy monster is dragged off to the graveyard.' }),
   // ---- Vexblade: Level 4 blade fighters that Stack Summon into Rank 4 bosses (2 Level-4 monsters stacked under it).
+  jamwarden: M('Psy-Jammer Warden', 6, 2400, 1500, { lockTraps: true, text: 'While this card is face-up on any field, nobody can activate trap cards. Every player is affected, partners included.' }),
+  silentedict: { name: 'Edict of Silence', type: 'spell', speed: 1, where: 'any', fx: 'edict', limit: 1, lockSpells: true, text: 'Continuous. Stays face-up in your back row. While it is there, nobody can activate spell cards. Every player is affected, partners included.' },
   sovkolos: M('Azure Sovereign Kolos', 10, 4000, 4000, { sov: true, godImmune: true, onSummonBreak: 2, text: 'Sovereign. Tribute summon (2). Card effects can\'t destroy it. When summoned: its fists crash down and destroy the 2 strongest enemy monsters.' }),
   sovvaelra: M('Crimson Sovereign Vaelra', 10, 0, 0, { sov: true, godImmune: true, handGod: true, onSummonDraw: 2, text: 'Sovereign. Tribute summon (2). Card effects can\'t destroy it. Gains 1000 ATK for every card in your hand. When summoned: draw 2.' }),
   sovsolmyr: M('Gilded Sovereign Solmyr', 10, 3500, 3500, { sov: true, godImmune: true, onSummonQuell: true, onSummonBreak: 1, text: 'Sovereign. Tribute summon (2). Card effects can\'t destroy it. When summoned: every enemy monster is negated this battle, then its sun-fire destroys the strongest one.' }),
@@ -1081,7 +1094,7 @@ function loadMyDecks() {
 loadMyDecks();
 const deckCount = o => Object.values(o).reduce((a, b) => a + b, 0);
 // Side deck: up to 15 cards a character can swap into its deck during a match (on the map)
-const SIDE_POOL = ['hearthkindling', 'graveofferings', 'strictlesson', 'crushingplanet', 'wagerofsouls', 'bannerduel', 'warlordstandoff', 'tuningground', 'lonecrown', 'voidcharge', 'borderinspector', 'dawnglowherald', 'psyframegamma', 'cavernofheaven', 'blazephoenix', 'snowtalemaiden', 'gravevisage', 'tempeststorm', 'swiftverdict', 'silencefield', 'magmacolossus', 'deepbehemoth', 'stormleviathan', 'rulersfall', 'evenscales', 'startitan', 'mst', 'galerecall', 'darkhole', 'traphole', 'solemn', 'magicjammer', 'spellbinding', 'waboku', 'drainingshield', 'mirrorforce', 'raigeki', 'reborn', 'pot', 'negateattack', 'skulldice', 'dianketo', 'cylinder', 'seventools', 'featherduster'];
+const SIDE_POOL = ['hearthkindling', 'graveofferings', 'strictlesson', 'crushingplanet', 'wagerofsouls', 'bannerduel', 'warlordstandoff', 'tuningground', 'lonecrown', 'voidcharge', 'borderinspector', 'dawnglowherald', 'psyframegamma', 'cavernofheaven', 'blazephoenix', 'snowtalemaiden', 'gravevisage', 'tempeststorm', 'swiftverdict', 'silencefield', 'magmacolossus', 'deepbehemoth', 'stormleviathan', 'rulersfall', 'evenscales', 'startitan', 'jamwarden', 'silentedict', 'mst', 'galerecall', 'darkhole', 'traphole', 'solemn', 'magicjammer', 'spellbinding', 'waboku', 'drainingshield', 'mirrorforce', 'raigeki', 'reborn', 'pot', 'negateattack', 'skulldice', 'dianketo', 'cylinder', 'seventools', 'featherduster'];
 function defaultSide(main, extra) { const out = []; for (const id of SIDE_POOL) { if (!CARDS[id] || out.length >= 15) continue; const have = (main[id] || 0) + (extra || []).filter(x => x === id).length; if (have < 3) out.push(id); } return out; }
 function sideOf(deckId) { const my = deckId && deckId.startsWith('my_') ? myDecks()[deckId] : null; if (my) return (my.side || []).slice(0, 15); const D = DECKS[deckId]; return D ? defaultSide(D.src.deck, D.src.extra) : []; }
 function saveCfg() { try { localStorage.setItem('corealm.public2', JSON.stringify(CONFIG)); } catch (e) {} }
@@ -1261,7 +1274,7 @@ function adviseMove(h) {
   }
   for (let i = 0; i < h.st.length; i++) { const c = h.st[i]; if (c && openTrapOk(h, c) && battleSpellBonus(h, c) > 1) return `Flip your set ${cnm(c.id)} now, it's a good moment.`; }
   const atk = attackers(h).sort((a, b) => atkOf(h, b.mon) - atkOf(h, a.mon));
-  for (const { mon } of atk) { const pw = atkOf(h, mon), foes = enemies(h.id), open = foes.find(e => !fieldMons(e).length);
+  for (const { mon } of atk) { const pw = atkOf(h, mon), foes = atkFoes(h.id), open = foes.find(e => !fieldMons(e).length);
     if (open) return `Go to the Battle Phase and attack directly with ${cnm(mon.id)} for ${pw}!`;
     let best = null; foes.forEach(e => fieldMons(e).forEach(({ ref, mon: tm }) => { if (covered(e, ref)) return; const val = tm.stance === 'atk' ? atkOf(e, tm) : defOf(e, tm); if (pw > val && (!best || val > best.val)) best = { tm, val }; }));
     if (best) return `Attack ${cnm(best.tm.id)} (${best.val}) with ${cnm(mon.id)} (${pw}). You win that fight.`; }
@@ -1847,7 +1860,10 @@ function condOk(d, top) {
   if (!d.cond) return true; if (!top || top.negated) return false;
   return d.cond === 'attack' ? top.kind === 'attack' : d.cond === 'negate' ? !!top.negate : d.cond === 'trap' ? top.kind === 'trap' : d.cond === 'spell' ? top.kind === 'spell' : d.cond === 'summon' ? top.kind === 'summon' : true;
 }
+function toggleFull() { const d = document, el = d.documentElement; try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const r = (el.requestFullscreen || el.webkitRequestFullscreen); if (r) { const p = r.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } } } catch (e) {} setTimeout(() => { try { render(); } catch (e) {} }, 300); }
+function lockOn(kind) { if (!G.battle) return null; for (const x of fighters()) { if (kind === 'trap') { const f = fieldMons(x).find(f => CARDS[f.mon.id].lockTraps && !f.mon.quelled); if (f) return CARDS[f.mon.id].name; } if (kind === 'spell') { const c = x.st.find(c => c && c.cont && CARDS[c.id].lockSpells); if (c) return CARDS[c.id].name; } } return null; }
 function playableNow(h, d, c) {
+  if ((d.type === 'trap' || d.type === 'spell') && lockOn(d.type)) return false;
   if (d.needs && !controls(h, d.needs)) return false;
   if (d.fx === 'surge' && !fieldMons(h).length) return false;
   if (d.discardLevel && !h.hand.some(x => x !== c && CARDS[x.id].type === 'monster' && levelOf(CARDS[x.id]) === d.discardLevel)) return false;
@@ -1980,6 +1996,7 @@ const sideKey = id => G.battle.sides.A.includes(id) ? 'A' : 'D';
 const aliveIn = k => G.battle.sides[k].filter(id => hero(id).alive);
 const leadOf = k => aliveIn(k)[0] || G.battle.sides[k][0];
 const teammates = id => aliveIn(sideKey(id)).filter(x => x !== id);
+function atkFoes(id) { const B = G.battle; return enemies(id).filter(e => !B || !B.hadTurn || B.hadTurn[e.id]); }
 function enemies(id) { return aliveIn(sideKey(id) === 'A' ? 'D' : 'A').map(hero); }
 /* Tag duels: partners on one side share one board (zones and life points). Each keeps their own deck, hand and graveyard. Cards are colour coded by owner. */
 function tagLink(ids) {
@@ -2043,7 +2060,7 @@ function beginEngage(a, d) {
   a.acted = true;
   G.mode = 'battle';
   const sideA = [a.id, ...joinersFor(a, d)], sideD = [d.id, ...joinersFor(d, a)];
-  G.battle = { a: a.id, d: d.id, sides: { A: sideA, D: sideD }, order: [...sideA, ...sideD], tIdx: 0, round: 1,
+  G.battle = { a: a.id, d: d.id, sides: { A: sideA, D: sideD }, order: (() => { const o = []; for (let i = 0; i < Math.max(sideA.length, sideD.length); i++) { if (sideA[i]) o.push(sideA[i]); if (sideD[i]) o.push(sideD[i]); } return o; })(), hadTurn: {}, tIdx: 0, round: 1,
     side: {}, turnOwner: a.id, bturn: 0, chain: [], priority: null, passes: 0,
     negCount: { [a.id]: 0, [d.id]: 0 }, aegisUsed: {}, protect: {}, normalSummoned: false, attackedThisTurn: false,
     resolving: false, stage: 'center', ui: {}, noDmg: {}, lastSide: null };
@@ -2074,7 +2091,7 @@ function toIntro() {
 }
 function startBattleTurn() {
   const B = G.battle; B.bturn++; G.turnTag++;
-  const h = hero(B.turnOwner);
+  const h = hero(B.turnOwner); (B.hadTurn = B.hadTurn || {})[h.id] = true;
   if (sideKey(h.id) !== B.lastSide) { fighters().forEach(x => fieldMons(x).forEach(({ mon }) => { mon.attacked = false; mon.boost = 0; mon.veilUsed = false; })); B.protect = {}; B.noDmg = {}; }
   B.lastSide = sideKey(h.id);
   if (!h.isKing && h.st.some(c => c && CARDS[c.id].type === 'monster')) legionMarch(h, 'The Legion marches');
@@ -2165,7 +2182,7 @@ function activateSetCard(slot) {
     return addLink(hid, { name: d.name, speed: d.speed, kind: d.type === 'trap' ? 'trap' : 'spell', eff: effOf(d, c), card: c });
   }
 }
-function openTrapOk(h, c) { const d = CARDS[c.id]; if (d.type === 'monster') return false; if (c.setTag === G.turnTag) return false; if (d.negate || d.cond) return false; return playableNow(h, d, c); }
+function openTrapOk(h, c) { const d = CARDS[c.id]; if (d.type === 'monster' || c.cont) return false; if (c.setTag === G.turnTag) return false; if (d.negate || d.cond) return false; return playableNow(h, d, c); }
 
 function battleAbilityOk(h) {
   const ab = h.def.ability; if (h.abilityCd > 0 || !canOpen(h.id)) return false;
@@ -2197,7 +2214,7 @@ function tapSlot(owner, ref) {
     B.ui = { mode: 'pickTgt', atkRef: ref }; return render();
   }
   if (B.ui.mode === 'pickTgt' && sideKey(owner) !== sideKey(me.id)) {
-    const foe = hero(owner); const t = getMon(foe, ref); if (!t) return;
+    const foe = hero(owner); if (!atkFoes(me.id).includes(foe)) { log(`${foe.name} hasn't had a turn yet, so they can't be attacked.`); return render(); } const t = getMon(foe, ref); if (!t) return;
     if (covered(foe, ref)) { log(`${CARDS[t.id].name} is covered by the Vanguard in its lane and can't be attacked.`); return render(); }
     return declareAttack(B.ui.atkRef, ref, owner);
   }
@@ -2214,6 +2231,7 @@ function declareAttack(atkRef, tgtRef, tgtHero) {
   const B = G.battle, me = hero(B.turnOwner); B.phase = 'battle';
   const foe = tgtHero ? hero(tgtHero) : (tgtRef === 'direct' ? (enemies(me.id).find(e => !fieldMons(e).length) || hero(other(me.id))) : enemies(me.id).find(e => getMon(e, tgtRef)) || hero(other(me.id)));
   if (!enemies(me.id).includes(foe)) return;
+  if (!atkFoes(me.id).includes(foe)) { log(`${foe.name} hasn't had a turn yet, so they can't be attacked.`); B.ui = {}; return render(); }
   const am = getMon(me, atkRef); if (!am) return;
   const direct = tgtRef === 'direct';
   if (direct && fieldMons(foe).length) return;
@@ -2302,12 +2320,12 @@ function responses(hid) {
     const d = CARDS[c.id];
     if (d.handFx === 'kuriboh' && top.kind === 'attack' && foeTop && !top.negated && ms <= 2) out.push({ kind: 'kuri', uid: c.uid, id: c.id, speed: 2, label: 'Puffball Guardian (discard from hand)' });
     if (d.handFx === 'primeval' && foeTop && !top.negated && ms <= 2 && ((B.sumCount || {})[top.owner] || 0) + (top.kind === 'summon' ? 1 : 0) >= 5 && h.mons.some(x => !x)) out.push({ kind: 'primeval', uid: c.uid, id: c.id, speed: 2, label: 'Primeval Star Titan (from hand)' });
-    if (d.type !== 'spell' || d.speed < ms) return;
+    if (d.type !== 'spell' || d.speed < ms || lockOn('spell')) return;
     if (!okCard(h, d, c)) return;
     out.push({ kind: 'hand', uid: c.uid, id: c.id, speed: d.speed, label: d.name });
   });
   h.st.forEach((c, i) => {
-    if (!c) return; const d = CARDS[c.id]; if (d.type === 'monster') return;
+    if (!c) return; const d = CARDS[c.id]; if (d.type === 'monster' || c.cont) return; if ((d.type === 'trap' || d.type === 'spell') && lockOn(d.type)) return;
     if (d.speed < ms || c.setTag === G.turnTag) return;
     if (!okCard(h, d, c)) return;
     out.push({ kind: 'trap', slot: i, id: c.id, speed: d.speed, label: d.name + ' (set)' });
@@ -2422,6 +2440,7 @@ function applyLink(L) {
       flashSet(h.ex.uid); return;
     }
     case 'equip': equipCard(h, L.card); L.placed = true; return;
+    case 'edict': { const s2 = h.st.indexOf(null); if (s2 < 0) { log('No free back-row zone: Edict of Silence fizzles.'); return; } L.card.cont = true; h.st[s2] = L.card; L.placed = true; log(`${CARDS[L.card.id].name} takes hold: no one can activate spells while it stands.`); return; }
     case 'negate': {
       const T = B.chain[L.target];
       if (T && !T.negated) { T.negated = true; T.negatedBy = L.n; log(`Link ${L.n} negates link ${T.n} (${T.name}).`); }
@@ -3023,7 +3042,7 @@ function cpuBattle() {
   const atk = attackers(h).sort((a, b) => atkOf(h, b.mon) - atkOf(h, a.mon));
   for (const { ref, mon } of atk) {
     const pw = atkOf(h, mon);
-    const foes = enemies(h.id);
+    const foes = atkFoes(h.id); if (!foes.length) break;
     const open = foes.find(e => !fieldMons(e).length);
     if (open) return declareAttack(ref, 'direct', open.id);
     let best = null;
@@ -3087,7 +3106,7 @@ function render() { try { setTimeout(coachUI, 0); } catch (e) { }
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v7.9</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v8</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
@@ -3248,6 +3267,8 @@ function ptableHTML(top, bot) {
     (PZ.row === 'st' ? who.st : who.mons).forEach((v, i) => { if (!v) s += `<div class="tz zpick" style="${pz(i, rowIdx)}" onclick="pickZone(${i})"></div>`; }); }
   // bottom: Extra · Field · Deck · GY · Banished   (top is mirrored)
   // like Master Duel: your Field zone left of your monsters, Extra below it; Banish + GY right of your monsters, Deck below; the enemy's is turned round
+  const mateField = (h, c, r) => mates(h).map((q, k) => q.equip.field ? `<div class="tz tzp pp fzmate k${k}" style="${pz(c, r)}"><div class="pc face">${artImg(q.equip.field.id)}</div><i>${q.name}</i></div>` : '').join('');
+  if (bot) s += mateField(bot, 'L', 3); if (top) s += mateField(top, 'R', 1);
   if (bot) s += fieldZ(bot, 'L', 3) + pile(bot, 'L', 4, 'extra', 'Extra', bot.extra.length) + pile(bot, 'R', 3, '', 'Banish', bot.removed.length, lastId(bot.removed), 0) + pile(bot, 'R', 3, 'gy', 'GY', bot.gy.length, lastId(bot.gy), 1) + pile(bot, 'R', 4, 'deck', 'Deck', bot.deck.length);
   if (top) s += fieldZ(top, 'R', 1) + pile(top, 'R', 0, 'extra', 'Extra', top.extra.length) + pile(top, 'L', 1, 'gy', 'GY', top.gy.length, lastId(top.gy), 0) + pile(top, 'L', 1, '', 'Banish', top.removed.length, lastId(top.removed), 1) + pile(top, 'L', 0, 'deck', 'Deck', top.deck.length);
   { const ymid = (PT_ROWS[0] + PT_ROWS[1] + PT_ROWS[2] / 2) / PT_TOTAL * 100;
@@ -3304,7 +3325,7 @@ function mdBattle(flip) {
   s += `<div class="md-field">${B.chain.length ? chainHTML() : ''}${ptableHTML(T, Bo)}`;
   if (B.ui.mode === 'pickZone') s += `<div class="md-prompt" style="border-color:var(--gold)">Choose a zone <button onclick="B_cancel()">Cancel</button></div>`;
   if (B.ui.mode === 'pickTgt') {
-    const open = enemies(B.turnOwner).filter(e => !fieldMons(e).length);
+    const open = atkFoes(B.turnOwner).filter(e => !fieldMons(e).length);
     s += `<div class="md-prompt">Choose a target${open.length ? ` ${open.map(e => `<button class="danger" onclick="declareAttack('${B.ui.atkRef}','direct','${e.id}')">Direct attack ${e.name}</button>`).join('')}` : ''}<button onclick="B_cancel()">Cancel</button></div>`;
   }
   s += `</div>`;
@@ -3387,6 +3408,7 @@ function stHTML(h, i, c) {
   const viewer = B.priority || B.turnOwner;
   const canAct = (B.priority === h.id && responses(h.id).some(r => r.kind === 'trap' && r.slot === i)) || (canOpen(h.id) && openTrapOk(h, c));
   const mine = (CONFIG.hiddenInfo && !G.demo) ? G.viewerTeam === h.team : hero(viewer).team === h.team;
+  if (c.cont || (CARDS[c.id] && CARDS[c.id].type === 'monster')) return `<div class="slot st full cont" title="${CARDS[c.id].name}">${artImg(c.id)}<i class="contlbl">${c.cont ? 'ACTIVE' : 'STANDBY'}</i></div>`;
   return `<div class="slot st full ${canAct ? 'click' : ''}" ${mine ? `onclick="setCardSheet(${i}, this)"` : ''}><div class="facedown">${mine ? CARDS[c.id].name : 'SET'}</div></div>`;
 }
 function centerHTML(parts) {
@@ -3427,7 +3449,7 @@ function controlsHTML() {
     const ui = B.ui.mode;
     if (ui === 'pickAtk') s += `<div class="prompt">Tap one of your glowing monsters to attack with.</div><div class="btnrow"><button onclick="attackStart()">Cancel</button></div>`;
     else if (ui === 'pickTgt') {
-      const open = enemies(B.turnOwner).filter(e => !fieldMons(e).length);
+      const open = atkFoes(B.turnOwner).filter(e => !fieldMons(e).length);
       s += `<div class="prompt">Tap an enemy monster to attack${open.length ? ', or strike an open hero directly' : ''}.</div>
         <div class="btnrow">${open.map(e => `<button class="danger" onclick="declareAttack('${B.ui.atkRef}','direct','${e.id}')">Attack ${e.name} directly</button>`).join('')}<button onclick="attackStart()">Cancel</button></div>`;
     } else {
