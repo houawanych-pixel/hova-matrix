@@ -18,7 +18,7 @@ canvas.drag{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
 .tools{flex:none;display:flex;border-top:1px solid var(--line);background:#061020}
 .tools button{flex:1;height:46px;padding:0 10px;border-left:1px solid var(--line);white-space:nowrap}
 .tools button:first-child{border-left:0}#in,#out{font-size:20px;padding:0}
-.tools [aria-pressed=true]{background:#123354;color:var(--cy)}
+.tools [aria-pressed=true]{background:#ffd440;color:#141008;font-weight:700}
 .tools button:focus-visible{outline-offset:-3px}
 .side{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
 .intro{padding:18px 18px 4px}.intro h2{font:700 26px HLD,sans-serif;margin:0 0 6px}.intro p{margin:0;color:var(--mut);font-weight:400;font-size:15px;line-height:1.5}

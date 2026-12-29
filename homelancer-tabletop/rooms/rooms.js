@@ -11,7 +11,7 @@ function marks() { for (const id of ['deck', 'row', 'rank', 'who', 'map']) [...$
 for (const id of ['deck', 'row', 'rank', 'who', 'map']) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { pick[id] = id === 'row' || id === 'rank' ? +b.dataset.v : b.dataset.v; if (id === 'row' && HOME[ROWS[pick.row][0]]) pick.deck = HOME[ROWS[pick.row][0]]; if (id === 'deck' && HOME[ROWS[pick.row][0]] && HOME[ROWS[pick.row][0]] !== pick.deck) pick.row = 0; if (id === 'deck' || id === 'row') { const them = /unity|orion/.test(pick.deck), imp = M.find(m => m.id === pick.who).f === 'Imperium'; if (them !== imp) pick.who = them ? 'vexa' : 'hova'; } marks(); B.draw(); } };
 function begin() { const G = R.game(window.ROOM_CARDS, pick.deck, ROWS[pick.row][0], Math.max(0, ROWS[pick.row][1] - pick.rank), Math.random, ROWS[pick.row][1], pick.map === 'fixed' ? R.setmap(window.ROOM_MAPS, pick.deck, ROWS[pick.row][1], ROWS[pick.row][0]) : null); G.pay = ROWS[pick.row][2]; $('setup').hidden = true; $('game').hidden = false; $('side').scrollTop = 0; B.set(G, '../markers/' + pick.who + '.webp'); }
 $('start').onclick = begin; $('new').onclick = () => { if (B.G.over) { begin(); return; } B.set(null); $('setup').hidden = false; $('game').hidden = true; $('side').scrollTop = 0; };
-$('me').onclick = B.near; $('whole').onclick = B.whole; $('in').onclick = () => B.zoom(1.35); $('out').onclick = () => B.zoom(1 / 1.35);
+window.MAPVIEW.bind($('me'), $('whole'), B.view); $('in').onclick = () => B.zoom(1.35); $('out').onclick = () => B.zoom(1 / 1.35);
 marks();
 const q = new URLSearchParams(location.search); if (['ship', 'unity', 'orion', 'base', 'base-unity', 'base-orion'].includes(q.get('deck'))) { pick.deck = q.get('deck'); marks(); }
 B.draw(); window.BOARD = B;

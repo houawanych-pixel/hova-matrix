@@ -2,7 +2,7 @@ body{overflow:auto;height:auto;min-height:100dvh}main{width:100%;max-width:1080p
 .in{padding:14px 14px 0}.in p{line-height:1.5;margin:0 0 12px}
 .gridwrap{padding:6px;max-width:min(100%,86vh);margin:0 auto}
 #grid{display:grid;grid-template-columns:repeat(11,1fr);gap:2px}
-#grid button{aspect-ratio:1;min-width:0;padding:0;position:relative;overflow:hidden;border-radius:3px;background:url(map.webp?v=0.56) var(--p)/1100% 1100%;box-shadow:inset 0 0 0 2px var(--c);display:flex;flex-direction:column;justify-content:space-between;text-align:left}
+#grid button{aspect-ratio:1;min-width:0;padding:0;position:relative;overflow:hidden;border-radius:3px;background:url(map.webp?v=0.57) var(--p)/1100% 1100%;box-shadow:inset 0 0 0 2px var(--c);display:flex;flex-direction:column;justify-content:space-between;text-align:left}
 #grid b{font:600 clamp(7px,1.9vw,12px)/1 HL,sans-serif;padding:4px 0 0 4px;text-shadow:0 0 3px #000,0 0 3px #000}
 #grid span{display:none;font:600 11px/1.15 HL,sans-serif;padding:0 4px 5px 5px;text-shadow:0 0 4px #000,0 0 4px #000,0 1px 2px #000;overflow-wrap:anywhere}
 #grid .home::after{content:"";position:absolute;right:4px;top:4px;width:22%;height:22%;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #000}
@@ -18,3 +18,6 @@ body{overflow:auto;height:auto;min-height:100dvh}main{width:100%;max-width:1080p
 svg text{font-family:HL,sans-serif;font-weight:600;paint-order:stroke;stroke:#000;stroke-width:.028;stroke-linejoin:round}svg .t{font-family:HLD,sans-serif;font-weight:700}svg a{cursor:pointer}
 #pages{display:none}
 @media print{@page{size:4in 6in;margin:0}html,body{background:#040814;height:auto}body{display:block;min-height:0}header,main,body>*:not(#pages){display:none!important}#pages{display:block!important}#pages svg{display:block;width:4in;height:6in;break-after:page;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pages svg:last-child{break-after:auto}}
+
+.gridwrap{position:relative}#gal .tools,#sys .tools{max-width:min(100%,86vh);margin:0 auto}#gal.near .gridwrap{overflow:auto;aspect-ratio:1;overscroll-behavior:contain}#gal.near #grid{width:330%}#gal.near #grid span{display:block}#gal.near #grid b{font-size:12px}
+#grid .here{outline:3px solid #ffd440;outline-offset:-3px;z-index:1}#grid .here::before{content:"You";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffd440;color:#141008;font:700 clamp(7px,2vw,13px)/1 HLD,sans-serif;padding:3px 4px;border-radius:4px}

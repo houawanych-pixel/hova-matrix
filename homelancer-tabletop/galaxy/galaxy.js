@@ -1,6 +1,6 @@
 // The galaxy: 121 star system boards, drawn from the digital game's own layout (data.js).
 (() => {
-const G = window.GALAXY, $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), V = '?v=0.56';
+const G = window.GALAXY, $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), V = '?v=0.57';
 const COL = { Unity: '#6fb8ff', Imperium: '#ff5c56', Liberator: '#50d2c8', Savagers: '#ff7832', Elyza: '#7d9cff', Covenant: '#b478ff', Solarion: '#ffbe46', Orion: '#4fc07a', Neutral: '#a9b4c0', Void: '#5a6472', Hidden: '#d8dee6', Heart: '#ffffff', Enemy: '#c0304a' };
 const RIVAL = { Unity: 'Imperium', Imperium: 'Unity', Liberator: 'Savagers', Savagers: 'Liberator', Elyza: 'Covenant', Covenant: 'Elyza', Solarion: 'Orion', Orion: 'Solarion' };
 const SIDE = [['Unity', 'Liberator', 'Elyza', 'Solarion'], ['Imperium', 'Orion', 'Covenant', 'Savagers']];
@@ -33,11 +33,14 @@ function art(k, six) {
   }
   o.push(`<text class="t" x="5" y=".36" font-size=".24" text-anchor="middle" fill="#f0faff" stroke-width=".04">${esc(s.n.toUpperCase())}</text><text x="5" y=".52" font-size=".078" text-anchor="middle" fill="#5fd7ff" xml:space="preserve">${esc(line(s))}</text>`);
   o.push('<text class="t" x="9.9" y="9.83" font-size=".11" text-anchor="end" fill="#f0faff">HOMELANCER</text><text x="9.9" y="9.93" font-size=".072" text-anchor="end" fill="#5fd7ff">homelancergame.com</text>');
+  if (six === false && HERE.img && HERE.k === k) o.push(`<g aria-label="You are here"><circle cx="${f(HERE.x)}" cy="${f(HERE.y)}" r=".2" fill="none" stroke="#ffd440" stroke-width=".03"/><image href="../markers/${HERE.img}.webp${V}" x="${f(HERE.x - .2)}" y="${f(HERE.y - .32)}" width=".4" height=".4"/></g>`);
   if (six) o.push('<path d="M3.3333 0V10M6.6667 0V10M0 5H10" stroke="#ffd440" stroke-width=".02" stroke-dasharray=".12 .08" fill="none"/>');
   return o.join('');
 }
 const svg = (k, box, six) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" ${six === undefined ? 'preserveAspectRatio="none"' : `role="img" aria-label="Board of the ${esc(G[k].n)} star system"`}>${art(k, six)}`;
 
+/* ---- where you are: the game saved on this phone, or Solara, where everybody starts */
+const HERE = (() => { const d = { k: 'solara', x: 5, y: 5, img: null }; try { const o = JSON.parse(localStorage.getItem('hl-tabletop-solara')), g = JSON.parse(o.g), p = g.P[g.turn] && g.P[g.turn].human ? g.P[g.turn] : g.P.find(q => q.human) || g.P[0], k = p.sys || g.where || 'solara'; if (G[k] && p.c >= 0) return { k, x: (p.c + .5) / 4.8, y: (p.r + .5) / 4.8, img: p.img, n: p.name }; } catch (e) {} return d; })(), MV = window.MAPVIEW;
 /* ---- the galaxy map */
 let pick = '';
 const order = Object.keys(G).sort((a, b) => +G[a].t.slice(1) - +G[b].t.slice(1) || G[a].t.charCodeAt(0) - G[b].t.charCodeAt(0));
@@ -52,6 +55,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-k]')
 
 /* ---- one system */
 let cur = '', six = false, vb = [0, 0, 10];
+const home = () => { if (MV.whole) { vb = [0, 0, 10]; view(); return; } const q = HERE.k === cur ? HERE : { x: 5, y: 5 }; vb = [q.x - 2.2, q.y - 2.2, 4.4]; clamp(); };   // the view you picked
+const near = () => { const w = $('.gridwrap'), b = $(`#grid [data-k="${HERE.k}"]`); $('#gal').classList.toggle('near', !MV.whole); if (!MV.whole && w.clientWidth) { w.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - w.clientWidth / 2; w.scrollTop = b.offsetTop + b.offsetHeight / 2 - w.clientHeight / 2; } };
 const view = () => { const s = $('#board svg'); if (s) s.setAttribute('viewBox', `${f(vb[0])} ${f(vb[1])} ${f(vb[2])} ${f(vb[2])}`); $('#board').classList.toggle('z', vb[2] < 9.99); };
 const clamp = () => { vb[2] = Math.max(1.6, Math.min(10, vb[2])); vb[0] = Math.max(0, Math.min(10 - vb[2], vb[0])); vb[1] = Math.max(0, Math.min(10 - vb[2], vb[1])); view(); };
 const draw = () => { $('#board').innerHTML = svg(cur, '0 0 10 10', six) + '</svg>'; view(); };
@@ -66,9 +71,9 @@ function info(k) { const s = G[k], I = s.i, foe = s.h && FOE[s.h], R = RIVAL[s.f
   h += rows('Worlds', I.filter(i => i.k === 'p').map(i => li(i.n, i.s.replace(' · ', ', ')))) + rows('Stations', I.filter(i => i.k === 's').map(i => li(i.n, i.s))) + rows('Clouds and rocks', I.filter(i => i.k === 'c' || i.k === 'b').map(i => li(i.n, i.s)));
   return h; }
 function route() { const k = location.hash.slice(1); cur = G[k] ? k : ''; $('#gal').hidden = !!cur; $('#sys').hidden = !cur; $('#back').textContent = cur ? '← Galaxy' : '← Tabletop'; $('#back').href = cur ? '#' : '../'; $('#h1').textContent = cur ? G[cur].n : 'The Galaxy'; document.title = (cur ? G[cur].n + ' star system' : 'The Galaxy') + ' | Homelancer Tabletop';
-  if (cur) { vb = [0, 0, 10]; draw(); $('#info').innerHTML = info(cur); } scrollTo(0, 0); }
+  if (cur) { vb = [0, 0, 10]; draw(); home(); $('#info').innerHTML = info(cur); } else near(); scrollTo(0, 0); }
 addEventListener('hashchange', route);
-$('#six').onclick = () => { six = !six; $('#six').setAttribute('aria-pressed', six); draw(); }; $('#whole').onclick = () => { vb = [0, 0, 10]; view(); };
+$('#six').onclick = () => { six = !six; $('#six').setAttribute('aria-pressed', six); draw(); }; MV.bind($('#me'), $('#whole'), home); MV.bind($('#gme'), $('#gwhole'), near); $(`#grid [data-k="${HERE.k}"]`).classList.add('here'); addEventListener('resize', () => { if (!cur) near(); });
 const CARD = i => { const c = i % 3, r = i / 3 | 0; return [c * 10 / 3, r * 5, 10 / 3, 5]; };
 function pages(k) { const s = G[k]; $('#pages').innerHTML = [0, 1, 2, 3, 4, 5].map(i => { const [x, y, w, h] = CARD(i); return svg(k, `${x} ${y} ${w} ${h}`) + `<text x="${f(x + .1)}" y="${f(i < 3 ? y + .2 : y + h - .1)}" font-size=".06" fill="#82d2ff">${esc(s.n)} ${i + 1} of 6, ${codeOf(s)}-${i + 1}</text></svg>`; }).join(''); return Promise.all([...document.querySelectorAll('#pages image')].map(m => new Promise(d => { const q = new Image; q.onload = q.onerror = d; q.src = m.getAttribute('href'); }))); }
 $('#print').onclick = async () => { await pages(cur); print(); };

@@ -81,6 +81,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.39: questions about the code go straight to the code.
 - v0.38: Aurora sends only the rules that matter, waits when her brain is busy, and handles reports and "where is" without it.
 - v0.37 (owner, Dec 26): Aurora from My Echo Vision is the guide on every page (`../aurora/`, facts in `guide.js`). Tap her to talk, or type. She teaches the game step by step on the real buttons, answers from the How to play rules and what's happening in the game, points at places on the board, and looks through the code. "Something is wrong" makes a report to copy and paste to Claude, with the saved game in it. For launch, set `TEST` to false in `guide.js` and only the guide is left.
+- v0.57 (Dec 29, 2026): The map view you pick stays picked. Find me or Whole map lights up and holds through everybody's turn, on the space map, the rooms, the star system boards and the galaxy, which now shows where you are.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
