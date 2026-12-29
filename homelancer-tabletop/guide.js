@@ -40,7 +40,7 @@ function coach() {
     if (R.lootable(g)) return { id: 'search', text: 'There’s something in this room. Take a look before you move on.', sel: room };
     return { id: 'room', text: 'Tap a dark room to walk in, or use the button. Find the key cards to open the color doors.', sel: room }; }
   if (has('=enter')) return { id: 'enter', text: 'This is the place. Go in when you’re ready. Going inside is slower, but it pays more.', sel: main };
-  if (p.foe && !p.acted) return { id: 'pirates', text: 'Pirates! You get a roll for your cannon and one for each wing, and a 4 or more is a hit. Two hits win. A miss costs you 10 life. Or use a boost to get away.', sel: main };
+  if (p.foe && !p.acted) return { id: 'pirates', text: 'Pirates! You get a roll for your cannon and one for each wing, and a ' + P.X.hits(p) + ' or more is a hit. Two hits win. A miss costs you 10 life. Or use a boost to get away.', sel: main };
   if (p.fight) return { id: 'roll', text: 'You’re here. Now it’s one roll. The button tells you what you need. If you miss, you lose 20 life and can try again next turn.', sel: main };
   if (X.canRoll(G)) return p.points && p.credits >= 500 && $('#shop button:not(:disabled)') && !sold ? { id: 'shop', text: 'You got paid. Spend it here on repairs and better gear, or save up. Then take your next mission.', sel: '#shop button:not(:disabled)' } : { id: 'board', text: 'You need a mission. Pick a kind, and the dice choose which one and where. Finish one at your rank and you rank up.', sel: main };
   if (has('^="safe:"')) return { id: 'route', text: 'There’s a cloud or an asteroid field in the way. Going through is quicker but risky. Going around takes a turn longer, and it’s safe.', sel: '#acts [data-a^="safe:"]' };

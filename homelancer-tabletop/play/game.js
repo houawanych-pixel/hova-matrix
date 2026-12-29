@@ -69,7 +69,10 @@ const waiting = (G, p) => { const l = leg(p); return !!l && l.waves > 0 && near(
 // Everyday missions are one roll (owner, Dec 25, 2026): take it, fly to the waypoint, roll for success when you get there, come back, get paid, repeat.
 // Ships and facilities are the dungeons. Lord Kraeg is one too: board his capital ship, beat him, bring him in (owner). A miss costs 20 life, and you can roll again next turn.
 const quick = p => !!p.job && p.job.kind !== 'board', MISS = 20, PLUS = { super: 1, nuke: 2 };
-const need = p => { const g = p.job.rank - p.rank; return g > 2 ? 0 : Math.max(2, 4 + g); };
+// A better equipped ship rolls better (owner, Dec 29, 2026: "the more you equip your ship with weapons and more abilities helps your roll chances better"). Every two upgrades, cannon levels and shield generators together, add 1, up to 2.
+// Both missile launchers have to work. A 1 always misses, so the dice still matter. First-pass numbers.
+const bonus = p => p.wings.every(v => v) && p.racks.every(v => v) ? Math.min(2, Math.floor((p.gun.tier + p.gen) / 2)) : 0, hits = p => SHOOT - (bonus(p) ? 1 : 0);
+const need = p => { const g = p.job.rank - p.rank; return g > 2 ? 0 : Math.max(2, 4 + g - bonus(p)); };
 function attempt(G, d, x) {
   const p = me(G); if (!p.fight || p.acted || !quick(p) || x && !(p[x + 's'] > 0)) return null; if (x) p[x + 's']--; const e = { die: d(6), plus: PLUS[x] || 0, need: need(p) }; e.hit = e.die + e.plus >= e.need; p.acted = true; p.fight = false; p.rolls = 0;
   if (e.hit) { e.part = p.job.kind === 'escort'; step(p, e); if (dock(G, p)) hand(G, p, e); } else { e.lost = MISS; const a = Math.min(p.shield, MISS); p.shield -= a; p.hull = Math.max(0, p.hull - MISS + a); if (!p.hull) { lost(G, p); e.lostShip = true; } else e.wing = tear(p, MISS - a, d); } return e;
@@ -156,7 +159,7 @@ function face(G, d, how) {                                                      
   const p = me(G), f = p.foe; if (!f || p.acted) return null; if (how === 'boost') { if (p.boosts < 1) return null; p.boosts--; p.foe = null; return { boost: true, foe: f }; }
   if (how === 'slip') { if (p.mines < NUM.mineSlip) return null; p.mines -= NUM.mineSlip; p.acted = true; const e = { slip: true, dice: [d(6)], foe: f, lost: 0 }; if (e.dice[0] >= NUM.slipNeeds) { p.foe = null; e.away = true; return e; } e.lost = HURT; const a = Math.min(p.shield, HURT); p.shield -= a; p.hull = Math.max(0, p.hull - HURT + a); e.wing = tear(p, HURT - a, d); if (!p.hull) { lost(G, p); e.lostShip = true; } return e; }   // mines behind you to get away without a boost (owner)
   const mined = how === 'mines'; if (mined) { if (p.mines < NUM.mineGroup) return null; p.mines -= NUM.mineGroup; f.left -= H.HIT; }                  // mines hit a whole group (owner): half the wave, then you roll the rest
-  const e = { dice: [], foe: f, lost: 0, mined }; p.acted = true; for (let i = 0, k = guns3(p); i < k && f.left > 0; i++) { const n = d(6); e.dice.push(n); if (n >= SHOOT) f.left -= H.HIT; else e.lost += HURT; }
+  const e = { dice: [], foe: f, lost: 0, mined }; p.acted = true; for (let i = 0, k = guns3(p); i < k && f.left > 0; i++) { const n = d(6); e.dice.push(n); if (n >= hits(p)) f.left -= H.HIT; else e.lost += HURT; }
   const a = Math.min(p.shield, e.lost); p.shield -= a; p.hull = Math.max(0, p.hull - e.lost + a); e.wing = tear(p, e.lost - a, d); e.left = f.left; if (!p.hull) { lost(G, p); e.lostShip = true; } else if (f.left <= 0) { p.foe = null; e.win = true; e.loot = LOOT; p.credits += LOOT; } return e;
 }
 function step(p, e) {                                                                        // this part of the mission is done
@@ -257,6 +260,6 @@ function unpack(WS, s) {
   for (const p of G.P) if (p.run) { const r = p.run, own = r.cards; r.rnd = Math.random; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARD[src], id, src }; } for (const q of r.placed) if (!r.cards[q.id]) r.cards[q.id] = CARD[q.id]; }
   return G;
 }
-const api = { NUM, H, D, R, pack, unpack, boarded, quick, need, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, SIDES, side, homes, docks, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, dig, digs, DIG, canRoll, mission, hunt, talks, talk, hides, carriers, cloudOf, holds, RESCUES, BIG, free3, SYS, sys, gate, jump, world4, WING, RACK, SIDE2, guns3, refit, JAMS, OUT, rescue, canFree, jailed, shielded, bigShip, ready, GEAR, GEN, UPGRADE, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
+const api = { NUM, H, D, R, pack, unpack, boarded, quick, need, bonus, hits, attempt, MISS, LANE, SHOP, UPGRADE, UNITY, DOCKS, SIDES, side, homes, docks, BOARD, LANES, SECTORS, world, game, me, dock, leg, goal, way, waiting, end, reach, path, track, dent, FIX, ways, fly, dig, digs, DIG, canRoll, mission, hunt, talks, talk, hides, carriers, cloudOf, holds, RESCUES, BIG, free3, SYS, sys, gate, jump, world4, WING, RACK, SIDE2, guns3, refit, JAMS, OUT, rescue, canFree, jailed, shielded, bigShip, ready, GEAR, GEN, UPGRADE, drop, shoot, blast, nuke, kit, price, buy, targets, attack, strike, think, course, routes, zone, ZONE, SHOOT, face };
 if (node) module.exports = api; else root.GAME = api;
 })(this);

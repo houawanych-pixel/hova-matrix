@@ -85,6 +85,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.58 (Dec 29, 2026): Enemy mechs are tougher, for all three factions: Mark One has 50 life, Mark Two 70 and Mark Three 100. New cards.
 - v0.59 (Dec 29, 2026): Healing, restocking and searching feel real. Your ship waits in the hangar on every mission: patch up to full HP, repair the mech and refill the locker, for one turn. The medbay heals you all the way, once. Rooms only hold what that kind of room would hold, halls hold nothing, and searching often finds nothing.
 - v0.60 (Dec 29, 2026): The Bio Weapon hunts. Get away from it in the Bio Lab and it comes after you through the ship, stronger each time: 100, 150, then 200 life, with new art for each form. New cards to print, and a searching card.
+- v0.61 (Dec 29, 2026): A better equipped ship rolls better. Every two upgrades, cannon levels and shield generators together, take 1 off what you need on a mission, up to 2 off, and pirates go down on a 3. The ship card shows it.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
