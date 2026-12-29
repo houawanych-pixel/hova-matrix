@@ -17,6 +17,7 @@ H=[
 T_('21','T Hall','WES',[('pipe',10,6.02,4,.8),('crate',10,10,1,1),('servers',9,9.2,1.6,.7,180)],[(12,8),(12,11)]),
 T_('22','Cross Hall','NSWE',[('crate',10,5,1,1),('ammo',13,10,1,.8,-90),('term',13.1,5,.8,1,-90)],[(12,8)]),
 T_('23','Straight Hall','WE',[('servers',9.3,6.05,2.4,.8),('crates',12.8,6.1,2,1),('locker',10.4,9.1,3,.85,180)],[(10.5,8),(13.8,8)]),
+T_('24','Corner Hall','WS',[('servers',10.2,6.05,2.4,.8),('crates',12.9,6.6,1,2),('crate',12.9,9,1,1)],[(11,8),(12,10.5)]),      # owner, Dec 29, 2026: it only goes around a corner, so a turn never leaves a doorway to nowhere
 T_('28','Dead End','W',[('crates',12.9,6.1,1,2),('locker',9.2,6.05,2.4,.85),('ammo',11.6,9.1,2,.85,180)],[(11.5,8)]),
 ]
 for i,(k,n) in enumerate((('Y','Yellow Door'),('O','Orange Door'),('R','Red Door'),('P','Purple Door'))):
@@ -32,7 +33,7 @@ def halls(deck,letter,**k):
 # Owner, Dec 27, 2026: fewer halls, and wider ones. Six squares across, with cover in the middle, so a hall is a place to fight and not a tube.
 W_={'W':(8,5,14.5,11,0),'E':(9.5,5,16,11,0),'N':(9,4,15,11,0),'S':(9,5,15,12,0)}; ISLE=('crates',11,7,2,1)
 WIDE={'21':[('pipe',10,5.02,4,.8),ISLE,('crate',9.2,10.2,1,1),('servers',13.2,10.55,1.6,.8,180)],'22':[ISLE,('crate',9.2,5.1,1,1),('ammo',13.6,5.2,1,.8,-90),('term',13.8,9.9,.8,1,-90),('crate',9.2,9.9,1,1)],
-      '23':[('servers',9.6,5.05,2.4,.8),('crates',12.6,5.1,2,1),ISLE,('locker',10.4,10.1,3,.85,180)],'28':[('crates',12.9,5.1,1,2),('locker',9.6,5.05,2.4,.85),('ammo',11.6,10.1,2,.85,180)]}
+      '23':[('servers',9.6,5.05,2.4,.8),('crates',12.6,5.1,2,1),ISLE,('locker',10.4,10.1,3,.85,180)],'24':[('servers',10,5.05,2.4,.8),('crates',13.9,5.6,1,2),('crate',13.9,9.2,1,1),('ammo',10.6,7.4,2,.85,0)],'28':[('crates',12.9,5.1,1,2),('locker',9.6,5.05,2.4,.85),('ammo',11.6,10.1,2,.85,180)]}
 GATE=[('servers',9.6,5.05,2.2,.8),('locker',9.6,10.1,2.2,.85,180),('term2',13.9,5.1,.9,1)]
 SH=halls('ship','S')
 for c in SH:

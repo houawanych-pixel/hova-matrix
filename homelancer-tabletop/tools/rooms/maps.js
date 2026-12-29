@@ -95,3 +95,4 @@ for (const [name, [L, floors]] of Object.entries(PLAN)) {
   const l = []; for (let f = 1; f < N; f++) l.push(['stairs', up[f - 1], down[f]]); ride.forEach((r, i) => l.push(['lift', ...r.map(f => stops[f - 1][i])])); out[name] = { p, l };
 }
 fs.writeFileSync(F, '// The set maps, floor by floor. p: every hall and room, [card, x, y, quarter turns, color: 0 green, 1 yellow, 2 orange, 3 red, 4 purple]; each floor is ' + FAR + ' squares further along x. l: the ways between floors, [stairs or lift, a doorway on each floor it goes to]. Made by tools/rooms/maps.js.\nwindow.ROOM_MAPS = ' + JSON.stringify(out) + ';\nif (typeof module !== "undefined") module.exports = window.ROOM_MAPS;\n');
+if (F.endsWith('maps.js') && !process.env.DIGITAL) require('./retile.js');

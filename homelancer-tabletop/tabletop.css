@@ -56,3 +56,6 @@ canvas.drag{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
 .boardwrap{position:relative}.floors{position:absolute;left:10px;top:10px;display:grid;gap:6px;z-index:2}.floors[hidden]{display:none}
 .floors button{width:44px;height:44px;border-radius:9px;border:2px solid var(--k);background:rgba(6,16,32,.88);color:#fff;font:700 18px HLD,sans-serif;position:relative;padding:0}.floors [aria-pressed=true]{background:var(--k);color:#0a0c12}
 .floors i{position:absolute;right:-5px;top:-5px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #061020}
+/* full screen: no header, and a bigger map */
+.tools #auto{min-width:68px}.tools #full{flex:0 0 46px;padding:0;display:grid;place-items:center}
+body.big .top{display:none}@media(max-width:820px) and (orientation:portrait){body.big .table{grid-template-rows:64dvh minmax(0,1fr)!important}.tools button{padding:0 5px;font-size:13.5px}.tools #in,.tools #out{flex:0 0 38px}}

@@ -1,8 +1,8 @@
 // The campaign's screens: space, the galaxy, stations with people to talk to, and the rooms aboard a ship.
 (async () => {
 'use strict';
-const V = '?v=0.62', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
-const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m), cr = n => n.toLocaleString('en-US'), RANK = 'CBAS', LV = ['Low', 'Medium', 'High', 'S rank'], wait = ms => new Promise(k => setTimeout(k, ms)), still = matchMedia('(prefers-reduced-motion: reduce)').matches, esc = ART.esc, the = ART.the, cap = s => s[0].toUpperCase() + s.slice(1), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const V = '?v=0.63', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
+const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m), cr = n => n.toLocaleString('en-US'), RANK = 'CBAS', LV = ['Low', 'Medium', 'High', 'S rank'], wait = ms => new Promise(k => setTimeout(k, ms * MV.pace)), still = matchMedia('(prefers-reduced-motion: reduce)').matches, esc = ART.esc, the = ART.the, cap = s => s[0].toUpperCase() + s.slice(1), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 let G = null, room = null, gal = false, pick = null, busy = false, dice = '', msg = '', xy = null, inside = null;
 // ---- who works where. Orion's crew and jobs are the digital game's. The others are each faction's own characters, put to work here as a first pass
 const JOBS = { missions: ['Mission Center', 2, 'mission_center'], ships: ['Shipyard', 3, 'shipyard'], guns: ['Weapons', 4, 'weapons'], mechs: ['Mech dealer', 5, 'mech_dealer'], supplies: ['Supplies', 1, 'supplies'] };
@@ -24,7 +24,7 @@ function look() { vb = MV.whole ? [5, 5, 10] : [xy[0], xy[1], 4.6]; view(); }
 function near() {                                                              // the galaxy, zoomed to you or whole
   const g = $('gal'), b = g.querySelector('.here'); g.classList.toggle('near', !MV.whole); const w = Math.min(g.clientWidth, g.clientHeight) - 8; $('grid').style.width = (MV.whole ? w : Math.max(g.clientWidth, g.clientHeight) * 2.4) + 'px'; if (!MV.whole && b) { g.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - g.clientWidth / 2; g.scrollTop = b.offsetTop + b.offsetHeight / 2 - g.clientHeight / 2; }
 }
-async function fly(x, y) { put(); const [a, b] = xy, n = Math.hypot(x - a, y - b), T = still ? 1 : Math.min(1500, 350 + n * 170); busy = true; SFX('fly'); await new Promise(done => { const t0 = performance.now(), f = t => { const q = Math.min(1, (t - t0) / T), e = q * q * (3 - 2 * q); xy = [a + (x - a) * e, b + (y - b) * e]; tok(); if (!MV.whole) look(); if (q < 1) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); }); busy = false; }
+async function fly(x, y) { put(); const [a, b] = xy, n = Math.hypot(x - a, y - b), T = still ? 1 : Math.min(1500, 350 + n * 170); busy = true; SFX('fly'); await new Promise(done => { const t0 = performance.now(), f = t => { const q = Math.min(1, (t - t0) / T / MV.pace), e = q * q * (3 - 2 * q); xy = [a + (x - a) * e, b + (y - b) * e]; tok(); if (!MV.whole) look(); if (q < 1) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); }); busy = false; }
 // ---- the galaxy map
 const order = Object.keys(MAP).sort((a, b) => +MAP[a].t.slice(1) - +MAP[b].t.slice(1) || MAP[a].t.charCodeAt(0) - MAP[b].t.charCodeAt(0));
 $('grid').innerHTML = order.map(k => { const s = MAP[k], c = s.t.charCodeAt(0) - 65, r = +s.t.slice(1) - 1; return '<button data-k="' + k + '" style="--c:' + ART.col(s) + ';--p:' + c * 10 + '% ' + r * 10 + '%" aria-label="' + s.t + ', ' + esc(s.n) + '"><span>' + esc(s.n) + '</span></button>'; }).join('');
@@ -101,6 +101,13 @@ $('acts').onclick = e => { const b = e.target.closest('button'); if (b && !b.dis
 $('grid').onclick = e => { const b = e.target.closest('[data-k]'); if (b && !busy) { pick = b.dataset.k; const g = $('gal'), x = g.scrollLeft, y = g.scrollTop; show(); g.scrollLeft = x; g.scrollTop = y; } };
 $('galaxy').onclick = () => { if (busy || G.run) return; gal = !gal; if (!gal) pick = null; dice = ''; show(''); };
 MV.bind($('me'), $('whole'), () => { if (!G) return; if (G.run) A.view(); else if (gal) near(); else if ($('space').hidden === false) look(); });
+// ---- auto play
+let auto = false; MV.addAuto(async n => {
+  if (!n || auto) return; if (!G) { MV.stopAuto(); return; } auto = true; gal = false; pick = null; draw(); while (MV.auto && G) {
+    if (busy || A.busy) { await wait(120); continue; } if (G.run) { if (G.run.over) { await wait(300); continue; } if (!await A.auto(() => !MV.auto)) break; if (G.run && !G.run.over) { const x = R.plan(G.run); if (!x || x.do === 'stuck') break; A.act('end'); await wait(400); } continue; }
+    const x = X.think(G); if (x.room) { if (room !== x.room) { await act('room:' + x.room); await wait(700); if (!MV.auto) break; } await act(x.buy ? 'buy:' + x.buy : 'take:' + x.take); } else { if (room) { await act('room:'); await wait(250); } await act(x); } await wait(1000);
+  } auto = false; if (G && !G.run) draw();
+});
 const zoom = f => { if (G && G.run) A.zoom(f); else if (gal) { const g = $('gal'), w = $('grid').offsetWidth * f; $('grid').style.width = Math.max(g.clientWidth - 8, Math.min(2400, w)) + 'px'; g.classList.toggle('near', w > 900); } else { if (vb[2] > 9.9 && f > 1) vb = [xy[0], xy[1], 10]; vb[2] = Math.max(1.8, Math.min(10, vb[2] / f)); view(); } }; $('in').onclick = () => zoom(1.35); $('out').onclick = () => zoom(1 / 1.35);
 // ---- drag, pinch and tap on the board
 { const P = new Map(), E = $('space'); let moved = 0, gap0 = 0; const gap = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };

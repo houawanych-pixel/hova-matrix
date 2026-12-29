@@ -20,7 +20,7 @@ C('12','Hangar Bay','room',dict(W=p,E=p,S=p),[(2,1,22,13,2)],[('pad',4.2,1.7,6.6
 ]
 def station(deck,l,skip=()):
     o=[]
-    for c in ST+[h for h in H if h['id'] in('21','22','23')]:
+    for c in ST+[h for h in H if h['id'] in('21','22','23','24','28')]:
         if c['id'] in skip: continue
         d=copy.deepcopy(c); d.update(id=l+c['id'],deck=deck); o.append(d)
     return o

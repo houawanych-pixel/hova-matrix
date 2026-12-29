@@ -87,6 +87,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.60 (Dec 29, 2026): The Bio Weapon hunts. Get away from it in the Bio Lab and it comes after you through the ship, stronger each time: 100, 150, then 200 life, with new art for each form. New cards to print, and a searching card.
 - v0.61 (Dec 29, 2026): A better equipped ship rolls better. Every two upgrades, cannon levels and shield generators together, take 1 off what you need on a mission, up to 2 off, and pirates go down on a 3. The ship card shows it.
 - v0.62 (Dec 29, 2026): The Campaign is playable. One pilot and the whole galaxy: fly between all 121 star systems on the galaxy map, take jobs at a Mission Center, board ships room by room, and talk to dealers who stand in their own rooms with their words along the bottom. Ship levels 1 to 12, reputation shops, and 15 mechs sold only in certain systems.
+- v0.63 (Dec 29, 2026): Auto play at two speeds and a full screen button on every map. The medbay heals you up to 75%, one time. A new corner hall: no hallway leads to nowhere any more, on the set maps or when you roll the halls. Rooms sit inside the ship's plating or the planet's rock instead of black space.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").

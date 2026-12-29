@@ -82,11 +82,20 @@ function make(MAP, C, CARDS, MAPS, R) {
     const q = shop(G, room).find(x => x.id === id); if (!q || q.why || q.cost > G.credits) return null; G.credits -= q.cost; if (id === 'fix') G.dmg = Math.max(0, G.dmg - Math.floor(q.cost / FIX)); else if (id === 'level') { G.level++; if (C.levels[G.level - 1].cost === 'ship') { G.ship = station(G).f; G.dmg = 0; } G.boosts = lv(G).boosts; } else if (id.startsWith('mech:')) G.mech = id.slice(5); else if (id === 'kit' || id === 'super' || id === 'nuke') G[id + 's']++; else G[id]++; return q;
   }
   const whereMech = G => C.mechs.map(m => mechOf(m.name)).map(m => ({ m, at: m.sold.map(n => Object.keys(MAP).find(k => S(k).n === n)).filter(Boolean).map(k => ({ k, n: far(G.sys)[k] })).sort((a, b) => a.n - b.n)[0] })).filter(x => x.at).sort((a, b) => a.at.n - b.at.n);
+  // Auto play: the next button to press. It works its way up the ranks, buys what helps, and goes for the leaders at the end
+  function think(G) {
+    if (G.foe) return G.dmg + 20 >= life(G) && G.boosts ? 'boost' : G.dmg > 10 && G.kits ? 'heal' : 'fight'; const st = station(G), side = G.side, near = f => { const m = far(G.sys); return Object.keys(m).filter(k => stations(k).some(s => s.f === f)).sort((a, b) => m[a] - m[b])[0]; }, cap = Object.keys(MAP).find(k => S(k).f === side && S(k).r === 'capital'), top = rep(G, side) >= 8 && (G.level === 8 || rank(G) === 3 || G.gun === 1 && G.level > 8);
+    if (atJob(G)) return G.job.kind === 'board' ? 'board' : jobNeed(G) > 3 && G.supers ? 'try:super' : 'try'; if (st && !G.job) {
+      for (const r of ['ships', 'guns', 'supplies', 'mechs']) { const q = shop(G, r).find(q => !q.why && q.id !== 'nuke' && !(q.id.startsWith('mech') && G.mech)); if (q) return { room: r, buy: q.id }; }
+      if (st.f === side && !(top && G.sys !== cap)) { const O = offers(G), i = O.findIndex(o => o.big), v = O.map((o, i) => [o.kind === 'board' ? G.done > 2 ? 0 : 3 : o.rank > rank(G) ? 2 : 1, i]).sort((a, b) => a[0] - b[0])[0][1]; return { room: 'missions', take: i < 0 ? v : i }; }
+    }
+    const to = G.job ? G.job.stage === 'go' ? G.job.sys : near(G.job.f) : top ? cap : near(side), f = G.job ? G.job.f : side; if (to === G.sys && !(G.job && G.job.stage === 'go')) { const i = here(G).findIndex(s => s.f === f && s.main), j = i < 0 ? here(G).findIndex(s => s.f === f) : i; return 'dock:' + j; } if (st) return 'leave'; return 'jump:' + route(G.sys, to)[0];
+  }
   const pack = G => JSON.stringify({ ...G, rnd: undefined, run: G.run ? { ...G.run, cards: Object.keys(G.run.cards).filter(k => k.includes('#')) } : null }, (k, v) => v instanceof Set ? { $set: [...v] } : v instanceof Map ? { $map: [...v] } : v);
   function unpack(s) {
     const G = JSON.parse(s, (k, v) => v && v.$set ? new Set(v.$set) : v && v.$map ? new Map(v.$map) : v), r = G.run; if (r) { r.rnd = Math.random; const own = r.cards; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARDS.find(c => c.id === src), id, src }; } for (const q of r.placed) if (!r.cards[q.id]) r.cards[q.id] = CARDS.find(c => c.id === q.id); } return G;
   }
-  return { game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, pack, unpack, LEADERS, blocOf };
+  return { game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, think, pack, unpack, LEADERS, blocOf };
 }
 const api = { make, HOME, BLOC, RIVAL };
 if (typeof module !== 'undefined') module.exports = api; else root.CAMPAIGN = api;
