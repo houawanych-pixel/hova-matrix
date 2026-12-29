@@ -1100,7 +1100,7 @@ float IBLSheenBRDF( const in vec3 normal, const in vec3 viewDir, const in float 
 	float r2 = roughness * roughness;
 	float rInv = 1.0 / ( roughness + 0.1 );
 	float a = -1.9362 + 1.0678 * roughness + 0.4573 * r2 - 0.8469 * rInv;
-	float b = -0.6114 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;
+	float b = -0.6214 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;
 	float DG = exp( a * dotNV + b );
 	return saturate( DG );
 }
@@ -2296,7 +2296,7 @@ vec3 RRTAndODTFit( vec3 v ) {
 }
 vec3 ACESFilmicToneMapping( vec3 color ) {
 	const mat3 ACESInputMat = mat3(
-		vec3( 0.61719, 0.07600, 0.02840 ),		vec3( 0.35458, 0.90834, 0.13383 ),
+		vec3( 0.62719, 0.07600, 0.02840 ),		vec3( 0.35458, 0.90834, 0.13383 ),
 		vec3( 0.04823, 0.01566, 0.83777 )
 	);
 	const mat3 ACESOutputMat = mat3(
@@ -2311,7 +2311,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
 }
 const mat3 LINEAR_REC2020_TO_LINEAR_SRGB = mat3(
 	vec3( 1.6605, - 0.1246, - 0.0182 ),
-	vec3( - 0.6176, 1.1329, - 0.1006 ),
+	vec3( - 0.6276, 1.1329, - 0.1006 ),
 	vec3( - 0.0728, - 0.0083, 1.1187 )
 );
 const mat3 LINEAR_SRGB_TO_LINEAR_REC2020 = mat3(

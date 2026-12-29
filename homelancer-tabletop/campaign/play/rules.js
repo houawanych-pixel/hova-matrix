@@ -1,0 +1,93 @@
+// The campaign you can play (owner, Dec 27 to 29, 2026): one pilot, the whole galaxy, ship levels inside each mark, and dealers you go and talk to. The quick game stays as it is.
+// Level, shop, price and reputation numbers come from ../campaign.json, pay from the quick game's mission board. Everything marked "first pass" is mine and not approved.
+(function (root) {
+'use strict';
+const BLOC = [['Unity', 'Liberator', 'Elyza', 'Solarion'], ['Imperium', 'Orion', 'Covenant', 'Savagers']], RIVAL = { Unity: 'Imperium', Imperium: 'Unity', Liberator: 'Savagers', Savagers: 'Liberator', Elyza: 'Covenant', Covenant: 'Elyza', Solarion: 'Orion', Orion: 'Solarion' };
+const HOME = { Unity: 'solara', Imperium: 'empire_major', Orion: 'omicron_major', Liberator: 'exodus_point' };          // where you start: an ordinary system, not the capital (first pass)
+const blocOf = f => BLOC[0].includes(f) ? 0 : BLOC[1].includes(f) ? 1 : -1, DECK = { Imperium: 'ship', Unity: 'unity', Orion: 'orion' };                                                                          // the ships there are room maps for
+const LANE = [['Escort supplies', 0, 700], ['Intercept supplies', 0, 1000], ['Escort valuables', 1, 4000], ['Intercept valuables', 1, 5000], ['Escort military cargo', 2, 10000], ['Intercept military cargo', 2, 12000]], BOUNTY = [2000, 8000, 25000], BOARD = [['rescue', 0, 15000], ['rescue', 1, 25000], ['destroy', 1, 35000], ['destroy', 2, 60000], ['capture', 1, 50000], ['capture', 2, 100000]];
+const LEADERS = { kraeg: ['Lord Kraeg', 'ship', 1], rynn: ['Admiral Rynn', 'orion', 1], voss: ['Commander Voss', 'unity', 0] }, KIT = 1000, SUPER = 1500, NUKE = 5000, FIX = 50, MISS = 20, SUIT = [0, 2500, 7500], ARM = [0, 3000, 7500], GEN = [2000, 4500, 11000], CANNON = [1000, 4500, 11000], MAX = 3, XP = 2;                             // two points for a pilot rank: an everyday job is one, a boarding is two (first pass)
+const d6 = G => 1 + Math.floor((G.rnd || Math.random)() * 6), pickOf = (G, a) => a[Math.floor((G.rnd || Math.random)() * a.length)];
+function make(MAP, C, CARDS, MAPS, R) {
+  const S = k => MAP[k], gates = k => S(k).i.filter(i => i.k === 'g').map(i => i.to), stations = k => S(k).i.filter(i => i.k === 's').map((s, n) => ({ ...s, id: n, f: (s.s.match(/^(\w+) station/) || [])[1] || 'Hostile', main: /home/.test(s.s) }));
+  const FAR = {}, far = a => { if (FAR[a]) return FAR[a]; const m = { [a]: 0 }, Q = [a]; for (const k of Q) for (const t of gates(k)) if (!(t in m)) { m[t] = m[k] + 1; Q.push(t); } return FAR[a] = m; };
+  const route = (a, b) => { const m = far(b); if (!(a in m)) return null; const p = []; let k = a; while (k !== b) { k = gates(k).sort((x, y) => m[x] - m[y])[0]; p.push(k); } return p; };
+  const lv = G => C.levels[G.level - 1], life = G => lv(G).hull + lv(G).shield, rank = G => Math.min(3, Math.floor((G.pr - 1) / 3)), bonus = G => Math.min(2, Math.floor((G.gun + G.gen) / 2)), rep = (G, f) => G.rep[f] === undefined ? 0 : G.rep[f], band = v => C.reputation.find(b => v >= b.lo && v <= b.hi), here = G => stations(G.sys);
+  const own = f => blocOf(f) >= 0, hostile = (G, k) => { const f = S(k).f; return own(f) ? rep(G, f) <= -3 : f === 'Enemy'; }, open = (G, st) => own(st.f) ? rep(G, st.f) > -3 : st.f === 'Neutral';
+  function game(name, img, side, rnd) {
+    const rp = {}; for (const f in RIVAL) rp[f] = f === side ? 1 : f === RIVAL[side] ? -4 : blocOf(f) === blocOf(side) ? 1 : -1;                                                                                              // first pass
+    const G = { v: 1, name, img, side, sys: HOME[side], st: 0, at: 'st', day: 1, credits: 1000, level: 1, ship: side, dmg: 0, gun: 0, gen: 0, arm: 0, suit: 0, mech: null, kits: 1, supers: 0, nukes: 0, boosts: 1, pr: 1, rep: rp, job: null, foe: null, run: null, been: [HOME[side]], offers: {}, done: 0, held: [], last: null, rnd };
+    const L = stations(G.sys), i = L.findIndex(s => s.f === side && s.main); G.st = i < 0 ? L.findIndex(s => s.f === side) : i; G.last = [G.sys, G.st]; return G;
+  }
+  const station = G => G.st === null || G.st === undefined ? null : here(G)[G.st];
+  // ---- flying
+  function leave(G) { if (G.foe || G.run) return false; G.st = null; return true; }
+  function dock(G, i) { const s = here(G)[i]; if (!s || G.foe || G.run || !open(G, s)) return null; G.st = i; G.last = [G.sys, i]; G.boosts = lv(G).boosts; return pay(G); }
+  function jump(G, to) {                                                          // through a gate. In hostile space a patrol may find you
+    if (G.foe || G.run || !gates(G.sys).includes(to)) return null; G.sys = to; G.st = null; G.day++; G.dmg = Math.max(0, G.dmg - 5); const first = !G.been.includes(to); if (first) G.been.push(to); if (G.mined === G.sys) G.mined = null; const e = { to, first, die: 0 };
+    const h = hostile(G, to), risk = h ? 3 : own(S(to).f) ? 0 : 1; if (risk) { e.die = d6(G); if (e.die <= risk - (bonus(G) > 1 ? 1 : 0)) { G.foe = { n: h ? own(S(to).f) ? S(to).f + ' patrol' : 'Hostile patrol' : 'Pirates' }; e.foe = G.foe; } } return e;
+  }
+  const hitNeed = G => 4 - (bonus(G) ? 1 : 0), jobNeed = G => { const g = G.job.rank - rank(G); return g > 2 ? 0 : Math.max(2, 4 + g - bonus(G)); };
+  function hurt(G, n) { G.dmg += n; if (G.dmg < life(G)) return false; [G.sys, G.st] = G.last; G.dmg = Math.floor(life(G) / 2); G.foe = null; G.job = null; G.day++; G.lostN = (G.lostN || 0) + 1; return true; }
+  function fight(G) { if (!G.foe) return null; const e = { die: d6(G), need: hitNeed(G) }; e.hit = e.die >= e.need; if (e.hit) { G.foe = null; G.credits += e.got = 500; } else { e.lost = MISS; e.dead = hurt(G, MISS); } return e; }
+  function boost(G) { if (!G.foe || !G.boosts) return false; G.boosts--; G.foe = null; return true; }
+  function heal(G) { if (!G.kits || !G.dmg) return 0; G.kits--; const n = Math.min(20, G.dmg); G.dmg -= n; return n; }
+  const belt = G => S(G.sys).i.find(i => i.k === 'b');
+  function mine(G) { if (!belt(G) || G.st !== null || G.foe || G.mined === G.sys + G.day) return null; G.mined = G.sys + G.day; const e = { die: d6(G) }; if (e.die === 1) { G.foe = { n: 'Pirates' }; e.foe = G.foe; } else G.credits += e.got = e.die === 6 ? 1000 : e.die * 100; return e; }                         // first pass
+  // ---- missions
+  const within = (G, lo, hi) => { const m = far(G.sys); return Object.keys(m).filter(k => m[k] >= lo && m[k] <= hi && S(k).f !== 'Heart' && S(k).f !== 'Hidden'); };
+  function offers(G) {                                                            // three jobs on the board. They change after you finish one, or after a few days
+    const s = station(G); if (!s || !own(s.f)) return []; const k = G.sys + G.st, o = G.offers[k]; if (o && G.day - o.day < 4 && o.done === G.done) return o.l; const r = rank(G), L = [], q = Math.min(2, r), enemy = BLOC[1 - blocOf(s.f)], add = j => L.push({ ...j, f: s.f, from: G.sys, stage: 'go' });
+    const a = pickOf(G, LANE.filter(x => x[1] === q)); add({ kind: 'lane', n: a[0], rank: a[1], pay: a[2], sys: pickOf(G, within(G, 1, 2)), foe: 'Pirates' });
+    const b = Math.min(2, r + (d6(G) > 4 ? 1 : 0)); const bf = pickOf(G, enemy); add({ kind: 'bounty', n: 'Bounty', who: 1 + b, rank: b, pay: BOUNTY[b], sys: pickOf(G, within(G, 1, 3)), foe: bf });
+    const c = pickOf(G, BOARD.filter(x => x[1] === q)), cf = pickOf(G, enemy.filter(f => DECK[f])); add({ kind: 'board', id: c[0], n: { rescue: 'Rescue the hostage', destroy: 'Destroy the ship', capture: 'Capture the target' }[c[0]], rank: c[1], pay: c[2], sys: pickOf(G, within(G, 1, 3)), foe: cf, deck: DECK[cf] });
+    if (r === 3 && G.level > 8 && rep(G, s.f) > 7 && S(G.sys).r === 'capital') for (const id in LEADERS) if (LEADERS[id][2] !== blocOf(s.f) && !G.held.includes(id)) add({ kind: 'board', id, n: 'Capture ' + LEADERS[id][0], rank: 3, pay: 50000, sys: pickOf(G, within(G, 3, 6)), foe: Object.keys(DECK).find(f => DECK[f] === LEADERS[id][1]), deck: LEADERS[id][1], big: 1 });
+    G.offers[k] = { day: G.day, done: G.done, l: L }; return L;
+  }
+  function accept(G, i) { const o = offers(G)[i]; if (!o || G.job) return false; G.job = { ...o }; return true; }
+  function drop(G) { if (!G.job || G.run && !G.run.over) return false; G.job = null; G.run = null; return true; }
+  const atJob = G => !!G.job && G.job.stage === 'go' && G.sys === G.job.sys && G.st === null && !G.foe && !G.run;
+  function attempt(G, x) {                                                        // an everyday mission is one roll
+    if (!atJob(G) || G.job.kind === 'board' || x && !G[x + 's']) return null; if (x) G[x + 's']--; const e = { die: d6(G), plus: x === 'super' ? 1 : x === 'nuke' ? 2 : 0, need: jobNeed(G) }; e.hit = e.need > 0 && e.die + e.plus >= e.need; if (e.hit) G.job.stage = 'back'; else { e.lost = MISS; e.dead = hurt(G, MISS); } return e;
+  }
+  function board(G) {
+    if (!atJob(G) || G.job.kind !== 'board') return null; const j = G.job, t = Math.min(2, j.rank), id = j.id; G.run = R.game(CARDS, j.deck, id, Math.max(0, j.rank - rank(G)), G.rnd || Math.random, t, R.setmap(MAPS, j.deck, j.rank, id), { suit: G.suit, arm: G.arm, mech: G.mech ? mechOf(G.mech).k : 0 }); G.run.pay = j.pay; return G.run;
+  }
+  function out(G) { const r = G.run; if (!r || !r.over) return null; G.run = null; if (r.over === 'lost') { const j = G.job; hurt(G, 1e6); return { dead: true, job: j }; } G.credits += r.credits; G.job.stage = 'back'; return { win: true, credits: r.credits }; }
+  function shift(G, f, n) { G.rep[f] = Math.max(-10, Math.min(10, rep(G, f) + n)); }
+  function pay(G) {                                                               // any station of the faction that hired you pays you
+    const e = { dock: station(G) }, j = G.job; if (!j || j.stage !== 'back' || e.dock.f !== j.f) return e; const r = rank(G), n = 1; G.credits += j.pay; shift(G, j.f, n); if (own(j.foe)) shift(G, j.foe, -1); if (j.rank >= r) { G.xp = (G.xp || 0) + (j.kind === 'board' ? 2 : 1); while (G.xp >= XP) { G.xp -= XP; G.pr++; } } if (j.big) G.held.push(j.id); G.done++; G.job = null; return Object.assign(e, { paid: j.pay, job: j, rep: n, up: rank(G) > r ? rank(G) : null, champ: j.big && Object.keys(LEADERS).filter(k => LEADERS[k][2] !== blocOf(G.side)).every(k => G.held.includes(k)) });
+  }
+  // ---- the dealers. Reputation decides who sells to you, and where (campaign.json)
+  const fac = f => C.factions.find(x => x.name === f), markOf = l => l < 5 ? 0 : l < 9 ? 1 : 2, tierOk = (G, s, t) => { const v = rep(G, s.f), cap = S(G.sys).r === 'capital' && S(G.sys).f === s.f; return t === 0 ? v >= 1 : t === 1 ? v >= 4 && (s.main || cap) : v >= 8 && cap; };
+  const WHY = (f, t) => t === 0 ? 'You need to be Accepted by ' + f + ', reputation 1.' : t === 1 ? 'You need to be Friendly with ' + f + ', reputation 4, at the main station of one of its systems.' : 'You need to be Trusted by ' + f + ', reputation 8, at its capital, ' + fac(f).capital + '.';
+  const mechOf = n => { const m = C.mechs.find(x => x.name === n), i = C.mechs.indexOf(m); return { ...m, img: i + 1, k: m.price < 34000 ? 1 : 2 }; }, sells = k => C.mechs.filter(m => m.sold.some(n => n === S(k).n)).map(m => mechOf(m.name));      // k: Mark Two under 34,000 credits, Mark Three from there up (first pass)
+  function shop(G, room) {
+    const s = station(G), L = [], put = (id, n, cost, why, o = {}) => L.push({ id, n, cost, why: why || (cost > G.credits ? 'You need ' + (cost - G.credits).toLocaleString('en-US') + ' more credits.' : ''), ...o }); if (!s) return L; const mk = markOf(G.level), f = s.f, ok = own(f);
+    if (room === 'ships') {
+      if (G.dmg) put('fix', 'Repair ' + G.dmg + ' life', Math.min(G.dmg * FIX, Math.max(FIX, Math.floor(G.credits / FIX) * FIX)), G.credits < FIX ? 'You need credits.' : ''); if (ok && G.level < 12) { const n = C.levels[G.level]; if (n.cost === 'ship') { const sh = fac(f).ships[n.mark - 1]; put('level', sh.name, sh.price, tierOk(G, s, n.mark - 1) ? '' : WHY(f, n.mark - 1), { sub: 'Level ' + n.level + '. ' + n.new, img: '../art/' + f.toLowerCase() + n.mark + '.webp' }); } else put('level', 'Ship level ' + n.level, n.cost, tierOk(G, s, 0) ? '' : WHY(f, 0), { sub: n.new + '. ' + (n.hull + n.shield) + ' life' }); }
+    }
+    if (room === 'guns' && ok) {
+      if (G.gun < 2) put('gun', ['', 'Medium cannon', 'High cannon'][G.gun + 1], CANNON[G.gun + 1], !tierOk(G, s, G.gun + 1) ? WHY(f, G.gun + 1) : G.gun + 1 > mk ? 'Your ship has to be Mark ' + ['One', 'Two', 'Three'][G.gun + 1] + ' first.' : '', { sub: 'Helps you roll better', img: '../../gear/laser' + (G.gun + 1) + '.webp' });
+      for (const [k, T, n, sub] of [['arm', ARM, 'pilot weapon', ' more damage a shot aboard'], ['suit', SUIT, 'pilot armor', ' more HP aboard, and you carry one more thing in']]) if (G[k] < 2) put(k, 'Mark ' + ['One', 'Two', 'Three'][G[k] + 1] + ' ' + n, T[G[k] + 1], !tierOk(G, s, 0) ? WHY(f, 0) : G[k] + 1 > mk ? 'Your ship has to be Mark ' + ['One', 'Two', 'Three'][G[k] + 1] + ' first.' : '', { sub: '10' + sub, img: k === 'arm' ? '../../gear/arm' + (G.arm + 1) + '.webp' : null });
+    }
+    if (room === 'supplies') {
+      const no = ok && rep(G, f) < 0 ? 'They don’t trust you yet.' : ''; put('kit', 'Repair kit', KIT, G.kits >= MAX ? 'You can carry three.' : no, { sub: 'Repairs 20 life out in space. You have ' + G.kits }); put('super', 'Super Missile', SUPER, G.supers >= MAX ? 'You can carry three.' : no, { sub: 'Adds 1 to a mission roll. You have ' + G.supers, img: '../../gear/super.webp' });
+      if (G.gen <= mk && G.gen < 3) put('gen', 'Shield generator', GEN[G.gen], ok && !tierOk(G, s, 0) ? WHY(f, 0) : '', { sub: 'Helps you roll better. You have ' + G.gen }); if (f === 'Imperium') put('nuke', 'Nuke', NUKE, !lv(G).nukes ? 'It takes a level 8 ship to carry one.' : G.nukes >= lv(G).nukes ? 'Your ship can’t carry more.' : no, { sub: 'Adds 2 to a mission roll. Only the Imperium sells them' });
+    }
+    if (room === 'mechs') for (const m of sells(G.sys)) put('mech:' + m.name, m.name, m.price, G.mech === m.name ? 'It’s yours.' : ok && !tierOk(G, s, 0) ? WHY(f, 0) : G.level < 4 ? 'It takes a level 4 ship to carry a mech.' : '', { sub: 'Your mech does ' + m.k * 10 + ' more a shot, and takes ' + (m.k + 1) * 10 + ' HP of hits for you', img: 'art/mech' + m.img + '.webp', tall: 1 });
+    return L;
+  }
+  function buy(G, room, id) {
+    const q = shop(G, room).find(x => x.id === id); if (!q || q.why || q.cost > G.credits) return null; G.credits -= q.cost; if (id === 'fix') G.dmg = Math.max(0, G.dmg - Math.floor(q.cost / FIX)); else if (id === 'level') { G.level++; if (C.levels[G.level - 1].cost === 'ship') { G.ship = station(G).f; G.dmg = 0; } G.boosts = lv(G).boosts; } else if (id.startsWith('mech:')) G.mech = id.slice(5); else if (id === 'kit' || id === 'super' || id === 'nuke') G[id + 's']++; else G[id]++; return q;
+  }
+  const whereMech = G => C.mechs.map(m => mechOf(m.name)).map(m => ({ m, at: m.sold.map(n => Object.keys(MAP).find(k => S(k).n === n)).filter(Boolean).map(k => ({ k, n: far(G.sys)[k] })).sort((a, b) => a.n - b.n)[0] })).filter(x => x.at).sort((a, b) => a.at.n - b.at.n);
+  const pack = G => JSON.stringify({ ...G, rnd: undefined, run: G.run ? { ...G.run, cards: Object.keys(G.run.cards).filter(k => k.includes('#')) } : null }, (k, v) => v instanceof Set ? { $set: [...v] } : v instanceof Map ? { $map: [...v] } : v);
+  function unpack(s) {
+    const G = JSON.parse(s, (k, v) => v && v.$set ? new Set(v.$set) : v && v.$map ? new Map(v.$map) : v), r = G.run; if (r) { r.rnd = Math.random; const own = r.cards; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARDS.find(c => c.id === src), id, src }; } for (const q of r.placed) if (!r.cards[q.id]) r.cards[q.id] = CARDS.find(c => c.id === q.id); } return G;
+  }
+  return { game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, pack, unpack, LEADERS, blocOf };
+}
+const api = { make, HOME, BLOC, RIVAL };
+if (typeof module !== 'undefined') module.exports = api; else root.CAMPAIGN = api;
+})(typeof window === 'undefined' ? this : window);

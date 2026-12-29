@@ -1,6 +1,6 @@
 // The galaxy: 121 star system boards, drawn from the digital game's own layout (data.js).
 (() => {
-const G = window.GALAXY, $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), V = '?v=0.61';
+const G = window.GALAXY, $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), V = '?v=0.62';
 const COL = { Unity: '#6fb8ff', Imperium: '#ff5c56', Liberator: '#50d2c8', Savagers: '#ff7832', Elyza: '#7d9cff', Covenant: '#b478ff', Solarion: '#ffbe46', Orion: '#4fc07a', Neutral: '#a9b4c0', Void: '#5a6472', Hidden: '#d8dee6', Heart: '#ffffff', Enemy: '#c0304a' };
 const RIVAL = { Unity: 'Imperium', Imperium: 'Unity', Liberator: 'Savagers', Savagers: 'Liberator', Elyza: 'Covenant', Covenant: 'Elyza', Solarion: 'Orion', Orion: 'Solarion' };
 const SIDE = [['Unity', 'Liberator', 'Elyza', 'Solarion'], ['Imperium', 'Orion', 'Covenant', 'Savagers']];
@@ -39,6 +39,7 @@ function art(k, six) {
 }
 const svg = (k, box, six) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" ${six === undefined ? 'preserveAspectRatio="none"' : `role="img" aria-label="Board of the ${esc(G[k].n)} star system"`}>${art(k, six)}`;
 
+window.GALAXYART = { art, line, who, col, the, COL, V, esc }; if (!$('#sys')) return;                       // the campaign draws the same boards
 /* ---- where you are: the game saved on this phone, or Solara, where everybody starts */
 const HERE = (() => { const d = { k: 'solara', x: 5, y: 5, img: null }; try { const o = JSON.parse(localStorage.getItem('hl-tabletop-solara')), g = JSON.parse(o.g), p = g.P[g.turn] && g.P[g.turn].human ? g.P[g.turn] : g.P.find(q => q.human) || g.P[0], k = p.sys || g.where || 'solara'; if (G[k] && p.c >= 0) return { k, x: (p.c + .5) / 4.8, y: (p.r + .5) / 4.8, img: p.img, n: p.name }; } catch (e) {} return d; })(), MV = window.MAPVIEW;
 /* ---- the galaxy map */
