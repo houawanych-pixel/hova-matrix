@@ -10,16 +10,17 @@ const PILE = many({ care: 2, grenade: 3, rocket: 3, triangle: 1, circle: 1, cred
 const START = many({ care: 1, grenade: 1 }), SHIP = many({ gun: 1, stealth: 1, grenade: 1 }), SLOT = { launcher: 2, rifle: 0, belt: 0, triangle: 0, circle: 0 };            // your pack, and what waits in your ship
 // lasers: your roll times ten, plus this
 const GUNS = { laser: { n: 'Laser', plus: 0 }, gun: { n: 'Gunnar Rifle', plus: 10 }, rifle: { n: 'Rail Rifle', plus: 20 } };
+// mechs are big (owner, Dec 29, 2026): Mark One 50, Mark Two 70, Mark Three 100
 const FOES = {
   sergeant: { n: 'Sergeant', life: 20, run: 1, hit: 1, copies: 3 }, officer: { n: 'Officer', life: 30, run: 1, hit: 1, copies: 3 }, zealot: { n: 'Zealot', life: 40, run: 1, hit: 1, copies: 2 }, warlord: { n: 'Warlord', life: 50, run: 2, hit: 2, copies: 1 },
-  mech1: { n: 'Imperium Mech 1', life: 30, run: 0, hit: 1, mech: 1, copies: 3 }, mech2: { n: 'Imperium Mech 2', life: 60, run: 0, hit: 1, mech: 1, copies: 3 }, mech3: { n: 'Imperium Mech 3', life: 90, run: 0, hit: 2, mech: 1, copies: 2 },
+  mech1: { n: 'Imperium Mech 1', life: 50, run: 0, hit: 1, mech: 1, copies: 3 }, mech2: { n: 'Imperium Mech 2', life: 70, run: 0, hit: 1, mech: 1, copies: 3 }, mech3: { n: 'Imperium Mech 3', life: 100, run: 0, hit: 2, mech: 1, copies: 2 },
   captain: { n: 'Captain', life: 80, hit: 2, boss: 'ship' }, highlord: { n: 'High Lord', life: 90, hit: 2, boss: 'base' },
   kraeg: { n: 'Lord Kraeg', life: 100, hit: 2, boss: 'kraeg' },                    // the last boss, on his own capital ship (owner)
   vexa: { n: 'Vexa Drak', life: 50, run: 2, hit: 2, copies: 0 }, garrik: { n: 'Garrik Rend', life: 50, run: 2, hit: 2, copies: 0 }, nyx: { n: 'Nyx Dar’Kesh', life: 50, run: 2, hit: 2, copies: 0 },   // the named villains are rank S (owner): one of them holds the red deck on an Imperium ship
   bio: { n: 'Bio Weapon', life: 100, hit: 2, beast: 1, copies: 0 }                    // what got out of the tank in the Bio Lab (owner): an alien, and it fights like a boss
 };
 // Unity's and Orion's crews: names and ranks from the game's roster, the same total strength as the Imperium's
-const crew = (s, n, foot, boss) => { foot.forEach(([k, name, life, copies]) => { FOES[s + '-' + k] = { n: name, life, run: life > 40 ? 2 : 1, hit: life > 40 ? 2 : 1, copies, side: s }; }); [[30, 1, 3], [60, 1, 3], [90, 2, 2]].forEach(([life, hit, copies], i) => { FOES[s + '-mech' + (i + 1)] = { n: n + ' Mech ' + (i + 1), life, run: 0, hit, mech: 1, copies, side: s }; }); FOES[s + '-boss'] = { n: boss, life: 80, hit: 2, boss: s, side: s }; };
+const crew = (s, n, foot, boss) => { foot.forEach(([k, name, life, copies]) => { FOES[s + '-' + k] = { n: name, life, run: life > 40 ? 2 : 1, hit: life > 40 ? 2 : 1, copies, side: s }; }); [[50, 1, 3], [70, 1, 3], [100, 2, 2]].forEach(([life, hit, copies], i) => { FOES[s + '-mech' + (i + 1)] = { n: n + ' Mech ' + (i + 1), life, run: 0, hit, mech: 1, copies, side: s }; }); FOES[s + '-boss'] = { n: boss, life: 80, hit: 2, boss: s, side: s }; };
 crew('unity', 'Unity', [['trooper', 'Alliance Trooper', 20, 4], ['mira', 'Mira Dane', 30, 1], ['rowan', 'Rowan Hale', 40, 1], ['guard', 'Unity Elite Guard', 40, 2], ['selene', 'Selene Ward', 50, 1]], 'Commander Elara Voss');
 crew('orion', 'Orion', [['trooper', 'Orion Survey Trooper', 20, 4], ['ryan', 'Ryan Solace', 30, 1], ['syra', 'Syra N’Tel', 40, 1], ['guard', 'Orion Vanguard', 40, 2], ['korvax', 'Korvax', 50, 1]], 'Admiral Caleb Rynn');
 const ITEM = { launcher: 'Rocket Launcher', rocket: 'Rocket', stealth: 'Stealth Gear', gun: 'Gunnar Rifle', triangle: 'Triangle piece', circle: 'Circle piece', care: 'Care kit', grenade: 'Stun grenade', credits: '500 credits', alarm: 'Alarm', empty: 'Nothing', rifle: 'Rail Rifle', charge: 'Breaching Charge', belt: 'Shield Belt' };
