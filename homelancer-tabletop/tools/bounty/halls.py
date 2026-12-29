@@ -4,10 +4,11 @@ from cards import *
 R=os.environ.get('HL_ROOMS','/home/claude/tabletop/rooms')+'/out/'
 def card():
     im=Image.new('RGB',(1800*S,1200*S),(6,12,24)); d=ImageDraw.Draw(im); T(d,45,34,'ROLL THE HALLS',B(84)); T(d,48,132,'Two dice for every hall: one for the shape, one for the guards.',M(33),CY)
-    for i,(n,k) in enumerate((('Straight','S23'),('T','S21'),('Cross','S22'),('Dead end','S28'))):
-        x=48+i*286; a=Image.open(R+k+'.png').convert('RGB').resize((262*S,262*S),Image.LANCZOS); im.paste(a,(x*S,200*S)); d.rectangle([x*S,200*S,(x+262)*S,462*S],outline=(90,120,160),width=3*S)
-        for q,v in enumerate(('12','34','5','6')[i]): d.rounded_rectangle([(x+8+q*74)*S,208*S,(x+74+q*74)*S,274*S],12*S,fill=(244,240,240)); T(d,x+41+q*74,241,v,B(48),(10,14,24),'mm')
-        T(d,x+131,492,n+(', search it' if k=='S28' else ''),B(33),INK,'mm')
+    for i,(n,k) in enumerate((('Straight','S23'),('Corner','S24'),('T','S21'),('Cross','S22'),('Dead end','S28'))):
+        x=48+i*229; a=Image.open(R+k+'.png').convert('RGB').resize((214*S,214*S),Image.LANCZOS); im.paste(a,(x*S,200*S)); d.rectangle([x*S,200*S,(x+214)*S,414*S],outline=(90,120,160),width=3*S)
+        for q,v in enumerate(('1','23','4','5','6')[i]): d.rounded_rectangle([(x+8+q*74)*S,208*S,(x+74+q*74)*S,274*S],12*S,fill=(244,240,240)); T(d,x+41+q*74,241,v,B(48),(10,14,24),'mm')
+        T(d,x+107,446,n,B(33),INK,'mm')
+    T(d,48,488,'If a piece doesn’t fit, or a side goes nowhere, swap it for one that does.',M(28),MUT)
     x=1210; T(d,x,200,'Draw it on the grid,',B(38),INK); T(d,x,246,'or lay a hall tile.',B(38),INK); P(d,x,308,'Then step in. No square counting: you move one hall or room at a time.',540,31,MUT,41)
     T(d,48,556,'Halls, guards and troops',B(42),GOLD); X=(210,300,440,580); y=616
     for q,t in zip(X,('Halls','1 guard','2 guards','3 guards')): T(d,q+(40 if t=='Halls' else 60),y,t,M(27),MUT,'ma')
