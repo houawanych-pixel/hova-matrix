@@ -1,7 +1,7 @@
 // The campaign's screens: space, the galaxy, stations with people to talk to, and the rooms aboard a ship.
 (async () => {
 'use strict';
-const V = '?v=0.71', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
+const V = '?v=0.72', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
 const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m), cr = n => n.toLocaleString('en-US'), RANK = 'CBAS', LV = ['Low', 'Medium', 'High', 'S rank'], wait = ms => new Promise(k => setTimeout(k, ms * MV.pace)), still = matchMedia('(prefers-reduced-motion: reduce)').matches, esc = ART.esc, the = ART.the, cap = s => s[0].toUpperCase() + s.slice(1), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 let G = null, room = null, gal = false, pick = null, busy = false, dice = '', msg = '', xy = null, inside = null;
 // ---- who works where. Orion's crew and jobs are the digital game's. The others are each faction's own characters, put to work here as a first pass
@@ -43,9 +43,9 @@ function draw() {
   $('galaxy').setAttribute('aria-pressed', gal); if (run) { if (!inside || inside.g !== G.run) { inside = { g: G.run }; A.set(G.run, '../../markers/' + G.img + '.webp', { say: 'You’re aboard. Pack your gear, then tap a room to go in.' }); } save(); return; } inside = null; $('say').innerHTML = msg; $('dice').innerHTML = dice || (!busy && !gal && (G.foe ? odds(X.hitNeed(G)) : X.atJob(G) && G.job.kind !== 'board' && X.jobNeed(G) ? '<p class="mut">It’s ' + RANK[G.job.rank] + ' rank and you’re ' + RANK[X.rank(G)] + '. ' + (X.bonus(G) ? 'Your gear takes ' + X.bonus(G) + ' off. ' : '') + 'Green wins.</p>' + odds(X.jobNeed(G)) : '')) || ''; stats(); more(); save();
   if (busy) { $('acts').innerHTML = ''; }
   const s = X.station(G);
-  if (gal) { $('gal').hidden = false; $('title').textContent = pick && pick !== G.sys ? sysn(pick) : 'The Galaxy'; song('space'); galaxy(); if (!busy) galActs(); return; }
+  if (gal) { $('gal').hidden = false; $('title').textContent = pick && pick !== G.sys ? sysn(pick)   : 'The Galaxy'; if (window.UI) window.UI.art($('title'), '../../galaxy/map.webp'); song('space'); galaxy(); if (!busy) galActs(); return; }
   if (s) { $('scene').hidden = false; $('me').hidden = $('whole').hidden = $('in').hidden = $('out').hidden = true; station(s); return; }
-  $('space').hidden = false; $('title').textContent = sysn(G.sys); song('space'); sky(); if (!busy) spaceActs();
+  $('space').hidden = false; $('title').textContent = sysn(G.sys); if (window.UI) window.UI.art($('title'), '../../galaxy/sky/' + G.sys + '.webp'); song('space'); sky(); if (!busy) spaceActs();
 }
 function spaceActs() {
   const L = [], j = G.job; if (G.foe) { const n = X.hitNeed(G); L.push({ a: 'fight', t: 'Fight the ' + G.foe.n + ', ' + n + ' or more wins', main: 1 }); if (G.boosts) L.push({ a: 'boost', t: 'Boost away. ' + pl(G.boosts, 'boost') + ' left' }); if (G.kits && G.dmg) L.push({ a: 'heal', t: 'Use a repair kit. ' + G.kits + ' left' }); acts(L); return; }
@@ -66,7 +66,7 @@ function words(face, who, line) { $('words').className = face ? '' : 'no'; $('fa
 const bg = u => { const s = 'url("' + u + V + '")'; if ($('back').style.backgroundImage !== s) $('back').style.backgroundImage = s; };
 let line = '', lineOf = '';
 function station(s) {
-  song(s.f === 'Liberator' ? 'freeport' : 'station'); const own = X.own(s.f), L = []; $('title').textContent = s.n; $('back').style.backgroundSize = 'cover'; $('scene').classList.toggle('talk', !!room);
+  song(s.f === 'Liberator' ? 'freeport' : 'station'); const own = X.own(s.f), L = []; $('title').textContent = s.n; if (window.UI) window.UI.art($('title'), '../../galaxy/st/' + s.art + '.webp'); $('back').style.backgroundSize = 'cover'; $('scene').classList.toggle('talk', !!room);
   if (!room) {
     $('body').hidden = true; if (own) bg('art/' + low(s.f) + '-shipyard.webp'); else { bg('../../galaxy/st/' + s.art + '.webp'); $('back').style.backgroundSize = 'contain'; $('back').style.backgroundRepeat = 'no-repeat'; }
     words(null, s.n, own ? cap(the(s.f)) + ' station in ' + sysn(G.sys) + '. Your reputation is ' + X.rep(G, s.f) + ', ' + X.band(X.rep(G, s.f)).name + '.' : 'A neutral station. Nobody asks who you are.');
@@ -124,3 +124,4 @@ const begin = (g, m) => { G = g; room = null; gal = false; pick = null; xy = nul
 $('start').onclick = () => { if (old && $('start').textContent !== 'Tap again to start over') { $('start').textContent = 'Tap again to start over'; return; } begin(X.game(who.n, who.id, SIDE(who)), 'Your ship is ready and you have 1,000 credits. Start at the Mission Center.'); };
 chose(); draw(); window.CAMP = { get G() { return G; }, X, act, get busy() { return busy; }, A, show };
 })();
+if (window.UI) window.UI.start();

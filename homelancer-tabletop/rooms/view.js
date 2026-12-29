@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.71', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.72', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms * PACE()));
 const PACE = () => window.MAPVIEW && window.MAPVIEW.pace || 1, SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m);
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0, fl = 0; const pics = {};
@@ -54,7 +54,7 @@ const view = () => { if (!G) return; if (window.MAPVIEW && window.MAPVIEW.whole)
 const ACT = { search: 'Search this room', medbay: 'Heal in the medbay, up to 75%. One time only', armory: 'Take the rocket launcher', safe: 'Open the safe', goal: { capture: 'Capture the target', rescue: 'Free the hostage', destroy: 'Set the charge' } };
 function panel(msg, die) {
   if (msg !== undefined) $('say').innerHTML = msg; el.acts.classList.toggle('duo', !!G.peace); song(G.over ? null : G.peace ? opt.mood && opt.mood() || 'station' : G.fight && G.fight.boss ? 'boss' : R.here(G).id.endsWith('30') || G.fight && G.fight.hunt || G.hunt && G.hunt.near < 3 ? 'bio' : 'dungeon');
-  const c = R.spot(G); $('room').textContent = G.over === 'win' ? 'Mission done' : G.over ? 'You’re down' : name(c.id); const A = [], b = (k, t, m, off) => A.push('<button data-a="' + k + '"' + (m ? ' class="main"' : '') + (off ? ' disabled' : '') + '>' + t + '</button>');
+  const c = R.spot(G); if (window.UI) window.UI.art($('room'), base + (G.cards[c.id].src || c.id).split('#')[0] + '.webp'); $('room').textContent = G.over === 'win' ? 'Mission done' : G.over ? 'You’re down' : name(c.id); const A = [], b = (k, t, m, off) => A.push('<button data-a="' + k + '"' + (m ? ' class="main"' : '') + (off ? ' disabled' : '') + '>' + t + '</button>');
   if (!busy && !watch && !G.over) {
     if (G.fight) {
       const o = R.odds(G), f = G.fight, w = o.w === 'mech' ? 'your mech’s laser' : 'the ' + R.GUNS[o.w].n, big = o.need > 3; b('fire', 'Fire ' + w + ', ' + (o.need < 2 ? 'you can’t miss' : o.need > 6 ? 'chip away at it' : o.need === 6 ? 'a 6 drops it' : o.need + ' or more drops it'), !(big && (o.rocket || o.bomb)));

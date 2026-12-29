@@ -17,3 +17,4 @@ marks();
 const q = new URLSearchParams(location.search); if (['ship', 'unity', 'orion', 'base', 'base-unity', 'base-orion'].includes(q.get('deck'))) { pick.deck = q.get('deck'); marks(); }
 B.draw(); window.BOARD = B;
 })();
+if (window.UI) window.UI.start();

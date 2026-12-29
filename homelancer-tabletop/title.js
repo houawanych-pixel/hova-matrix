@@ -12,8 +12,8 @@ const css = document.createElement('style'); css.textContent = `
 #hltitle h1{margin:0;width:min(94vw,470px);aspect-ratio:739/235;background:url(${base}ui/plate.webp) center/100% 100% no-repeat;display:grid;place-content:center;padding-top:13%;text-align:center;font:700 clamp(24px,8.6vw,40px)/1 HLD,sans-serif}
 #hltitle h1 small{display:block;font:600 clamp(12px,3.6vw,16px)/1.2 HL,sans-serif;color:#8fe6ff;margin-top:3px}
 #hltitle nav{width:min(100%,380px);display:grid;gap:10px}
-#hltitle nav button{min-height:58px;border:0;font:700 19px HLD,sans-serif;color:#fff;background:url(${base}ui/blue.webp) center/100% 100% no-repeat}
-#hltitle nav .g{background-image:url(${base}ui/gold.webp);color:#1b1203;min-height:64px;font-size:22px}
+#hltitle nav button{min-height:58px;border:0;font:700 19px HLD,sans-serif;color:#fff;background:url(${base}ui/p-blue.svg) center/100% 100% no-repeat;text-shadow:0 1px 4px #000}
+#hltitle nav .g{background-image:url(${base}ui/p-amber.svg);min-height:64px;font-size:22px}
 #hltitle nav button:active{filter:brightness(1.25)}
 @keyframes hlin{from{transform:scale(1.14)}}
 @media(orientation:landscape){#hltitle .pic{background-size:min(62vw,150vh) auto;background-position:0 22%}#hltitle .low{inset:0;background:linear-gradient(90deg,transparent 34%,#070a1c 61%)}#hltitle .in{left:auto;width:min(46vw,520px);justify-content:center;gap:5vh}#hltitle h1{width:100%;font-size:clamp(20px,3.4vw,34px)}}
