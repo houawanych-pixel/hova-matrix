@@ -17,6 +17,8 @@ function you(G, X, C) {
   return { you: 1, human: true, name: G.name, side: G.ship, mark: m, top, hull: Math.max(1, Math.round(top.hull * (life - G.dmg) / life)), shield: top.shield, gun: { type: 'laser', tier: G.gun }, missiles: N.missiles[m], mines: N.mines[m], boosts: G.boosts, supers: G.supers, jams: 0, nukes: G.nukes, wings: [1, 1], racks: [1, 1], guns: [null, null], use: ['rack', 'rack'], hold: [], form: 'ship', turned: !k, nomech: !k, mech: k ? k.k : 0, sword: X.has(G, 'sword') ? 1 : 0, art: k ? k.img : 0 };
 }
 function foe(kind, m, name, side, o = {}) { const t = N[kind], top = { hull: t.hull[m], shield: t.shield[m] }; return { name, side, kind, foe: 1, mark: m, top, ...top, gun: { type: 'laser', tier: t.gun[m] }, missiles: t.tubes[m] * 4, tubesTop: t.tubes[m], mines: t.mines[m], boosts: 0, supers: 0, jams: 0, nukes: 0, wings: [1, 1], racks: [1, 1], guns: [null, null], use: ['rack', 'rack'], hold: [], form: 'ship', turned: !t.mech, nomech: !t.mech, mech: m, ...o }; }
+// an enemy home world: a patrol, the guard, and then the one who runs it. Only the machines have mechs of their own
+function world(w) { const m = 2, no = w.f === 'Cybermorph' ? {} : { nomech: true, turned: true }; if (w.n < 1) return foe('patrol', m, w.f + ' Patrol', w.f, { kindName: 'Patrol ship' }); if (w.n < 2) return foe('bounty', m, w.f + ' Guard', w.f, { kindName: 'Home guard', ...no }); const t = w.f === 'Cybermorph' ? { hull: 140, shield: 55 } : { hull: 130, shield: 50 }; return foe('boss', m, w.boss, w.f, { kindName: 'Leader of the ' + w.f, top: t, ...t, ...no }); }
 const begin = (p, q) => ({ p, q, round: 1, turn: 0, n: 1 });
 const d0 = n => 1 + Math.floor(Math.random() * n);
 function tear(p, loss, d) {                                                       // half the hull gone: one wing. A quarter left: the other one
@@ -33,5 +35,5 @@ function settle(G, p, C) { const l = C.levels[G.level - 1], life = l.hull + l.sh
 // the whole battle by the computer, for auto play and for testing
 function chain(W, a, b, d, L) { for (let n = 1; n <= BT.N.chain; n++) { const s = volley(a), r = BT.answer(s, a, b, n >= BT.N.chain), e = hit(W, a, b, s, r, n, d); L.push({ a, b, e }); if (e.dead) return b; if (!e.back) return null; [a, b] = [b, a]; } return null; }
 function sim(W, d = d0, max = 12) { const L = []; for (; W.round <= max;) { BT.setup(W.p, W.q); let x = chain(W, W.p, W.q, d, L); if (!x) { BT.setup(W.q, W.p); x = chain(W, W.q, W.p, d, L); } if (x) return { win: x === W.q, rounds: W.round, L }; rest(W); } return { win: false, rounds: max, L, tired: true }; }
-const api = { N, mark, you, foe, begin, hit, volley, rest, settle, sim, chain }; if (node) module.exports = api; else root.WAR = api;
+const api = { N, mark, you, foe, world, begin, hit, volley, rest, settle, sim, chain }; if (node) module.exports = api; else root.WAR = api;
 })(this);

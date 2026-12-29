@@ -13,7 +13,7 @@ function make(MAP, C, CARDS, MAPS, R) {
   const FAR = {}, far = a => { if (FAR[a]) return FAR[a]; const m = { [a]: 0 }, Q = [a]; for (const k of Q) for (const t of gates(k)) if (!(t in m)) { m[t] = m[k] + 1; Q.push(t); } return FAR[a] = m; };
   const route = (a, b) => { const m = far(b); if (!(a in m)) return null; const p = []; let k = a; while (k !== b) { k = gates(k).sort((x, y) => m[x] - m[y])[0]; p.push(k); } return p; };
   const lv = G => C.levels[G.level - 1], life = G => lv(G).hull + lv(G).shield, rank = G => Math.min(3, Math.floor((G.pr - 1) / 3)), bonus = G => Math.min(2, Math.floor((G.gun + G.gen) / 2)), rep = (G, f) => G.rep[f] === undefined ? 0 : G.rep[f], band = v => C.reputation.find(b => v >= b.lo && v <= b.hi), here = G => stations(G.sys);
-  const own = f => blocOf(f) >= 0, hostile = (G, k) => { const f = S(k).f; return own(f) ? rep(G, f) <= -3 : f === 'Enemy'; }, open = (G, st) => own(st.f) ? rep(G, st.f) > -3 : st.f === 'Neutral';
+  const own = f => blocOf(f) >= 0, hostile = (G, k) => { const f = S(k).f; return own(f) ? rep(G, f) <= -3 : f === 'Enemy' && !(G.fallen || []).includes(k); }, open = (G, st) => own(st.f) ? rep(G, st.f) > -3 : st.f === 'Neutral';
   function game(name, img, side, rnd) {
     const rp = {}; for (const f in RIVAL) rp[f] = f === side ? 1 : f === RIVAL[side] ? -4 : blocOf(f) === blocOf(side) ? 1 : -1;                                                                                              // first pass
     const G = { v: 1, name, img, side, sys: HOME[side], st: 0, at: 'st', day: 1, credits: 1000, level: 1, ship: side, dmg: 0, gun: 0, gen: 0, arm: 0, suit: 0, mech: null, kits: 1, supers: 0, nukes: 0, boosts: 1, pr: 1, rep: rp, job: null, foe: null, run: null, been: [HOME[side]], offers: {}, done: 0, held: [], last: null, rnd };
@@ -30,18 +30,23 @@ function make(MAP, C, CARDS, MAPS, R) {
   function star(G, k) { if (!stars(G).includes(k)) return false; G.sys = k; G.day++; return true; }
   function power(G, id) { if (!G.foe || !ready(G, id) || !['super-beam', 'cloak'].includes(id)) return null; G.used.push(id); G.foe = null; const e = { id }; if (id === 'super-beam') G.credits += e.got = 500; return e; }
   const guard = G => { const id = ['power-shield', 'flash'].find(i => ready(G, i)); if (id) G.used.push(id); return id || null; }, toss = (G, e) => { e.die = d6(G); if (has(G, 'sword')) { e.two = d6(G); if (e.two > e.die) [e.die, e.two] = [e.two, e.die]; } return e; };
+  // ---- the enemy worlds (owner, Dec 29, 2026: "you become a mark three level 12, until you could take on the Cybermorphs and destroy their world", and the other enemy threats)
+  // first pass, mine: Mark Three (level 9) for the other five, three fights in a row, the pay, and that beating the Phenom is how you get Flash
+  const WORLDS = { void_system: ['Solrath', 'Azrath', 9], cynthara: ['Gadversee', 'The Mother', 9], kronos: ['Arctides', 'Vorstane', 9], genesis: ['Kaijurai', 'Vorrax', 9], noctyra: ['Phenom', 'Xerathion', 9], cybernet: ['Cybermorph', 'Prime Nexus', 12] }, STEPS = 3, SPOILS = [30000, 100000];
+  const siege = G => { const w = WORLDS[G.sys]; if (!w || (G.fallen || []).includes(G.sys) || G.st !== null || G.foe || G.run) return null; const at = G.siege && G.siege.k === G.sys ? G.siege.n : 0; return { f: w[0], boss: w[1], lvl: w[2], n: at, ok: G.level >= w[2], of: STEPS }; };
+  function siegeWon(G) { const w = siege(G); if (!w) return null; const n = w.n + 1; if (n < STEPS) { G.siege = { k: G.sys, n }; return { n, left: STEPS - n }; } G.siege = null; G.fallen = [...(G.fallen || []), G.sys]; const e = { fell: w.f, all: w.f === 'Cybermorph', got: SPOILS[w.f === 'Cybermorph' ? 1 : 0] }; G.credits += e.got; if (w.f === 'Phenom' && !fit(G).owned.includes('flash')) { G.owned.push('flash'); if (G.on.length < slots(G)) G.on.push('flash'); e.won = ab('flash'); } return e; }
   // ---- the fog (owner, Dec 29, 2026): you only know the systems you've been to, the ones next to them, and where your job is
-  const seen = G => { const s = new Set(G.been); for (const k of G.been) for (const t of gates(k)) s.add(t); if (G.job) s.add(G.job.sys); return s; };
+  const seen = G => { const s = new Set(G.been); for (const k of G.been) for (const t of gates(k)) s.add(t); if (G.job) s.add(G.job.sys); if (G.level > 8) for (const k in WORLDS) s.add(k); return s; };
   const station = G => G.st === null || G.st === undefined ? null : here(G)[G.st];
   // ---- flying
   function leave(G) { if (G.foe || G.run) return false; G.st = null; return true; }
   function dock(G, i) { const s = here(G)[i]; if (!s || G.foe || G.run || !open(G, s)) return null; G.st = i; G.last = [G.sys, i]; G.boosts = lv(G).boosts; fit(G).used = []; return pay(G); }
   function jump(G, to) {                                                          // through a gate. In hostile space a patrol may find you
-    if (G.foe || G.run || !gates(G.sys).includes(to)) return null; G.sys = to; G.st = null; G.day++; G.dmg = Math.max(0, G.dmg - 5); const first = !G.been.includes(to); if (first) G.been.push(to); if (G.mined === G.sys) G.mined = null; const e = { to, first, die: 0 };
+    if (G.foe || G.run || !gates(G.sys).includes(to)) return null; G.sys = to; G.st = null; G.siege = null; G.day++; G.dmg = Math.max(0, G.dmg - 5); const first = !G.been.includes(to); if (first) G.been.push(to); if (G.mined === G.sys) G.mined = null; const e = { to, first, die: 0 };
     const h = hostile(G, to), risk = h ? 3 : own(S(to).f) ? 0 : 1; if (risk) { e.die = d6(G); if (e.die <= risk - (bonus(G) > 1 ? 1 : 0)) { G.foe = { n: h ? own(S(to).f) ? S(to).f + ' patrol' : 'Hostile patrol' : 'Pirates' }; e.foe = G.foe; } } return e;
   }
   const hitNeed = G => 4 - (bonus(G) ? 1 : 0), jobNeed = G => { const g = G.job.rank - rank(G); return g > 2 ? 0 : Math.max(2, 4 + g - bonus(G)); };
-  function hurt(G, n) { G.dmg += n; if (G.dmg < life(G)) return false; [G.sys, G.st] = G.last; G.dmg = Math.floor(life(G) / 2); G.foe = null; G.job = null; G.day++; G.lostN = (G.lostN || 0) + 1; return true; }
+  function hurt(G, n) { G.dmg += n; if (G.dmg < life(G)) return false; [G.sys, G.st] = G.last; G.dmg = Math.floor(life(G) / 2); G.foe = null; G.siege = null; G.job = null; G.day++; G.lostN = (G.lostN || 0) + 1; return true; }
   function fight(G) { if (!G.foe) return null; const e = toss(G, { need: hitNeed(G) }); e.hit = e.die >= e.need; if (e.hit) { G.foe = null; G.credits += e.got = 500; } else if (!(e.saved = guard(G))) { e.lost = MISS; e.dead = hurt(G, MISS); } return e; }
   function boost(G) { if (!G.foe || !G.boosts) return false; G.boosts--; G.foe = null; return true; }
   // ---- a ship battle (war.js) is over
@@ -111,7 +116,7 @@ function make(MAP, C, CARDS, MAPS, R) {
   function unpack(s) {
     const G = JSON.parse(s, (k, v) => v && v.$set ? new Set(v.$set) : v && v.$map ? new Map(v.$map) : v), r = G.run; if (r) { r.rnd = Math.random; const own = r.cards; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARDS.find(c => c.id === src), id, src }; } for (const q of r.placed) if (!r.cards[q.id]) r.cards[q.id] = CARDS.find(c => c.id === q.id); } return fit(G);
   }
-  return { fit, slots, has, ready, equip, wear, arcOf, ab, stars, star, power, seen, CH, LIVE, game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, warWon, warLost, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, think, pack, unpack, LEADERS, blocOf };
+  return { fit, slots, has, ready, equip, wear, arcOf, ab, stars, star, power, seen, CH, LIVE, game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, warWon, warLost, WORLDS, siege, siegeWon, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, think, pack, unpack, LEADERS, blocOf };
 }
 const api = { make, HOME, BLOC, RIVAL };
 if (typeof module !== 'undefined') module.exports = api; else root.CAMPAIGN = api;
