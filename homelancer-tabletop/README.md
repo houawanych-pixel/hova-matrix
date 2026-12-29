@@ -94,6 +94,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.67 (Dec 29, 2026): A painted interface. Gold and blue plates for the buttons, framed panels for the mission board, status cards, dealers and battles, on Play Solara, boarding and the campaign. The words sit on plain dark glass, so nothing covers them.
 - v0.68 (Dec 29, 2026): The Bio Weapon grows. New art for all three forms, purple and green, then orange, then red with an extra pair of arms, on the map, the fight cards and the printed cards. The printed searching card says the medbay heals up to 75%.
 - v0.69 (Dec 29, 2026): Print the new rules. Three battle cards: Attack, Answer and the Cybermorph. The hall roll card and the hall tiles have the corner piece, and all 118 map cards show the new halls.
+- v0.70 (Dec 29, 2026): Behind the rooms you now see the whole ship, station or facility from above, as a light blue outline drawing made from the real 3D models, with space around it, or the land for a facility: forest, desert, snow, coast or the moon.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").

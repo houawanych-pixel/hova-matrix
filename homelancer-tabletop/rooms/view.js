@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.69', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.70', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms * PACE()));
 const PACE = () => window.MAPVIEW && window.MAPVIEW.pace || 1, SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m);
 let G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0, fl = 0; const pics = {};
@@ -12,8 +12,15 @@ bar.onclick = e => { const b = e.target.closest('button'); if (b && !busy && !of
 const pic = id => { if (!pics[id]) { const i = pics[id] = new Image(); i.onload = draw; i.src = base + id + '.webp' + V; } return pics[id]; };
 const cap = s => s[0].toUpperCase() + s.slice(1), name = id => G.cards[id].name;
 // ---- board
-// behind the rooms: the ship's own plating, or the rock a facility is dug into (owner, Dec 29, 2026: no more black space)
-function hull() { const i = pic('bg-' + (G.place === 'base' ? 'base' : { unity: 'unity', orion: 'orion', station: 'unity', freeport: 'ship' }[G.deck.split('/')[0]] || 'ship')); if (!i.complete || !i.naturalWidth) return; const u = 16 * z; for (let x = ((ox % u) + u) % u - u; x < W; x += u) for (let y = ((oy % u) + u) % u - u; y < H; y += u) cx.drawImage(i, x, y, u + .6, u + .6); cx.fillStyle = 'rgba(3,7,15,.12)'; cx.fillRect(0, 0, W, H); }
+// behind the rooms: the ship, station or facility from straight above, as a light blue outline drawing, with space around it, or the land for a facility (owner, Dec 29, 2026)
+const LAND = { mine: 'coast', cold: 'desert', relay: 'snow' }, WORLD = { haven: 'moon', concord: 'snow', bastion: 'desert', 'veranthos-prime': 'forest' };
+const outline = () => { const H = window.ROOM_HULLS || {}, k = G.site || (G.place === 'base' ? R.place(G.deck, G.tier, G.job) : G.deck), q = H[k] || H[G.deck.split('/')[0]] || H.ship; if (G.fixed) return q;
+  if (!G.hullAt || G.hullAt.n !== G.placed.length) { const b = span(G.placed), o = G.hullAt || { b: [0, 0, 0, 0] }, B = b.map((v, i) => i < 2 ? Math.min(v, o.b[i]) : Math.max(v, o.b[i])), w = Math.max(56, B[2] - B[0]), h = Math.max(56, B[3] - B[1]), f = Math.max(w, h) * 1.95; G.hullAt = { n: G.placed.length, b: B, q: [q[0], (B[0] + B[2]) / 2 - f / 2, (B[1] + B[3]) / 2 - f / 2, f, f, q[5]] }; } return G.hullAt.q; };   // rolled halls: the hull grows with the map
+function hull() {
+  const land = G.place === 'base', i = pic('hull/' + (land ? WORLD[G.world] || LAND[G.site] || 'forest' : 'space')), [n, hx, hy, hw, hh, r] = outline(), k = land ? 1 : .35, fx = fl * R.FAR + hx, X = ox + fx * z, Y = oy + hy * z;
+  if (i.complete && i.naturalWidth) { const u = land ? Math.max(hw, hh) * 1.5 * z : Math.max(W, H, 700), sx = land ? X + hw * z / 2 - u / 2 : (X * k % u + u) % u - u, sy = land ? Y + hh * z / 2 - u / 2 : (Y * k % u + u) % u - u; for (let x = land ? ((sx % (2 * u)) + 2 * u) % (2 * u) - 2 * u : sx, a = 0; x < W; x += u, a++) for (let y = land ? ((sy % (2 * u)) + 2 * u) % (2 * u) - 2 * u : sy, b = 0; y < H; y += u, b++) { if (x + u < 0 || y + u < 0) continue; if (!land) { cx.drawImage(i, x, y, u + 1, u + 1); continue; } cx.save(); cx.translate(x + u / 2, y + u / 2); cx.scale(a % 2 ? -1 : 1, b % 2 ? -1 : 1); cx.drawImage(i, -u / 2 - .5, -u / 2 - .5, u + 1, u + 1); cx.restore(); } }
+  const m = pic('hull/' + n); if (!m.complete || !m.naturalWidth) return; cx.save(); cx.translate(X + hw * z / 2, Y + hh * z / 2); if (land) { cx.shadowColor = '#000c'; cx.shadowBlur = 26; } cx.rotate(r * Math.PI / 2); const [a, b] = r % 2 ? [hh, hw] : [hw, hh]; cx.drawImage(m, -a * z / 2, -b * z / 2, a * z, b * z); cx.restore();
+}
 function draw() { if (!raf) raf = requestAnimationFrame(paint); }
 function put(p, a, shut = []) { const i = pic(p.id.split('#')[0]), [w, h] = R.dims(p), A = p.t ? 4 : 12, C = p.t ? 4 : 8; cx.save(); cx.globalAlpha = a; cx.translate(ox + (p.x + w / 2) * z, oy + (p.y + h / 2) * z); cx.rotate(p.r * Math.PI / 2); if (i.complete && i.naturalWidth) cx.drawImage(i, -A * z, -C * z, 2 * A * z, 2 * C * z); else { cx.fillStyle = '#0f1d30'; cx.fillRect(-A * z, -C * z, 2 * A * z, 2 * C * z); } if (i.complete && i.naturalWidth) for (const d of shut) { const q = R.seal(G.cards[p.id], d.d), u = i.naturalWidth / (2 * A); for (const [x, y, X, Y, w, h] of q.cut) cx.drawImage(i, x * u, y * u, w * u, h * u, (X - A) * z, (Y - C) * z, w * z, h * z); for (const [x, y, w, h, c] of q.bars) { cx.fillStyle = c; cx.fillRect((x - A) * z, (y - C) * z, w * z, h * z); } } cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.lineWidth = 1; cx.strokeRect(-A * z, -C * z, 2 * A * z, 2 * C * z); cx.restore(); }
 function paint() {
@@ -37,9 +44,10 @@ function way(d) {                                                               
 }
 function size() { const r = cv.getBoundingClientRect(); if (G) tabs(); else bar.hidden = true; if (!r.width) { bar.hidden = true; return; } const cxw = W, cyh = H; W = r.width; H = r.height; dpr = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (!cxw || window.MAPVIEW && window.MAPVIEW.whole) whole(); else { ox += (W - cxw) / 2; oy += (H - cyh) / 2; } draw(); }
 function frame(x0, y0, x1, y1, cap = 30) { const l = G && R.floors(G) > 1 ? 58 : 0; z = Math.min(cap, (W - l) / (x1 - x0), H / (y1 - y0)); ox = l + (W - l) / 2 - (x0 + x1) / 2 * z; oy = H / 2 - (y0 + y1) / 2 * z; draw(); }
+const roomy = b => { const q = outline(), x = fl * R.FAR + q[1], y = q[2], f = .4; return [b[0] + (x - b[0]) * f, b[1] + (y - b[1]) * f, b[2] + (x + q[3] - b[2]) * f, b[3] + (y + q[4] - b[3]) * f]; };   // the whole map shows a good part of the hull too
 const span = L => { const b = [1e9, 1e9, -1e9, -1e9]; for (const p of L) { const [w, h] = R.dims(p); b[0] = Math.min(b[0], p.x); b[1] = Math.min(b[1], p.y); b[2] = Math.max(b[2], p.x + w); b[3] = Math.max(b[3], p.y + h); } return b; };
-const floor = () => { const b = span(G.placed.filter(on)); frame(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1); };
-function whole() { if (!G) return; if (R.floors(G) > 1) return floor(); const b = span(offer ? [...G.placed, offer.f[offer.i]] : G.placed); frame(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1); }
+const floor = () => { const b = roomy(span(G.placed.filter(on))); frame(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1); };
+function whole() { if (!G) return; if (R.floors(G) > 1) return floor(); const b = roomy(span(offer ? [...G.placed, offer.f[offer.i]] : G.placed)); frame(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1); }
 function near() { if (!G) return; show(R.floorAt(G, at[0])); const b = span([R.cardAt(G, ...at), ...(offer ? [offer.f[offer.i]] : [])]); frame(b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3); }
 const view = () => { if (!G) return; if (window.MAPVIEW && window.MAPVIEW.whole) { show(R.floorAt(G, at[0])); whole(); } else near(); };   // the view you picked stays picked
 // ---- panel
@@ -62,7 +70,7 @@ function panel(msg, die) {
       if (R.noDoors(G) && !G.acted && !G.goal) b('lift', 'Take the lift to a new room', 1); if ((G.acted || G.hunt) && !opt.turns) b('end', 'Next turn', !A.some(s => s.includes('main')));
     }
   }
-  const e = G.fight ? G.fight.e.k : null; $('foe').innerHTML = !e && G.site && G.turns < 2 && R.here(G).id.endsWith('01') && !G.left ? '<figure class="site"><img src="' + base + 'places/' + G.site.replace('/', '-') + '.webp' + V + '" width="720" height="270" alt=""><figcaption><b>' + R.siteName(G.site) + '</b><span>' + R.floors(G) + ' floors</span></figcaption></figure>' : e ? '<img src="' + base + 'c-' + e + '.webp' + V + '" width="750" height="500" alt="' + R.FOES[e].n + '">' : '';
+  const e = G.fight ? G.fight.e.k : null; $('foe').innerHTML = !e && G.site && !G.peace && G.turns < 2 && R.here(G).id.endsWith('01') && !G.left ? '<figure class="site"><img src="' + base + 'places/' + G.site.replace('/', '-') + '.webp' + V + '" width="720" height="270" alt=""><figcaption><b>' + R.siteName(G.site) + '</b><span>' + R.floors(G) + ' floors</span></figcaption></figure>' : e ? '<img src="' + base + 'c-' + e + '.webp' + V + '" width="750" height="500" alt="' + R.FOES[e].n + '">' : '';
   $('acts').innerHTML = A.join(''); $('life').innerHTML = Array.from({ length: G.max }, (_, i) => '<i class="' + (i < G.life ? 'on' : '') + '"></i>').join(''); $('life').insertAdjacentHTML('beforeend', '<b>' + G.life * 10 + ' HP</b>'); $('life').setAttribute('aria-label', G.life * 10 + ' of ' + G.max * 10 + ' HP');
   $('keys').innerHTML = R.KEYS.map(k => '<i style="--k:' + KC[k] + '" class="' + (G.keys.includes(k) ? 'on' : '') + '">' + cap(R.NAME[k]) + '</i>').join('');
   const live = !G.over && !busy && !watch, dock = live && R.docked(G), full = live && !G.fight && G.state[R.here(G).id].floor.length > 0;
