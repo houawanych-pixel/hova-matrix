@@ -3,7 +3,7 @@
 :is(.go,#acts .p,#acts .main,#r-acts .main):not(.job,.row,.pl){border-image-source:url(gold.webp)!important;color:#1b1203;font-weight:700!important}
 :is(#acts .job,#acts .row){border:1px solid #b98a2c!important;border-radius:4px!important;background:linear-gradient(115deg,#0b2550,#0d2f66 45%,#081c40)!important;box-shadow:inset 0 0 0 2px #06122a,inset 0 0 0 3px #1c7fa8}
 :is(#acts,#shop,#r-acts) button:active,.go:active{filter:brightness(1.25)}
-#card,#mb{border:solid transparent!important;border-width:15px!important;border-radius:0!important;border-image:url(panel.webp) 98 fill/34px stretch!important;background:none!important;margin:auto!important;width:min(500px,100% - 8px)!important}
+#card,#mb,#end{border:solid transparent!important;border-width:15px!important;border-radius:0!important;border-image:url(panel.webp) 98 fill/34px stretch!important;background:none!important;margin:auto!important;width:min(500px,100% - 8px)!important}
 #mb .ft{background:none!important}
 #bt .mv:not(.main){border:1px solid #b98a2c;border-radius:4px;background:linear-gradient(115deg,#0b2550,#0d2f66 45%,#081c40);box-shadow:inset 0 0 0 2px #06122a,inset 0 0 0 3px #1c7fa8}
 #bt .mv.main{border:solid transparent;border-width:9px 17px;border-radius:0;border-image:url(gold.webp) 17 46 fill/9px 25px stretch;background:none;padding:0 6px;color:#1b1203}
