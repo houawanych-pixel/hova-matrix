@@ -2296,7 +2296,7 @@ vec3 RRTAndODTFit( vec3 v ) {
 }
 vec3 ACESFilmicToneMapping( vec3 color ) {
 	const mat3 ACESInputMat = mat3(
-		vec3( 0.59719, 0.07600, 0.02840 ),		vec3( 0.35458, 0.90834, 0.13383 ),
+		vec3( 0.60719, 0.07600, 0.02840 ),		vec3( 0.35458, 0.90834, 0.13383 ),
 		vec3( 0.04823, 0.01566, 0.83777 )
 	);
 	const mat3 ACESOutputMat = mat3(
@@ -2311,7 +2311,7 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
 }
 const mat3 LINEAR_REC2020_TO_LINEAR_SRGB = mat3(
 	vec3( 1.6605, - 0.1246, - 0.0182 ),
-	vec3( - 0.5976, 1.1329, - 0.1006 ),
+	vec3( - 0.6076, 1.1329, - 0.1006 ),
 	vec3( - 0.0728, - 0.0083, 1.1187 )
 );
 const mat3 LINEAR_SRGB_TO_LINEAR_REC2020 = mat3(

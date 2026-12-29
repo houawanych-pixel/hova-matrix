@@ -19,6 +19,7 @@ const FOES = {
   captain: { n: 'Captain', life: 80, hit: 2, boss: 'ship' }, highlord: { n: 'High Lord', life: 90, hit: 2, boss: 'base' },
   kraeg: { n: 'Lord Kraeg', life: 100, hit: 2, boss: 'kraeg' },                    // the last boss, on his own capital ship (owner)
   vexa: { n: 'Vexa Drak', life: 50, run: 2, hit: 2, copies: 0 }, garrik: { n: 'Garrik Rend', life: 50, run: 2, hit: 2, copies: 0 }, nyx: { n: 'Nyx Dar’Kesh', life: 50, run: 2, hit: 2, copies: 0 },   // the named villains are rank S (owner): one of them holds the red deck on an Imperium ship
+  bio2: { n: 'Bio Weapon, second form', life: 150, hit: 2, beast: 2, copies: 0 }, bio3: { n: 'Bio Weapon, third form', life: 200, hit: 2, beast: 3, copies: 0 },   // it changes when it gets away (owner, Dec 29, 2026)
   bio: { n: 'Bio Weapon', life: 100, hit: 2, beast: 1, copies: 0 }                    // what got out of the tank in the Bio Lab (owner): an alien, and it fights like a boss
 };
 // Unity's and Orion's crews: names and ranks from the game's roster, the same total strength as the Imperium's
@@ -114,7 +115,7 @@ function reach(G, from = G.at, max = 1e9, free = false) {
   const gates = new Map(), rides = new Map(); for (const d of doors(G)) if (d.link) { for (const c of sides(d)) rides.set(key(c), d.stops.filter(q => can(G, q.lock) || G.opened && G.opened.has(key([d.x, d.y]))).map(q => sides(q.e)[0])); } else if (d.to) for (const c of sides(d)) gates.set(key(c), { o: OUT[d.s], open: can(G, d.lock) || G.opened && G.opened.has(key([d.x, d.y])) });
   const fall = new Map(); for (const d of drops(G)) for (const c of d.from) fall.set(key(c), d); const seen = new Map([[key(from), { d: 0, from: null }]]), Q = [from];
   for (const [x, y] of Q) {
-    const n = seen.get(key([x, y])).d; if (n >= max) continue; const here = cardAt(G, x, y); if (!free && n > 0 && (!G.state[here.id].seen || G.state[here.id].guards)) continue;        // you stop as soon as you step into a new room, or one with an enemy in it
+    const n = seen.get(key([x, y])).d; if (n >= max) continue; const here = cardAt(G, x, y); if (!free && n > 0 && (!G.state[here.id].seen || G.state[here.id].guards || G.hunt && G.hunt.id === here.id)) continue;        // you stop as soon as you step into a new room, or one with an enemy in it
     for (const l of G.lifts) for (const [a, b] of [l, [l[1], l[0]]]) if (key(a) === key([x, y]) && !seen.has(key(b))) { seen.set(key(b), { d: n + 1, from: key(a) }); Q.push(b); }
     for (const b of rides.get(key([x, y])) || []) { const p = cardAt(G, ...b); if (seen.has(key(b)) || G.fixed && G.acted && !G.state[p.id].seen && !G.cards[p.id].tile) continue; seen.set(key(b), { d: n + 1, from: key([x, y]) }); Q.push(b); }
     const v = fall.get(key([x, y])); if (v && !seen.has(key(v.land))) { seen.set(key(v.land), { d: n + 1, from: key([x, y]) }); Q.push(v.land); }
@@ -169,13 +170,29 @@ const rankOf = f => f.mech ? '' : 'CBAS'[f.life < 30 ? 0 : f.life < 40 ? 1 : f.l
 function face(G, alarm) { const c = spot(G), s = G.state[c.id]; if (!s.foe && G.dice) {
     const w = G.side || 'imperium', pre = G.side ? G.side + '-' : ''; s.alarm = !!alarm; if (s.boss) s.foe = G.chief; else if (c.guard && !alarm && c.id.endsWith('30')) s.foe = 'bio'; else if (c.guard && !alarm && c.mech) s.foe = pre + 'mech' + (s.L < 2 ? 1 : s.L < 4 ? s.L : 3); else if (c.guard && !alarm && s.L) s.foe = s.L > 2 && w === 'imperium' && G.place === 'ship' ? G.ace : CREW[w][s.L > 2 ? 3 : ranksAt(G, s.L)[1]]; else { s.roll = die(G); s.foe = CREW[w][ranksAt(G, s.L)[s.roll > 3 ? 1 : 0]]; }
   } else if (!s.foe) { const pile = c.mech ? G.mechs : G.foot; s.foe = s.boss ? G.chief : pile.shift(); if (!s.boss) pile.push(s.foe); s.alarm = !!alarm; } G.fight = { id: c.id, boss: s.boss, alarm: s.alarm, roll: s.roll, n: s.guards, e: foe(G, s.foe) }; return { t: 'fight', boss: s.boss, e: G.fight.e, roll: s.roll, n: s.guards }; }
+// The bio weapon hunts you (owner, Dec 29, 2026). Once you've found it, it doesn't stay in the Bio Lab: get away from it and it comes after you, and it comes back stronger. 100, then 150, then 200.
+// While it changes it holds still for a turn. After that it moves at the end of each of your turns, one room or hall, then two, then three as it grows, through any door you've opened. It won't go into a room with a guard, or into the hangar where your ship is.
+function loose(G, id) { const h = G.hunt || { L: G.state[id].L, form: 0 }; h.form = Math.min(3, (h.form || 1) + 1); h.id = id; h.wait = 1; G.hunt = h; G.state[id].guards = G.fight && !G.fight.hunt ? 0 : G.state[id].guards; G.state[id].foe = null; return h; }
+const beast = h => 'bio' + (h.form > 1 ? h.form : '');
+function trail(G) {                                                              // the way from the beast to you, card by card
+  if (!G.hunt) return null; const D = doors(G), next = new Map(), add = (a, b) => { if (!next.has(a)) next.set(a, new Set()); next.get(a).add(b); }; for (const d of D) { if (d.link) d.stops.forEach(s => add(d.id, s.e.id)); else if (d.to) { add(d.id, d.to); add(d.to, d.id); } } for (const [a, b] of G.lifts) { const p = cardAt(G, ...a).id, q = cardAt(G, ...b).id; add(p, q); add(q, p); }
+  const me = here(G).id, from = new Map([[G.hunt.id, null]]), Q = [G.hunt.id]; for (const a of Q) { if (a === me) break; for (const b of next.get(a) || []) { const s = G.state[b]; if (from.has(b) || !s.seen || s.guards) continue; from.set(b, a); Q.push(b); } }
+  if (!from.has(me)) return null; const p = []; for (let k = me; k; k = from.get(k)) p.unshift(k); return p;
+}
+function prowl(G) {                                                              // the end of your turn: it moves
+  const h = G.hunt; if (!h || G.over || G.fight) return null; if (h.wait) { h.wait--; return { t: 'change', form: h.form }; } const p = trail(G); if (!p) return { t: 'lost' }; const dock = k => G.cards[p[k]].kind === 'start'; let i = Math.min(p.length - 1, h.form); if (dock(i)) i += i < p.length - 1 ? 1 : -1; h.id = p[i]; if (dock(p.length - 1) && i === p.length - 2) { h.near = 1; return { t: 'wait' }; } const left = p.length - 1 - i; h.near = left; return left ? { t: 'near', n: left } : { ...pounce(G, p[p.length - 2]) };
+}
+function pounce(G, from) {                                                       // from: the way it came in. You back out by another door if there is one
+  const h = G.hunt, c = spot(G); if (from) { const out = []; for (const d of doors(G)) if (d.id === c.id && d.to && pass(G, d)) for (const e of d.link ? d.stops.filter(s => can(G, s.lock)).map(s => s.e) : [doors(G).find(q => q.id === d.to && q.x === d.x && q.y === d.y)]) { const s = G.state[e.id]; if (s.seen && !s.guards) out.push([sides(e)[0], e.id === from ? 1 : 0]); } out.sort((a, b) => a[1] - b[1]); if (out.length) G.back = out[0][0]; }  G.fight = { id: c.id, hunt: true, boss: false, alarm: false, n: 1, e: foe(G, beast(h)) }; if (h.life) G.fight.e.life = h.life; return { t: 'fight', hunt: true, e: G.fight.e, n: 1 };
+}
 function odds(G) {                                                               // what this fight takes
   const f = G.fight; if (!f) return null; const e = f.e, w = e.mech ? 'mech' : gun(G), need = Math.max(1, Math.ceil(e.mech ? (e.life - mechHit(G, 1) + MECH) / MECH : (e.life - GUNS[w].plus) / 10));
   return { w, need, rocket: !e.mech && G.items.includes('launcher') && count(G, 'rocket') > 0, bomb: !e.mech && count(G, 'grenade') > 0, cost: f.boss || e.beast ? e.hit : 0 };
 }
 const S = f => f.life >= 50 && !f.mech && !f.boss;                               // rank S, not the last boss
 function down(G) {
-  const f = G.fight, s = G.state[f.id]; s.guards--; if (s.guards > 0) { f.e = foe(G, s.foe); f.n = s.guards; return { more: s.guards }; } s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) { G.bossDown = true; if (LEADER[G.job]) { G.goal = true; if (G.dice) return { boss: true, captured: true }; } } if (G.dice) got = !f.boss && !f.alarm && !G.soldiers.has(f.id) ? s.L === G.last ? 'P' : KEYS[s.L] : null; else if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got && !G.keys.includes(got)) G.keys.push(got);
+  const f = G.fight; if (f.hunt) { const h = G.hunt; G.hunt = null; G.fight = null; const k = h.L === G.last ? 'P' : KEYS[h.L]; let got = null; if (k && !G.keys.includes(k)) G.keys.push(got = k); return { key: got, piece: null, drop: false, boss: false, beast: true, captured: false }; }
+  const s = G.state[f.id]; s.guards--; if (s.guards > 0) { f.e = foe(G, s.foe); f.n = s.guards; return { more: s.guards }; } s.guards = 0; s.foe = null; G.fight = null; let got = null; if (f.boss) { G.bossDown = true; if (LEADER[G.job]) { G.goal = true; if (G.dice) return { boss: true, captured: true }; } } if (G.dice) got = !f.boss && !f.alarm && !G.soldiers.has(f.id) ? s.L === G.last ? 'P' : KEYS[s.L] : null; else if (f.boss) got = 'P'; else if (!f.alarm) got = KEYS.slice(0, 3).find(k => !G.keys.includes(k)) || null; if (got && !G.keys.includes(got)) G.keys.push(got);
   const drop = !f.alarm && S(FOES[f.e.k]); if (drop) gain(G, 'rocket'); let piece = null; if (G.dice && got && (s.L === 1 || s.L === 2)) { piece = SHAPES[s.L - 1]; gain(G, piece); }   // rank S leaves a rocket
   // yellow's guard has one piece for the safe, orange's the other
   return { key: got, piece, drop, boss: f.boss, captured: f.boss && !!LEADER[G.job] };
@@ -185,8 +202,8 @@ function fire(G, how = 'laser') {                                               
   e.life = Math.max(0, e.life - r.dmg); r.left = e.life; if (!e.life) return Object.assign(r, { dead: true }, down(G));
   if (how === 'laser') { r.block = e.mech ? Math.min(e.hit, G.plate || 0) : 0; if (r.block) G.plate -= r.block; r.hurt = e.hit - r.block; G.life = Math.max(0, G.life - r.hurt); if (!G.life) { G.over = 'lost'; G.fight = null; } } return r;
 }
-const back = G => { G.at = [...G.back]; G.fight = null; };
-const canSneak = G => !!G.fight && G.dice && G.soldiers.has(G.fight.id) && !G.fight.alarm && !G.state[G.fight.id].spotted;
+const back = G => { if (G.fight.e.beast) { const h = loose(G, G.fight.id), e = G.fight.e; h.life = e.beast > 2 ? e.life : 0; } G.at = [...G.back]; G.fight = null; };
+const canSneak = G => !!G.fight && !G.fight.hunt && G.dice && G.soldiers.has(G.fight.id) && !G.fight.alarm && !G.state[G.fight.id].spotted;
 function sneak(G) {                                                              // roll to slip past a guard in a hall (owner): 4 or more and you're through; if not, they've seen you
   if (!canSneak(G)) return null; const s = G.state[G.fight.id], roll = die(G), e = G.fight.e, ok = roll + (G.items.includes('stealth') ? 1 : 0) >= SNEAK; if (ok) { s.guards = 0; s.foe = null; G.fight = null; } else s.spotted = true; return { t: 'sneak', roll, ok, e };
 }
@@ -194,7 +211,7 @@ function flee(G) {                                                              
   const o = odds(G); if (!o) return null; const e = G.fight.e; G.life = Math.max(0, G.life - o.cost); if (!G.life) { G.over = 'lost'; G.fight = null; } else back(G); return { t: 'flee', n: o.cost, e };
 }
 function enter(G) {                                                              // what happens in the room you just walked into
-  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen && !c.tile && !G.peace) G.acted = true; if (!s.seen) G.out = true; s.seen = true; if (s.guards > 0) return face(G);
+  const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen && !c.tile && !G.peace) G.acted = true; if (!s.seen) G.out = true; s.seen = true; if (G.hunt && G.hunt.id === c.id) return pounce(G); if (s.guards > 0) return face(G);
   if (c.kind === 'start' && G.goal && key(G.at) === key(G.home)) { G.over = 'win'; return { t: 'win' }; } return null;
 }
 // ---- your pack and your ship
@@ -211,7 +228,7 @@ function stock(G) {                                                             
   if (!docked(G)) return false; let any = 0; for (const i of ['gun', 'stealth', 'launcher', 'rocket', 'rocket', 'care', 'care', 'care', 'rocket', 'grenade', 'grenade', 'grenade']) if (load(G, i)) any++; G.stocked = true; return any > 0;
 }
 function go(G, k) { const seen = reach(G); if (!seen.has(k) || !seen.get(k).d || G.fight || G.over) return null; const p = path(seen, k), home = here(G).id; G.at = p[p.length - 1]; let b = p[0]; for (let i = p.length - 2; i >= 0; i--) if (cardAt(G, ...p[i]).id !== here(G).id) { b = p[i]; break; } G.back = b; if (here(G).id !== home || spot(G).kind !== 'start') G.left = true; return p; }
-function end(G) { G.turns++; G.acted = false; }
+function end(G) { G.turns++; G.acted = false; return G.prowl = prowl(G); }
 function use(G, i) {
   if (G.over) return null; if (i === 'care') { if (G.life >= G.max || !spend(G, i)) return null; G.life++; return { t: 'care' }; }
   return null;
@@ -249,6 +266,6 @@ function plan(G) {
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { seal, setmap, hull, place, siteName, HULL, FAR, floorAt, floorOf, floors, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, hands, leave, take, stock, rest, canRest, searchable, finds, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { seal, setmap, hull, place, siteName, HULL, FAR, floorAt, floorOf, floors, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, hands, leave, take, stock, rest, canRest, trail, beast, foe, searchable, finds, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);
