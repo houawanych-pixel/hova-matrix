@@ -63,3 +63,8 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 ## Version 2.1 (Hova, Dec 26)
 - [x] Aurora chat: Close button moved to her side (left) and kept above everything, so it can always be tapped
 - [x] Aurora sees what is really in the cave, mine, shrine or castle room and names the right place; she can lead you out
+
+## Version 2.2 (Hova, Dec 30)
+- [x] No more getting stuck behind a locked passage: the lane behind every locked gate is solid rock until the gate opens, and the walls are higher and set back (all nine maps)
+- [x] Aurora can really lift you out: tell her you are stuck, or tap "I am stuck", then "Get me out"
+- [x] Stray bridge height removed from the eight outer maps
