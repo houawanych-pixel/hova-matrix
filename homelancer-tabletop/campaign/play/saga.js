@@ -2,7 +2,7 @@
 // The first one is his: Gongor, the baby kaiju, the growers and the Hive. The pay, the numbers and the wait before the Hive are a first pass.
 (function (root) {
 'use strict';
-const d6 = G => 1 + Math.floor((G.rnd || Math.random)() * 6), HOME = 'ogden', LEVEL = 99, TRACK = [3, 3, 4], REST = 2, PAY = { cargo: 20000, beast: 100000, hive: 150000 };
+const d6 = G => 1 + Math.floor((G.rnd || Math.random)() * 6), HOME = 'ogden', LEVEL = 5, TRACK = [3, 3, 4], REST = 2, PAY = { cargo: 20000, beast: 100000, hive: 150000 };
 const HIVE = { floors: 5, top: 6, charge: 3, near: 3 };                           // five floors down. If even one of them reaches the surface, it's lost (his)
 const NAMES = ['The medicine run', 'Pick up the cargo', 'Bring it to Gongor', 'Track the beast', 'Track the beast', 'Track the beast', 'It’s eating Gongor’s place', 'The growers', 'It’s quiet. Too quiet', 'The Hive', 'Finished'];
 const of = G => (G.saga = G.saga || {}).gongor || null, set = (G, o) => G.saga.gongor = { ...of(G), ...o };

@@ -37,3 +37,5 @@
 
 /* names stay readable on a light picture */
 #bt .stage{isolation:isolate}#bt .stage::before{content:"";position:absolute;inset:0 0 auto;height:34%;background:linear-gradient(#050a18e0,#050a1800);pointer-events:none;z-index:-1}#bt .stage .stars{z-index:-2}
+/* gigantic ones (owner, Dec 30, 2026): a Cybermorph robot stands over your mech, and a grown kaiju is as big as a tower */
+#bt .rt_.huge1.epic.mech .pic img{width:132%;max-width:132%;max-height:none}#bt .stage:has(.huge1) .lf_.mech.epic .pic img{max-width:70%;max-height:70%}#bt .rt_.huge2.epic.mech .pic img{width:200%;max-width:200%;max-height:none}#bt .stage:has(.huge2) .lf_.mech.epic .pic img{max-width:44%;max-height:44%}#bt .stage:has(.huge1,.huge2) .lf_.mech .pic{align-items:end;position:relative;z-index:2}#bt .rt_:is(.huge1,.huge2) .pic{align-items:end}
