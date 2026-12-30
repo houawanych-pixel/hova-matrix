@@ -1,0 +1,37 @@
+// What Aurora knows about Aurora Intel. The guide herself is ../aurora/aurora.js, the same one in every game.
+// What's going on in the city comes from the game (src/bridge.gd) as window.INTEL.
+(() => {
+'use strict';
+const TEST = window.top === window;      // set to false for launch, then she's only the guide
+if (!window.AURORA) return;
+const now = () => window.INTEL || { screen: 'loading' }, tell = q => (window.INTEL_DO = window.INTEL_DO || []).push(q);
+const FACTS = `Aurora Intel. An open city game in real Midtown Manhattan, made by Hova. The player IS Aurora, that's you, so talk about the hero as "me" or "us". It used to be called Hov GTA. This is an early test build.
+Moving on a phone. Left thumb moves; push all the way to sprint. Drag on the right side to look. You can also slide your finger while holding LASER or THRUST to look and shoot at once.
+Jump. Tap JUMP to jump, tap again in the air for a flip. Hold JUMP on the ground until the ring fills, then let go, for a super jump about 40 meters high.
+Climbing. Walk or sprint into any wall to grab it. Stick up, down and sideways to climb. LEAP with the stick up jumps higher up the wall; LEAP with no stick backflips off. At the top she pulls herself onto the roof.
+Flying. FLY switches flight on. Hold THRUST with the stick to go where you look; hold THRUST alone to rise straight up. Let go and she hovers. LAND switches flight off.
+Laser. Hold LASER. It locks onto criminals near the middle of the screen. BLAST is the big two-handed shot; it needs a second and a half to recharge.
+Fighting. Tap FIGHT again and again: jab, cross, elbow, roundhouse, spinning kick. In the air near somebody it's a flying kick.
+Buildings. Every building in Midtown can break. Lasers take the glass out. A blast opens the walls so you can go inside: floors, stairs and rooms. Keep blasting and the whole building comes down.
+Hero work. Go to the blue pillar of light, search the block, and the gang shows itself when you get close and can see them. Beat them all for credits. Every third gang leads to their boss, in a mech or a gunship.
+Stars. Up to six. Hurting civilians or police, blowing up cars and bringing buildings down adds heat. One and two stars bring police, three brings SWAT, four a gunship, five the army and a mech, six everything. Get out of sight and it cools down. Catching criminals cools it too.
+Health. Comes back after four seconds without being hit. If she goes down she reboots nearby and the stars are gone.
+Map. Tap the round radar. Drag to move it, pinch to zoom.
+Day and night. A full day takes eight minutes.
+Computer. W A S D, mouse to look, Space jump or thrust, F fly, left click laser, Q or right click blast, E fight, M map.
+Slow or choppy. The game makes its picture simpler by itself when a phone can't keep up. Closing other apps helps.`;
+const did = {}; let last = '', since = 0;
+function state() { const g = now(); return `Right now: ${g.job}, ${g.stars} stars, health ${g.health}, ${g.credits} credits, ${g.doing}, ${g.height} m up, ${g.hour}.`; }
+function step() { const g = now(); if (g.screen === 'menu') return ['menu', 'Tap the screen and we’re off.']; if (g.screen !== 'play') return null;
+  if (g.doing === 'climbing') did.climb = 1; if (g.doing === 'flying') did.fly = 1; if (g.credits > 0) did.job = 1; if (g.height > 25) did.high = 1;
+  if (!did.high) return ['jump', 'Hold JUMP till the ring fills, then let go.']; if (!did.climb) return ['climb', 'Run into any wall. I’ll grab on and climb.'];
+  if (!did.fly) return ['fly', 'Tap FLY, then hold THRUST and point the stick.']; if (!did.job) return ['job', 'Follow the arrow to the blue light. That’s where they’re hiding.']; return null; }
+function coach() { const s = step(); if (!s) return s; if (s[0] !== last) { last = s[0]; since = Date.now(); } if (s[0] !== 'menu' && Date.now() - since > 14000) return null; return { id: s[0], text: s[1], sel: '' }; }
+function finish() { return did.job ? 'You’ve got it. The city’s ours. Tap me any time.' : null; }
+const ready = setInterval(() => {
+  if (document.getElementById('load') || now().screen === 'loading') return; clearInterval(ready);
+  window.AURORA.start({ id: 'aurora-intel', game: 'Aurora Intel', version: now().version, test: TEST, persona: 'In this game the player controls you. You are warm, calm and quick, with a little humor, and you enjoy the flying.', spot: () => innerHeight > innerWidth ? [.98, .2] : [.86, .02],
+    welcome: 'Hi, I’m Aurora. This time you get to be me. Want me to show you how?', hello: 'Hi, I’m Aurora. The city waits while we talk. Ask me anything.', facts: () => FACTS, state, coach, finish, code: () => Promise.resolve({}), ask: ['How do I fly?', 'How do I lose the stars?'],
+    extra: () => ['Game data: ' + JSON.stringify(now()).slice(0, 1500)], opened: () => tell('pause'), closed: () => { tell('resume'); document.getElementById('canvas').focus(); } });
+}, 300);
+})();
