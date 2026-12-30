@@ -1,7 +1,7 @@
 // The campaign's screens: space, the galaxy, stations with people to talk to, and the rooms aboard a ship.
 (async () => {
 'use strict';
-const V = '?v=0.80', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
+const V = '?v=0.81', $ = i => document.getElementById(i), MAP = window.GALAXY, ART = window.GALAXYART, R = window.ROOMS, MV = window.MAPVIEW, C = await (await fetch('../campaign.json' + V)).json(), X = window.CAMPAIGN.make(MAP, C, window.ROOM_CARDS, window.ROOM_MAPS, R), KEY = 'hl-tabletop-campaign';
 const SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m), cr = n => n.toLocaleString('en-US'), RANK = 'CBAS', LV = ['Low', 'Medium', 'High', 'S rank'], wait = ms => new Promise(k => setTimeout(k, ms * MV.pace)), still = matchMedia('(prefers-reduced-motion: reduce)').matches, esc = ART.esc, the = ART.the, cap = s => s[0].toUpperCase() + s.slice(1), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 let G = null, room = null, gal = false, pick = null, busy = false, dice = '', msg = '', xy = null, inside = null;
 // ---- who works where. Orion's crew and jobs are the digital game's. The others are each faction's own characters, put to work here as a first pass
@@ -9,6 +9,7 @@ const JOBS = { missions: ['Mission Center', 2, 'mission_center'], ships: ['Shipy
 const CREW = { Unity: ['Alliance Trooper', 'Mira Dane', 'Rowan Hale', 'Selene Ward', 'Unity Elite Guard'], Imperium: ['Imperium Sergeant', 'Imperium Commander', 'Imperium Comms Officer', 'Imperium Lieutenant', 'Imperium Captain'], Orion: ['Iri Valen', 'Lyra Ashwind', 'Sable Venn', 'Garrick Holt', 'Vael Korrin'], Liberator: ['Liberator Trooper', 'Lena Torres', 'Brok Tal', 'Kai Mori', 'Liberator Vanguard'], Savagers: ['Savagers Soldier', 'Jackal', 'Razor', 'Veil', 'Brakk'], Elyza: ['Elyza Security Trooper', 'Serin Vale', 'Cael Rhyn', 'Lyra Vey', 'Elyza Elite Guard'], Covenant: ['Covenant Acolyte', 'Nerea Solis', 'Kael Varis', 'Lyra Shan', 'Hierarch Guard'], Solarion: ['Solarion Trooper', 'Lira Suntide', 'Taron Kael', 'Seraph Nova', 'Solarion Guard'] };
 const DEAL = window.STORY.deal, NEUTRAL = { ships: 'Patch-ups only. What do you need?', mechs: 'They’re bigger up close, aren’t they?', supplies: 'Pack before you go, not after.' }, dealt = (f, k, n) => 'deal-' + low(f) + '-' + JOBS[k][1] + '-' + n;
 const VILLAIN = f => window.MARKERS.filter(m => m.f === f).slice(0, 6), target = j => { const m = VILLAIN(j.foe)[j.who]; return m ? { n: m.n, img: '../../markers/' + m.id + '.webp' } : { n: CREW[j.foe][j.who], img: 'art/' + j.foe.toLowerCase() + '-f' + (j.who + 1) + '.webp' }; }, sysn = k => MAP[k].n, low = f => f.toLowerCase();
+window.SHOTS.place('title', 'room');
 const A = window.BOARDING({ board: $('board'), room: $('room'), say: $('r-say'), acts: $('r-acts'), life: $('life'), keys: $('keys'), items: $('items'), left: $('left'), foe: $('foe') }, { base: '../../rooms/', change: () => { save(); if (G && G.run && G.run.over && !inside.done) { inside.done = 1; setTimeout(ended, 1600); } } });
 // Aurora reads out what just happened. The numbers stay on the screen
 const tell = (k, before) => { const L = window.STORY.say[k], i = Math.floor(Math.random() * L.length); window.VOICE.say((before || []).concat('say-' + k + '-' + i)); return '<i class="aur">' + L[i] + '</i>'; };
@@ -62,7 +63,7 @@ async function chain_(W, a, b) {                                                
   for (let n = 1; n <= window.BATTLE.N.chain; n++) { const fin = n >= window.BATTLE.N.chain, s = W_.volley(a); await T_.fire(s, a, b); const r = b.human ? await T_.answer(s, a, b, fin) : window.BATTLE.answer(s, a, b, fin), e = W_.hit(W, a, b, s, r, n, d_); await T_.land(e, a, b); if (e.dead) return b; if (e.boosted && b.human) return null; if (!e.back) return null; [a, b] = [b, a]; } return null;
 }
 async function war(q, first) {                                                   // 'won', 'lost', 'away' or 'tired'
-  const p = W_.you(G, X, C), W = W_.begin(p, q); p.side = G.ship; const m = W_.mark(G.level); p.pics = ['../art/' + low(G.ship) + (m + 1) + '.webp' + V, 'art/mech' + (p.art || 1) + '.webp' + V]; p.flat = m > 0; let end = null; if (X.ready(G, 'power-shield')) { G.used.push('power-shield'); p.shield += 20; p.top.shield += 20; } if (X.ready(G, 'flash')) { G.used.push('flash'); p.sure = 1; } song('boss');
+  const p = W_.you(G, X, C), W = W_.begin(p, q); p.side = G.ship; const m = W_.mark(G.level); p.pics = ['../art/' + low(G.ship) + (m + 1) + '.webp' + V, 'art/mech' + (p.art || 1) + '.webp' + V]; p.flat = m > 0; let end = null; if (X.ready(G, 'power-shield')) { G.used.push('power-shield'); p.shield += 20; p.top.shield += 20; } if (X.ready(G, 'flash')) { G.used.push('flash'); p.sure = 1; } song(q.world || q.boss || /home world/i.test(q.name) ? 'boss' : 'battle');
   while (!end) {
     if (first !== 'foe' || W.round > 1) { for (;;) { if (await T_.setup(p, q)) break; if (p.boosts) { p.boosts--; end = 'away'; break; } T_.open(p, q); await T_.end('No boosts left. You can’t outrun them. Fight!', true); } if (end) break; const x = await chain_(W, p, q); if (x) { end = x === q ? 'won' : 'lost'; break; } }
     window.BATTLE.setup(q, p); const y = await chain_(W, q, p); if (y) { end = y === q ? 'won' : 'lost'; break; } if (W.round >= W_.N.rounds) { end = 'tired'; break; } W_.rest(W);
@@ -70,14 +71,21 @@ async function war(q, first) {                                                  
   W_.settle(G, p, C); if (end === 'won') { SFX('win'); await T_.end('<b>' + q.name + ' is' + ' down!</b> You have ' + p.hull + ' hull left.', true); } else if (end === 'tired') await T_.end('They’ve had enough, and run for it.', true); else if (end === 'lost') await T_.end('<b>Your ship is gone.</b>', true); T_.close(); return end;
 }
 const show = m => { if (m !== undefined) msg = m; draw(); };
+// each star system plays the song of the faction that holds it
+const tune = () => { const f = MAP[G.sys].f, k = low(f || ''); return window.SOUND && window.SOUND.SONGS[k] ? k : 'space'; };
+let ev = null, foes = 0, foe0 = null;                                             // what just happened, for the widescreen picture
+function scene() {
+  const s = X.station(G), j = G.job; $('play').classList.toggle('fly', !s && !gal); if (G.foe && G.foe !== foe0) foes++; foe0 = G.foe; if (gal || s && !ev) return window.SHOTS.shot($('acts'), null); const k = ev || (G.foe ? 'dogfight' : X.atJob(G) ? j.kind === 'board' ? 'board' : 'dogfight' : null);
+  window.SHOTS.shot($('acts'), k ? { k, id: foes } : { img: new URL('../../galaxy/sky/' + G.sys + '.webp', location.href).href.split('?')[0], ship: '../art/' + low(G.ship) + (W_.mark(G.level) + 1) + '.webp', alt: 'Your ship in ' + sysn(G.sys) });
+}
 function draw() {
   const run = !!(G && G.run); $('setup').hidden = !!G; $('play').hidden = !G || run; $('aboard').hidden = !run; $('board').hidden = !run; for (const i of ['space', 'gal', 'scene']) $(i).hidden = true; document.querySelector('.tools').hidden = !G; $('galaxy').hidden = run; $('me').hidden = $('whole').hidden = $('in').hidden = $('out').hidden = false; if (!G) { $('scene').hidden = false; song('space'); return; }
   $('galaxy').setAttribute('aria-pressed', gal); if (run) { if (!inside || inside.g !== G.run) { inside = { g: G.run }; A.set(G.run, '../../markers/' + G.img + '.webp', { say: 'You’re aboard. Pack your gear, then tap a room to go in.' }); } save(); return; } inside = null; $('say').innerHTML = msg; $('dice').innerHTML = dice || (!busy && !gal && (G.foe ? odds(X.hitNeed(G)) : X.atJob(G) && G.job.kind !== 'board' && X.jobNeed(G) ? '<p class="mut">It’s ' + RANK[G.job.rank] + ' rank and you’re ' + RANK[X.rank(G)] + '. ' + (X.bonus(G) ? 'Your gear takes ' + X.bonus(G) + ' off. ' : '') + 'Green wins.</p>' + odds(X.jobNeed(G)) : '')) || ''; stats(); more(); save();
-  if (busy) { $('acts').innerHTML = ''; }
+  if (busy) { $('acts').innerHTML = ''; } scene();
   const s = X.station(G);
-  if (gal) { $('gal').hidden = false; $('title').textContent = pick && pick !== G.sys ? sysn(pick)   : 'The Galaxy'; if (window.UI) window.UI.art($('title'), '../../galaxy/map.webp'); song('space'); galaxy(); if (!busy) galActs(); return; }
+  if (gal) { $('gal').hidden = false; $('title').textContent = pick && pick !== G.sys ? sysn(pick)   : 'The Galaxy'; if (window.UI) window.UI.art($('title'), '../../galaxy/map.webp'); song(tune()); galaxy(); if (!busy) galActs(); return; }
   if (s) { $('scene').hidden = false; $('me').hidden = $('whole').hidden = $('in').hidden = $('out').hidden = true; station(s); return; }
-  $('space').hidden = false; $('title').textContent = sysn(G.sys); if (window.UI) window.UI.art($('title'), '../../galaxy/sky/' + G.sys + '.webp'); song('space'); sky(); if (!busy) spaceActs();
+  $('space').hidden = false; $('title').textContent = sysn(G.sys); if (window.UI) window.UI.art($('title'), '../../galaxy/sky/' + G.sys + '.webp'); song(tune()); sky(); if (!busy) spaceActs();
 }
 function spaceActs() {
   const L = [], j = G.job; if (G.foe) { const n = X.hitNeed(G); L.push({ a: 'war', t: 'Battle the ' + G.foe.n, main: 1 }, { a: 'fight', t: 'One quick roll, ' + n + ' or more wins' }); for (const id of ['super-beam', 'cloak']) if (X.ready(G, id)) L.push({ a: 'power:' + id, t: id === 'cloak' ? 'Cloak, and slip away' : 'Fire the Super Beam. It can’t miss' }); if (G.boosts) L.push({ a: 'boost', t: 'Boost away. ' + pl(G.boosts, 'boost') + ' left' }); if (G.kits && G.dmg) L.push({ a: 'heal', t: 'Use a repair kit. ' + G.kits + ' left' }); acts(L); return; }
@@ -100,7 +108,7 @@ function words(face, who, line) { $('words').className = face ? '' : 'no'; $('fa
 const bg = u => { $('back').style.backgroundImage = 'none'; window.THEATER.pan($('back'), u, 2); }, flat = u => { const b = $('back'); b.dataset.u = ''; b.innerHTML = ''; b.style.background = 'url("' + u + V + '") center/contain no-repeat'; };
 let line = '', lineOf = '', greet = false;
 function station(s) {
-  song(s.f === 'Liberator' ? 'freeport' : 'station'); const own = X.own(s.f), L = []; $('title').textContent = s.n; if (window.UI) window.UI.art($('title'), '../../galaxy/st/' + s.art + '.webp'); $('scene').classList.toggle('talk', !!room);
+  song(X.own(s.f) ? tune() : 'station'); const own = X.own(s.f), L = []; $('title').textContent = s.n; if (window.UI) window.UI.art($('title'), '../../galaxy/st/' + s.art + '.webp'); $('scene').classList.toggle('talk', !!room);
   if (!room) {
     $('body').hidden = true; if (own) bg('art/' + low(s.f) + '-shipyard.webp'); else flat('../../galaxy/st/' + s.art + '.webp');
     words(null, s.n, own ? cap(the(s.f)) + ' station in ' + sysn(G.sys) + '. Your reputation is ' + X.rep(G, s.f) + ', ' + X.band(X.rep(G, s.f)).name + '.' : 'A neutral station. Nobody asks who you are.');
@@ -114,13 +122,13 @@ function station(s) {
 }
 // ---- what the buttons do
 const face = (e, plus) => '<i class="' + (e.hit === undefined ? '' : e.hit ? 'h' : 'n') + '">' + e.die + '</i>' + (plus ? '<i>+' + plus + '</i>' : ''), roll = async () => { busy = true; dice = '<i>?</i>'; SFX('dice'); draw(); await wait(650); busy = false; };
-const died = () => { room = null; gal = false; xy = null; SFX('blast'); return tell('died') + 'Your ship blew up. You wake up at ' + X.station(G).n + ' with half your ship’s life. The mission is lost.'; };
-function paid(e) { if (!e || !e.paid) return ''; SFX('coins', .4); if (e.up !== null) SFX('win', .9); return '<b>' + jobText(e.job) + ': done.</b> You earn ' + cr(e.paid) + ' credits and ' + pl(e.rep, 'point') + ' of reputation with ' + the(e.job.f) + '.' + (e.up !== null ? ' You’re now ' + RANK[e.up] + ' rank!' : '') + (e.arc ? ' ' + cap(the(e.arc.f)) + '’s story: chapter ' + e.arc.n + ' of ' + X.CH + '.' + (e.arc.got ? ' A big one! ' + cr(e.arc.got) + ' credits more.' : '') + (e.arc.won ? ' <b>You’ve earned the ' + e.arc.won.name + '!</b> ' + (DOES[e.arc.won.id] || e.arc.won.does) : '') : '') + (e.champ ? ' You’ve caught every enemy leader. You win the campaign! Keep flying as long as you like.' : ''); }
+const died = () => { ev = 'down'; room = null; gal = false; xy = null; SFX('blast'); return tell('died') + 'Your ship blew up. You wake up at ' + X.station(G).n + ' with half your ship’s life. The mission is lost.'; };
+function paid(e) { if (!e || !e.paid) return ''; ev = 'win'; SFX('coins', .4); if (e.up !== null) SFX('win', .9); return '<b>' + jobText(e.job) + ': done.</b> You earn ' + cr(e.paid) + ' credits and ' + pl(e.rep, 'point') + ' of reputation with ' + the(e.job.f) + '.' + (e.up !== null ? ' You’re now ' + RANK[e.up] + ' rank!' : '') + (e.arc ? ' ' + cap(the(e.arc.f)) + '’s story: chapter ' + e.arc.n + ' of ' + X.CH + '.' + (e.arc.got ? ' A big one! ' + cr(e.arc.got) + ' credits more.' : '') + (e.arc.won ? ' <b>You’ve earned the ' + e.arc.won.name + '!</b> ' + (DOES[e.arc.won.id] || e.arc.won.does) : '') : '') + (e.champ ? ' You’ve caught every enemy leader. You win the campaign! Keep flying as long as you like.' : ''); }
 // the big chapters are played out. Then Aurora tells you what you got
 async function tale(e) { if (!e || !e.paid) return; const L = e.arc ? C.arc.anchors.map((x, i) => x > e.arc.was && x <= e.arc.n ? i : -1).filter(i => i >= 0) : []; if (!L.length) { msg = tell(e.up !== null ? 'rank' : 'paid') + msg; draw(); return; } busy = true; await wait(900); for (const i of L) await window.THEATER.chapter(e.arc.f, i); busy = false; msg = tell(e.arc.won ? 'ability' : e.up !== null ? 'rank' : 'paid') + msg; draw(); }
 async function ended() { const e = X.out(G); if (!e) return; inside = null; A.set(null); show(e.dead ? died() : tell('out') + (e.credits ? ' You found ' + cr(e.credits) + ' credits.' : '') + ' Take it to any ' + G.job.f + ' station to get paid.'); }
 async function act(a) {
-  if (busy) return; const [k, v] = [a.split(':')[0], a.slice(a.indexOf(':') + 1)]; SFX('click');
+  if (busy) return; const [k, v] = [a.split(':')[0], a.slice(a.indexOf(':') + 1)]; SFX('click'); ev = null;
   if (k === 'pick') { pick = v || null; show(); } else if (k === 'shut') { gal = false; show(''); } else if (k === 'way') { pick = v; gal = true; show(); }
   else if (k === 'room') { dice = ''; room = v || null; lineOf = ''; greet = !!room; window.VOICE.stop(); if (room) SFX('door'); $('side').scrollTop = 0; show(''); }
   else if (k === 'take') { X.accept(G, +v); SFX('comm'); room = null; show(tell('took') + jobText(G.job) + '. Launch when you’re ready.'); $('side').scrollTop = 0; }
@@ -131,7 +139,7 @@ async function act(a) {
   else if (k === 'fight') { await roll(); const e = X.fight(G); dice = odds(e.need, e.die); SFX(e.hit ? 'boom' : 'hurt'); const T = e.hit ? tell('win') : e.dead ? '' : tell(e.saved ? 'saved' : 'hurt'); show(T + 'You rolled a ' + e.die + '. ' + (e.hit ? 'They’re down. You take 500 credits off them.' : e.dead ? died() : e.saved ? 'They fire back, but your ' + X.ab(e.saved).name + ' takes it.' : 'They hit you for 20.')); }
   else if (k === 'war' || k === 'warjob') {
     const job = k === 'warjob'; if (job) { const w = wayp(); msg = 'Flying to the waypoint.'; busy = true; draw(); busy = false; await fly(w.x, w.y); } busy = true; const q = enemy(job), r = await war(q, null); busy = false; dice = ''; const j = G.job;
-    if (r === 'won') { X.warWon(G, job); show(tell(job ? 'done' : 'win') + (job ? 'You beat ' + q.name + '. Take it to any ' + j.f + ' station to get paid.' : 'You take 500 credits off them.')); } else if (r === 'lost') { X.warLost(G); show(died()); } else { if (!job) G.foe = null; show((r === 'away' ? tell('boost') : '') + (r === 'away' ? 'You’re away.' : 'They ran for it.') + (job ? ' The job’s still open. Try again when you’re ready.' : '')); }
+    if (r === 'won') { ev = 'win'; X.warWon(G, job); show(tell(job ? 'done' : 'win') + (job ? 'You beat ' + q.name + '. Take it to any ' + j.f + ' station to get paid.' : 'You take 500 credits off them.')); } else if (r === 'lost') { X.warLost(G); show(died()); } else { if (!job) G.foe = null; show((r === 'away' ? tell('boost') : '') + (r === 'away' ? 'You’re away.' : 'They ran for it.') + (job ? ' The job’s still open. Try again when you’re ready.' : '')); }
   }
   else if (k === 'siege') {
     const sg = X.siege(G); if (!sg || !sg.ok) return; busy = true; draw(); window.VOICE.stop(); if (!sg.n && !(G.seenW || []).includes(sg.f)) { await window.THEATER.world(sg.f, 0); G.seenW = [...(G.seenW || []), sg.f]; } const q = looks(W_.world(sg), sg.f, 2), r = await war(q, null); busy = false; dice = '';
