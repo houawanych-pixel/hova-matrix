@@ -44,14 +44,21 @@ function make(MAP, C, CARDS, MAPS, R) {
   function dock(G, i) { const s = here(G)[i]; if (!s || G.foe || G.run || !open(G, s)) return null; G.st = i; G.last = [G.sys, i]; G.boosts = lv(G).boosts; fit(G).used = []; return pay(G); }
   function jump(G, to) {                                                          // through a gate. In hostile space a patrol may find you
     if (G.foe || G.run || !gates(G.sys).includes(to)) return null; G.sys = to; G.st = null; G.siege = null; G.day++; G.dmg = Math.max(0, G.dmg - (has(G, 'living-hull') ? 20 : 5)); const first = !G.been.includes(to); if (first) G.been.push(to); if (G.mined === G.sys) G.mined = null; const e = { to, first, die: 0 };
-    const h = hostile(G, to), risk = h ? 3 : own(S(to).f) ? 0 : 1; if (risk) { e.die = d6(G); if (e.die <= risk - (bonus(G) > 1 ? 1 : 0)) { G.foe = { n: h ? own(S(to).f) ? S(to).f + ' patrol' : 'Hostile patrol' : 'Pirates' }; e.foe = G.foe; } } return e;
+    if (G.job && G.job.chase && G.job.stage === 'back') { G.job.chase = 0; e.foe = G.foe = { n: 'crew', chase: 1 }; return e; } const h = hostile(G, to), risk = h ? 3 : own(S(to).f) ? 0 : 1; if (risk) { e.die = d6(G); if (e.die <= risk - (bonus(G) > 1 ? 1 : 0)) { G.foe = { n: h ? own(S(to).f) ? S(to).f + ' patrol' : 'Hostile patrol' : 'Pirates' }; e.foe = G.foe; } } return e;
   }
   const hitNeed = G => 4 - (bonus(G) ? 1 : 0), jobNeed = G => { const g = G.job.rank - rank(G); return g > 2 ? 0 : Math.max(2, 4 + g - bonus(G)); };
   function hurt(G, n) { G.dmg += n; if (G.dmg < life(G)) return false; [G.sys, G.st] = G.last; G.dmg = Math.floor(life(G) / 2); G.foe = null; G.siege = null; G.job = null; G.day++; G.lostN = (G.lostN || 0) + 1; return true; }
   function fight(G) { if (!G.foe) return null; const e = toss(G, { need: hitNeed(G) }); e.hit = e.die >= e.need; if (e.hit) { G.foe = null; G.credits += e.got = 500; } else if (!(e.saved = guard(G))) { e.lost = MISS; e.dead = hurt(G, MISS); } return e; }
   function boost(G) { if (!G.foe || !G.boosts) return false; G.boosts--; G.foe = null; return true; }
+  // Bounties are hunts (owner, Dec 29, 2026): a few points to fight or search your way through, then the target, and on the way home their crew tries to take them back. The harder the target the more points, and a really big payout. The payouts are a first pass
+  const HUNT = [{ steps: ['wing', 'last'], pay: 5000 }, { steps: ['wing', 'trail', 'last'], pay: 40000, chase: 1 }, { steps: ['wing', 'trail', 'guard', 'last'], pay: 120000, chase: 1 }, { steps: ['wing', 'trail', 'guard', 'last'], pay: 200000, chase: 1 }];
+  const step = j => j.kind === 'bounty' && j.steps ? j.steps[j.leg - 1] : 'last';
+  function beat(G) {
+    const j = G.job; if (step(j) === 'last') { j.stage = 'back'; return { job: j }; } j.leg++; j.miss = 0; const last = step(j) === 'last', L = within(G, 1, 2).filter(k => k !== G.sys && !WORLDS[k] && !(last && stations(k).some(s => s.f === j.f))); if (L.length) j.sys = pickOf(G, L); return { fled: j.sys };   // the last one is never at your own faction's door, so there is always a way home
+  }
+  function trail(G) { if (!atJob(G) || step(G.job) !== 'trail') return null; const e = { die: d6(G) }; if (e.die > 4) G.credits += e.got = e.die * 200; e.fled = beat(G).fled; if (e.die < 3) { G.foe = { n: 'Pirates' }; e.foe = G.foe; } return e; }
   // ---- a ship battle (war.js) is over
-  function warWon(G, job) { if (job) { G.job.stage = 'back'; return { job: G.job }; } G.foe = null; G.credits += 500; return { got: 500 }; }
+  function warWon(G, job) { if (job) return beat(G); G.foe = null; G.credits += 500; return { got: 500 }; }
   const warLost = G => { hurt(G, 1e6); return { dead: true }; };
   function heal(G) { if (!G.kits || !G.dmg) return 0; G.kits--; const n = Math.min(20, G.dmg); G.dmg -= n; return n; }
   const belt = G => S(G.sys).i.find(i => i.k === 'b');
@@ -61,16 +68,16 @@ function make(MAP, C, CARDS, MAPS, R) {
   function offers(G) {                                                            // three jobs on the board. They change after you finish one, or after a few days
     const s = station(G); if (!s || !own(s.f)) return []; const k = G.sys + G.st, o = G.offers[k]; if (o && G.day - o.day < 4 && o.done === G.done) return o.l; const r = rank(G), L = [], q = Math.min(2, r), enemy = BLOC[1 - blocOf(s.f)], add = j => L.push({ ...j, f: s.f, from: G.sys, stage: 'go' });
     const a = pickOf(G, LANE.filter(x => x[1] === q)); add({ kind: 'lane', n: a[0], rank: a[1], pay: a[2], sys: pickOf(G, within(G, 1, 2)), foe: 'Pirates' });
-    const b = Math.min(2, r + (d6(G) > 4 ? 1 : 0)); const bf = pickOf(G, enemy); add({ kind: 'bounty', n: 'Bounty', who: 1 + b, rank: b, pay: BOUNTY[b], sys: pickOf(G, within(G, 1, 3)), foe: bf });
+    const b = Math.min(2, r + (d6(G) > 4 ? 1 : 0)); const bf = pickOf(G, enemy), top = r === 3, hu = HUNT[top ? 3 : b]; add({ kind: 'bounty', n: 'Bounty', who: top ? 4 : 1 + b, rank: b, leg: 1, legs: hu.steps.length, steps: hu.steps, chase: hu.chase, wanted: top, pay: hu.pay, sys: pickOf(G, within(G, 1, 3)), foe: bf });
     const c = pickOf(G, BOARD.filter(x => x[1] === q)), cf = pickOf(G, enemy.filter(f => DECK[f])); add({ kind: 'board', id: c[0], n: { rescue: 'Rescue the hostage', destroy: 'Destroy the ship', capture: 'Capture the target' }[c[0]], rank: c[1], pay: c[2], sys: pickOf(G, within(G, 1, 3)), foe: cf, deck: DECK[cf] });
     if (r === 3 && G.level > 8 && rep(G, s.f) > 7 && S(G.sys).r === 'capital') for (const id in LEADERS) if (LEADERS[id][2] !== blocOf(s.f) && !G.held.includes(id)) add({ kind: 'board', id, n: 'Capture ' + LEADERS[id][0], rank: 3, pay: 50000, sys: pickOf(G, within(G, 3, 6)), foe: Object.keys(DECK).find(f => DECK[f] === LEADERS[id][1]), deck: LEADERS[id][1], big: 1 });
     G.offers[k] = { day: G.day, done: G.done, l: L }; return L;
   }
-  function accept(G, i) { const o = offers(G)[i]; if (!o || G.job) return false; G.job = { ...o }; return true; }
+  function accept(G, i) { const o = offers(G)[i]; if (!o || G.job) return false; G.job = { ...o }; (G.tally = G.tally || {})[o.kind] = (G.tally[o.kind] || 0) + 1; return true; }
   function drop(G) { if (!G.job || G.run && !G.run.over) return false; G.job = null; G.run = null; return true; }
   const atJob = G => !!G.job && G.job.stage === 'go' && G.sys === G.job.sys && G.st === null && !G.foe && !G.run;
   function attempt(G, x) { const beam = x === 'beam'; if (beam) { if (!ready(G, 'super-beam')) return null; x = undefined; }                                                        // an everyday mission is one roll
-    if (!atJob(G) || G.job.kind === 'board' || x && !G[x + 's']) return null; if (x) G[x + 's']--; if (beam) G.used.push('super-beam'); const e = toss(G, { plus: beam ? 2 : x === 'super' ? 1 : x === 'nuke' ? 2 : 0, need: jobNeed(G) }); e.hit = e.need > 0 && e.die + e.plus >= e.need; if (e.hit) G.job.stage = 'back'; else if (!(e.saved = guard(G))) { e.lost = MISS; e.dead = hurt(G, MISS); } return e;
+    if (!atJob(G) || G.job.kind === 'board' || step(G.job) === 'trail' || x && !G[x + 's']) return null; if (x) G[x + 's']--; if (beam) G.used.push('super-beam'); const e = toss(G, { plus: beam ? 2 : x === 'super' ? 1 : x === 'nuke' ? 2 : 0, need: jobNeed(G) }); e.hit = e.need > 0 && e.die + e.plus >= e.need; if (e.hit) { const w = beat(G); if (w.fled) e.fled = w.fled; } else if (!(e.saved = guard(G))) { e.lost = MISS; e.dead = hurt(G, MISS); } return e;
   }
   function board(G) {
     if (!atJob(G) || G.job.kind !== 'board') return null; const j = G.job, t = Math.min(2, j.rank), id = j.id; G.run = R.game(CARDS, j.deck, id, Math.max(0, j.rank - rank(G)), G.rnd || Math.random, t, R.setmap(MAPS, j.deck, j.rank, id), { suit: G.suit, arm: G.arm, mech: G.mech ? mechOf(G.mech).k : 0 }); G.run.pay = j.pay; if (has(G, 'cutter')) G.run.items.push('charge'); if (has(G, 'run')) G.run.runner = true; if (has(G, 'titan-heart')) { G.run.life += 20; G.run.max += 20; } return G.run;
@@ -107,9 +114,9 @@ function make(MAP, C, CARDS, MAPS, R) {
   // Auto play: the next button to press. It works its way up the ranks, buys what helps, and goes for the leaders at the end
   function think(G) {
     if (G.foe && ready(G, 'super-beam')) return 'power:super-beam'; if (G.foe) return G.dmg + 20 >= life(G) && G.boosts ? 'boost' : G.dmg > 10 && G.kits ? 'heal' : 'fight'; const st = station(G), side = G.side, near = f => { const m = far(G.sys); return Object.keys(m).filter(k => stations(k).some(s => s.f === f)).sort((a, b) => m[a] - m[b])[0]; }, cap = Object.keys(MAP).find(k => S(k).f === side && S(k).r === 'capital'), top = rep(G, side) >= 8 && (G.level === 8 || rank(G) === 3 || G.gun === 1 && G.level > 8);
-    if (atJob(G)) return G.job.kind === 'board' ? 'board' : jobNeed(G) > 3 && G.supers ? 'try:super' : 'try'; if (st && !G.job) {
+    if (atJob(G)) return G.job.kind === 'board' ? 'board' : step(G.job) === 'trail' ? 'trail' : jobNeed(G) > 3 && G.supers ? 'try:super' : 'try'; if (st && !G.job) {
       for (const r of ['ships', 'guns', 'supplies', 'mechs']) { const q = shop(G, r).find(q => !q.why && q.id !== 'nuke' && !(q.id.startsWith('mech') && G.mech)); if (q) return { room: r, buy: q.id }; }
-      if (st.f === side && !(top && G.sys !== cap)) { const O = offers(G), i = O.findIndex(o => o.big), v = O.map((o, i) => [o.kind === 'board' ? G.done > 2 ? 0 : 3 : o.rank > rank(G) ? 2 : 1, i]).sort((a, b) => a[0] - b[0])[0][1]; return { room: 'missions', take: i < 0 ? v : i }; }
+      if (st.f === side && !(top && G.sys !== cap)) { const O = offers(G), i = O.findIndex(o => o.big), T = G.tally || {}, v = O.map((o, i) => [(T[o.kind] || 0) * (o.kind === 'lane' ? 2 : 1) + (o.kind === 'board' && G.done < 3 ? 9 : 0) + (o.rank > rank(G) ? .5 : 0) + (o.kind === 'lane' ? .2 : 0), i])   /* the kind you've done least comes next, so the mix keeps going */.sort((a, b) => a[0] - b[0])[0][1]; return { room: 'missions', take: i < 0 ? v : i }; }
     }
     const to = G.job ? G.job.stage === 'go' ? G.job.sys : near(G.job.f) : top ? cap : near(side), f = G.job ? G.job.f : side; if (to === G.sys && !(G.job && G.job.stage === 'go')) { const i = here(G).findIndex(s => s.f === f && s.main), j = i < 0 ? here(G).findIndex(s => s.f === f) : i; return 'dock:' + j; } if (st) return 'leave'; return 'jump:' + route(G.sys, to)[0];
   }
@@ -117,7 +124,7 @@ function make(MAP, C, CARDS, MAPS, R) {
   function unpack(s) {
     const G = JSON.parse(s, (k, v) => v && v.$set ? new Set(v.$set) : v && v.$map ? new Map(v.$map) : v), r = G.run; if (r) { r.rnd = Math.random; const own = r.cards; r.cards = Object.fromEntries(CARDS.filter(c => c.deck === r.deck.split('-')[0]).map(c => [c.id, c])); for (const id of own) { const src = id.split('#')[0]; r.cards[id] = { ...CARDS.find(c => c.id === src), id, src }; } for (const q of r.placed) if (!r.cards[q.id]) r.cards[q.id] = CARDS.find(c => c.id === q.id); } return fit(G);
   }
-  return { fit, slots, has, ready, equip, wear, arcOf, ab, stars, star, power, seen, CH, LIVE, game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, warWon, warLost, WORLDS, relic, siege, siegeWon, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, think, pack, unpack, LEADERS, blocOf };
+  return { step, trail, HUNT, fit, slots, has, ready, equip, wear, arcOf, ab, stars, star, power, seen, CH, LIVE, game, S, gates, stations, station, here, route, far, leave, dock, jump, fight, boost, warWon, warLost, WORLDS, relic, siege, siegeWon, heal, mine, belt, offers, accept, drop, atJob, attempt, board, out, shop, buy, lv, life, rank, bonus, rep, band, own, open, hostile, hitNeed, jobNeed, mechOf, sells, whereMech, markOf, think, pack, unpack, LEADERS, blocOf };
 }
 const api = { make, HOME, BLOC, RIVAL };
 if (typeof module !== 'undefined') module.exports = api; else root.CAMPAIGN = api;

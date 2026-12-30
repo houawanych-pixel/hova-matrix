@@ -110,6 +110,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.83 (Dec 29, 2026): The people you fight have faces and voices: a calm face and a hurt face, and three different lines for starting, getting hit and losing, in Hova's own cloned voices. Bounties, bosses, guards, pirates and your own pilot.
 - v0.84 (Dec 29, 2026): The big story moments get their own full pictures, one per spoken line, with slow camera moves and drifting sparks. The first nine are in: Imperium chapters 4, 8 and 12. The other 111 follow.
 - v0.85 (Dec 29, 2026): The old double-wing ships are out of the battles. Until the new fleet-style fighters are drawn, every ship level uses the clean Mark One shape. Added the fleet reference sheets.
+- v0.86 (Dec 29, 2026): Bounties are now hunts: first the wing, then a hideout and the right hand on harder ones, then the target, and their crew ambushes you on the way home. Bigger payouts (5,000 to 200,000). The job mix stays even all game
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
