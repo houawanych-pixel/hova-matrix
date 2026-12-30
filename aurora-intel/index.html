@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Aurora Intel | Hova Matrix</title>
-<meta name="description" content="Race motorcycles over neon Midtown Manhattan, fly, fight and take the city back from the Null Order.">
+<meta name="description" content="A living neon Midtown Manhattan. Race armed bikers, lock on six missiles, throw your sword and take the city back from the Null Order.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 html,body{height:100%;margin:0;background:#050a14;color:#eef6fb;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font:600 16px/1.4 system-ui,sans-serif}
@@ -17,10 +17,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="load"><h1>AURORA INTEL</h1><div class="bar"><i id="bar"></i></div><div id="msg">Loading Midtown</div></div>
 <div id="turn">Turn your phone sideways</div>
 <button id="full">Full screen</button>
-<script src="index.js?v=e2765850"></script>
+<script src="index.js?v=c904c014"></script>
 <script>{
-const real=window.fetch.bind(window),got={},total=63876675,$=i=>document.getElementById(i);
-const swap={'index.wasm':['engine.bin?v=e2765850','application/wasm'],'index.pck':['game.bin?v=e2765850','application/octet-stream']};
+const real=window.fetch.bind(window),got={},total=70171946,$=i=>document.getElementById(i);
+const swap={'index.wasm':['engine.bin?v=c904c014','application/wasm'],'index.pck':['game.bin?v=c904c014','application/octet-stream']};
 window.fetch=async(u,o)=>{
   const n=String(u.url||u).split('?')[0].split('/').pop(),s=swap[n];
   if(!s)return real(u,o);
@@ -35,12 +35,12 @@ window.fetch=async(u,o)=>{
   const raw=new ReadableStream({start(c){c.enqueue(first.value)},async pull(c){const q=await rd.read();if(q.done)c.close();else{count(q.value);c.enqueue(q.value)}}});
   return new Response(z?raw.pipeThrough(new DecompressionStream('gzip')):raw,{headers:{'Content-Type':s[1]}});
 };
-const engine=new Engine({args:[],canvasResizePolicy:2,executable:'index',focusCanvas:true,gdextensionLibs:[],experimentalVK:false,fileSizes:{'index.pck':59209760,'index.wasm':35376909}});
+const engine=new Engine({args:[],canvasResizePolicy:2,executable:'index',focusCanvas:true,gdextensionLibs:[],experimentalVK:false,fileSizes:{'index.pck':65658928,'index.wasm':35376909}});
 engine.startGame({canvas:$('canvas')}).then(()=>{const t=setInterval(()=>{if(window.INTEL&&window.INTEL.screen!=='loading'){clearInterval(t);$('load').remove()}},150)},e=>{$('msg').textContent='The game could not start: '+(e&&e.message||e)});
 const d=document.documentElement;if(!d.requestFullscreen)$('full').remove();else{
 $('full').onclick=async()=>{try{if(document.fullscreenElement)return document.exitFullscreen();await d.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){}$('canvas').focus()};
 document.addEventListener('fullscreenchange',()=>{$('full').style.display=document.fullscreenElement?'none':''})}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 }</script>
-<script src="guide.js?v=e2765850"></script>
+<script src="guide.js?v=c904c014"></script>
 </body></html>
