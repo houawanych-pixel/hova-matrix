@@ -210,6 +210,13 @@ function fire(G, how = 'laser') {                                               
   e.life = Math.max(0, e.life - r.dmg); r.left = e.life; if (!e.life) return Object.assign(r, { dead: true }, down(G));
   if (how === 'laser') { r.block = e.mech ? Math.min(e.hit, G.plate || 0) : 0; if (r.block) G.plate -= r.block; r.hurt = e.hit - r.block; G.life = Math.max(0, G.life - r.hurt); if (!G.life) { G.over = 'lost'; G.fight = null; } } return r;
 }
+// the pilot's own moves (owner, Dec 30, 2026): "it can work while you're inside the ship. As a pilot. And the pilot can use the sword too". The sword comes back, so it needs no ammo: 50 damage, up to three guards, once a fight. The Cloak walks you right past a guard, and you lift the key card on the way: not a boss, and not the Bio Weapon, it smells you. How often is a first pass
+const SWORD = 50, canSword = G => !!G.fight && !!G.sword && !G.fight.swung, canCloak = G => !!G.fight && (G.cloak || 0) > 0 && !G.fight.boss && !G.fight.e.beast;
+function sword(G) {
+  if (!canSword(G)) return null; const f = G.fight, e = f.e, r = { t: 'fire', how: 'sword', w: 'sword', e, roll: 0, hurt: 0, dmg: SWORD, fell: 0 }; f.swung = 1; let d = null; for (let i = 0; i < 3; i++) { const q = G.fight.e; q.life = Math.max(0, q.life - SWORD); if (q.life) break; r.fell++; d = down(G); if (!d.more) break; }
+  r.left = e.life; return r.fell ? Object.assign(r, { dead: true }, d) : r;
+}
+function cloak(G) { if (!canCloak(G)) return null; const f = G.fight, e = f.e, n = G.state[f.id].guards; G.cloak--; let d = null; do d = down(G); while (d.more); return { t: 'cloak', e, n, ...d, left: G.cloak }; }
 const back = G => { if (G.fight.e.beast) { const h = loose(G, G.fight.id), e = G.fight.e; h.life = e.beast > 2 ? e.life : 0; } G.at = [...G.back]; G.fight = null; };
 const canSneak = G => !!G.fight && !G.fight.hunt && G.dice && G.soldiers.has(G.fight.id) && !G.fight.alarm && !G.state[G.fight.id].spotted;
 function sneak(G) {                                                              // roll to slip past a guard in a hall (owner): 4 or more and you're through; if not, they've seen you
@@ -258,7 +265,7 @@ const locked = G => doors(G).filter(d => (d.to || !d.shut) && d.lock && !pass(G,
 // ---- the computer's plan, used by the tests and the "play it for me" button
 function plan(G) {
   if (G.over) return null; if (G.life < G.max && G.items.includes('care') && G.life <= 2) return { do: 'use', i: 'care' };
-  if (G.fight) { const o = odds(G), e = G.fight.e; if (canSneak(G)) return { do: 'sneak' }; if (o.need < 3) return { do: 'fire' }; if (o.rocket && (e.life > BOMB || !o.bomb)) return { do: 'rocket' }; if (o.bomb && (e.life <= BOMB || o.need > 4)) return { do: 'bomb' }; return { do: 'fire' }; }
+  if (G.fight) { const o = odds(G), e = G.fight.e; if (canSneak(G)) return { do: 'sneak' }; if (canSword(G) && (o.need > 1 || G.fight.n > 1)) return { do: 'sword' }; if (canCloak(G) && (o.need > 3 || G.life <= 2)) return { do: 'cloak' }; if (o.need < 3) return { do: 'fire' }; if (o.rocket && (e.life > BOMB || !o.bomb)) return { do: 'rocket' }; if (o.bomb && (e.life <= BOMB || o.need > 4)) return { do: 'bomb' }; return { do: 'fire' }; }
   const s0 = G.state[here(G).id]; for (const i of s0.floor) if (room(G, i) && !(i === 'rocket' && !G.items.includes('launcher')) && !(i === 'grenade' && s0.floor.includes('launcher')) && !(i === 'grenade' && G.items.includes('launcher') && s0.floor.includes('rocket'))) return { do: 'take', i }; for (const i of s0.floor) if (i === 'launcher' || i === 'rocket' && G.items.includes('launcher')) for (const x of ['grenade', ...(i === 'launcher' ? ['rocket'] : [])]) if (G.items.includes(x)) return { do: 'leave', i: x };
   if (canRest(G) && (G.life <= G.max / 2 || G.out && G.life < G.max)) return { do: 'rest' }; if (docked(G) && !G.stocked) return { do: 'stock' };
   const l = lootable(G); if (l && (l.t !== 'safe' || l.ok) && (l.t !== 'medbay' || G.life < MED(G) - 1 || G.life < 2)) return { do: 'loot' };
@@ -276,6 +283,6 @@ function plan(G) {
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { seal, setmap, hull, place, siteName, HULL, FAR, floorAt, floorOf, floors, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, flee, docked, load, store, hands, leave, take, stock, rest, canRest, MED, trail, beast, foe, searchable, finds, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { seal, setmap, hull, place, siteName, HULL, FAR, floorAt, floorOf, floors, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, sword, canSword, cloak, canCloak, flee, docked, load, store, hands, leave, take, stock, rest, canRest, MED, trail, beast, foe, searchable, finds, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);

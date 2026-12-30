@@ -121,6 +121,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.94 (Dec 30, 2026): 43 more story pictures: 100 of 120 story moments now have their own picture. The Liberator, Savagers and Elyza chapters are finished, and the Covenant is up to chapter 16.
 - v0.95 (Dec 30, 2026): Campaign: get stronger and a smarter Auto. Ship armor, mech armor, mech levels, shield repairs, boost batteries and disruptors; repairs in a battle; enemy strength and your chances before a fight; getting away costs a last shot and they stay hurt; Auto uses all of it and changes its plan after a loss
 - v0.96 (Dec 30, 2026): The moves you earn work in battle: the Boomerang Sword does 50 straight through shields, the Super Beam, Flash and Power Shield are buttons, and the Cloak gets you away with no damage. Omicron is tougher and fires a core blast that only Flash or the Power Shield stops
+- v0.97 (Dec 30, 2026): On foot your pilot can use the Boomerang Sword, 50 damage to up to three guards and no ammo, and the Cloak: sneak aboard past the first guards, then walk past anyone but a boss and lift their key card. Three more story pictures
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
