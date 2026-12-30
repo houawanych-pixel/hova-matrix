@@ -106,6 +106,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.79 (Dec 29, 2026): The main menu shows the board game's save too.
 - v0.80 (Dec 29, 2026): Enemy artifacts. From ship level 8 you can go after the enemy worlds, and each one leaves an artifact you can't get anywhere else: a stronger shield, a shield that comes back three times as fast, more hull, a hull that heals itself, Flash, and a cannon with one more die. Orion's Run works: two new rooms a turn aboard ships. Two, four and six slots by ship mark. The artifacts' names and numbers are a first pass.
 - v0.81 (Dec 29, 2026): The place name sits on top of the map. A widescreen picture shows what is going on above the buttons, 14 new scenes. Each star system plays its faction's song, battles have their own songs, and there are four different alarms.
+- v0.82 (Dec 29, 2026): Every ship and mech is redrawn in the new anime style, 58 of them, posed and facing each other in battle. Guns flash, bolts fly, mechs kick back, and mechs have a machine gun sound.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").

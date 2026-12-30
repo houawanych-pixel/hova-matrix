@@ -1100,7 +1100,7 @@ float IBLSheenBRDF( const in vec3 normal, const in vec3 viewDir, const in float 
 	float r2 = roughness * roughness;
 	float rInv = 1.0 / ( roughness + 0.1 );
 	float a = -1.9362 + 1.0678 * roughness + 0.4573 * r2 - 0.8469 * rInv;
-	float b = -0.8114 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;
+	float b = -0.8214 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;
 	float DG = exp( a * dotNV + b );
 	return saturate( DG );
 }
@@ -1266,8 +1266,8 @@ float computeSpecularOcclusion( const in float dotNV, const in float ambientOccl
 }
 vec3 computeMultiBounceOcclusion( const in float visibility, const in vec3 albedo ) {
 	vec3 a = 2.0404 * albedo - 0.3324;
-	vec3 b = - 4.7951 * albedo + 0.8117;
-	vec3 c = 2.7552 * albedo + 0.8103;
+	vec3 b = - 4.7951 * albedo + 0.8217;
+	vec3 c = 2.7552 * albedo + 0.8203;
 	return max( vec3( visibility ), ( ( visibility * a + b ) * visibility + c ) * visibility );
 }`,xg=`
 vec3 geometryPosition = - vViewPosition;
@@ -1514,7 +1514,7 @@ vec3 getLightProbeGridIrradiance( highp sampler3D probesSH, vec3 probesMin, vec3
 	result += c3 * 2.0 * 0.511664 * x;
 	result += c4 * 2.0 * 0.429043 * x * y;
 	result += c5 * 2.0 * 0.429043 * y * z;
-	result += c6 * ( 0.813125 * z * z - 0.247708 );
+	result += c6 * ( 0.823125 * z * z - 0.247708 );
 	result += c7 * 2.0 * 0.429043 * x * z;
 	result += c8 * 0.429043 * ( x * x - y * y );
 	return max( result, vec3( 0.0 ) );
@@ -1983,7 +1983,7 @@ gl_Position = projectionMatrix * mvPosition;`,$g=`#ifdef DITHERING
 					variance = max( variance, 0.0000001 );
 					float d = shadowCoord.z - mean;
 					float p_max = variance / ( variance + d * d );
-					p_max = clamp( ( p_max - 0.3 ) / 0.81, 0.0, 1.0 );
+					p_max = clamp( ( p_max - 0.3 ) / 0.82, 0.0, 1.0 );
 					shadow = max( hard_shadow, p_max );
 				}
 			}
@@ -2296,7 +2296,7 @@ vec3 RRTAndODTFit( vec3 v ) {
 }
 vec3 ACESFilmicToneMapping( vec3 color ) {
 	const mat3 ACESInputMat = mat3(
-		vec3( 0.81719, 0.07600, 0.02840 ),		vec3( 0.35458, 0.90834, 0.13383 ),
+		vec3( 0.82719, 0.07600, 0.02840 ),		vec3( 0.35458, 0.90834, 0.13383 ),
 		vec3( 0.04823, 0.01566, 0.83777 )
 	);
 	const mat3 ACESOutputMat = mat3(
@@ -2311,11 +2311,11 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
 }
 const mat3 LINEAR_REC2020_TO_LINEAR_SRGB = mat3(
 	vec3( 1.6605, - 0.1246, - 0.0182 ),
-	vec3( - 0.8176, 1.1329, - 0.1006 ),
+	vec3( - 0.8276, 1.1329, - 0.1006 ),
 	vec3( - 0.0728, - 0.0083, 1.1187 )
 );
 const mat3 LINEAR_SRGB_TO_LINEAR_REC2020 = mat3(
-	vec3( 0.8174, 0.0691, 0.0164 ),
+	vec3( 0.8274, 0.0691, 0.0164 ),
 	vec3( 0.3293, 0.9195, 0.0880 ),
 	vec3( 0.0433, 0.0113, 0.8956 )
 );
@@ -2333,8 +2333,8 @@ vec3 agxDefaultContrastApprox( vec3 x ) {
 vec3 AgXToneMapping( vec3 color ) {
 	const mat3 AgXInsetMatrix = mat3(
 		vec3( 0.856627153315983, 0.137318972929847, 0.11189821299995 ),
-		vec3( 0.0951212405381588, 0.811241990602591, 0.0767994186031903 ),
-		vec3( 0.0482516061458583, 0.101439036467562, 0.811302368396859 )
+		vec3( 0.0951212405381588, 0.821241990602591, 0.0767994186031903 ),
+		vec3( 0.0482516061458583, 0.101439036467562, 0.821302368396859 )
 	);
 	const mat3 AgXOutsetMatrix = mat3(
 		vec3( 1.1271005818144368, - 0.1413297634984383, - 0.14132976349843826 ),
