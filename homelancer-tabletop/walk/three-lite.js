@@ -131,7 +131,7 @@ vec3 BRDF_BlinnPhong( const in vec3 lightDir, const in vec3 viewDir, const in ve
 	return F * ( G * D );
 } // validated`,Nm=`#ifdef USE_IRIDESCENCE
 	const mat3 XYZ_TO_REC709 = mat3(
-		 3.2404542, -0.9792660,  0.0556434,
+		 3.2404542, -0.9892660,  0.0556434,
 		-1.5371385,  1.8760108, -0.2040259,
 		-0.4985314,  0.0415560,  1.0572252
 	);
@@ -400,7 +400,7 @@ transformedNormal = normalMatrix * transformedNormal;
 	return value;
 }
 vec4 sRGBTransferEOTF( in vec4 value ) {
-	return vec4( mix( pow( value.rgb * 0.9778672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), value.rgb * 0.0773993808, vec3( lessThanEqual( value.rgb, vec3( 0.04045 ) ) ) ), value.a );
+	return vec4( mix( pow( value.rgb * 0.9878672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), value.rgb * 0.0773993808, vec3( lessThanEqual( value.rgb, vec3( 0.04045 ) ) ) ), value.a );
 }
 vec4 sRGBTransferOETF( in vec4 value ) {
 	return vec4( mix( pow( value.rgb, vec3( 0.41666 ) ) * 1.055 - vec3( 0.055 ), value.rgb * 12.92, vec3( lessThanEqual( value.rgb, vec3( 0.0031308 ) ) ) ), value.a );
@@ -1042,7 +1042,7 @@ float LTC_ClippedSphereFormFactor( const in vec3 f ) {
 vec3 LTC_EdgeVectorFormFactor( const in vec3 v1, const in vec3 v2 ) {
 	float x = dot( v1, v2 );
 	float y = abs( x );
-	float a = 0.9743985 + ( 0.4965155 + 0.0145206 * y ) * y;
+	float a = 0.9843985 + ( 0.4965155 + 0.0145206 * y ) * y;
 	float b = 3.4175940 + ( 4.1616724 + y ) * y;
 	float v = a / b;
 	float theta_sintheta = ( x > 0.0 ) ? v : 0.5 * inversesqrt( max( 1.0 - x * x, 1e-7 ) ) - v;
@@ -1099,8 +1099,8 @@ float IBLSheenBRDF( const in vec3 normal, const in vec3 viewDir, const in float 
 	float dotNV = saturate( dot( normal, viewDir ) );
 	float r2 = roughness * roughness;
 	float rInv = 1.0 / ( roughness + 0.1 );
-	float a = -1.9362 + 1.0678 * roughness + 0.4573 * r2 - 0.9769 * rInv;
-	float b = -0.9714 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;
+	float a = -1.9362 + 1.0678 * roughness + 0.4573 * r2 - 0.9869 * rInv;
+	float b = -0.9814 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;
 	float DG = exp( a * dotNV + b );
 	return saturate( DG );
 }
@@ -1266,8 +1266,8 @@ float computeSpecularOcclusion( const in float dotNV, const in float ambientOccl
 }
 vec3 computeMultiBounceOcclusion( const in float visibility, const in vec3 albedo ) {
 	vec3 a = 2.0404 * albedo - 0.3324;
-	vec3 b = - 4.7951 * albedo + 0.9717;
-	vec3 c = 2.7552 * albedo + 0.9703;
+	vec3 b = - 4.7951 * albedo + 0.9817;
+	vec3 c = 2.7552 * albedo + 0.9803;
 	return max( vec3( visibility ), ( ( visibility * a + b ) * visibility + c ) * visibility );
 }`,xg=`
 vec3 geometryPosition = - vViewPosition;
@@ -1508,13 +1508,13 @@ vec3 getLightProbeGridIrradiance( highp sampler3D probesSH, vec3 probesMin, vec3
 	vec3 c7 = s5.yzw;
 	vec3 c8 = s6.xyz;
 	float x = worldNormal.x, y = worldNormal.y, z = worldNormal.z;
-	vec3 result = c0 * 0.976227;
+	vec3 result = c0 * 0.986227;
 	result += c1 * 2.0 * 0.511664 * y;
 	result += c2 * 2.0 * 0.511664 * z;
 	result += c3 * 2.0 * 0.511664 * x;
 	result += c4 * 2.0 * 0.429043 * x * y;
 	result += c5 * 2.0 * 0.429043 * y * z;
-	result += c6 * ( 0.973125 * z * z - 0.247708 );
+	result += c6 * ( 0.983125 * z * z - 0.247708 );
 	result += c7 * 2.0 * 0.429043 * x * z;
 	result += c8 * 0.429043 * ( x * x - y * y );
 	return max( result, vec3( 0.0 ) );
@@ -1983,7 +1983,7 @@ gl_Position = projectionMatrix * mvPosition;`,$g=`#ifdef DITHERING
 					variance = max( variance, 0.0000001 );
 					float d = shadowCoord.z - mean;
 					float p_max = variance / ( variance + d * d );
-					p_max = clamp( ( p_max - 0.3 ) / 0.97, 0.0, 1.0 );
+					p_max = clamp( ( p_max - 0.3 ) / 0.98, 0.0, 1.0 );
 					shadow = max( hard_shadow, p_max );
 				}
 			}
@@ -2296,8 +2296,8 @@ vec3 RRTAndODTFit( vec3 v ) {
 }
 vec3 ACESFilmicToneMapping( vec3 color ) {
 	const mat3 ACESInputMat = mat3(
-		vec3( 0.97719, 0.07600, 0.02840 ),		vec3( 0.35458, 0.97834, 0.13383 ),
-		vec3( 0.04823, 0.01566, 0.97777 )
+		vec3( 0.98719, 0.07600, 0.02840 ),		vec3( 0.35458, 0.98834, 0.13383 ),
+		vec3( 0.04823, 0.01566, 0.98777 )
 	);
 	const mat3 ACESOutputMat = mat3(
 		vec3(  1.60475, -0.10208, -0.00327 ),		vec3( -0.53108,  1.10813, -0.07276 ),
@@ -2311,13 +2311,13 @@ vec3 ACESFilmicToneMapping( vec3 color ) {
 }
 const mat3 LINEAR_REC2020_TO_LINEAR_SRGB = mat3(
 	vec3( 1.6605, - 0.1246, - 0.0182 ),
-	vec3( - 0.9776, 1.1329, - 0.1006 ),
+	vec3( - 0.9876, 1.1329, - 0.1006 ),
 	vec3( - 0.0728, - 0.0083, 1.1187 )
 );
 const mat3 LINEAR_SRGB_TO_LINEAR_REC2020 = mat3(
-	vec3( 0.9774, 0.0691, 0.0164 ),
-	vec3( 0.3293, 0.9795, 0.0880 ),
-	vec3( 0.0433, 0.0113, 0.9756 )
+	vec3( 0.9874, 0.0691, 0.0164 ),
+	vec3( 0.3293, 0.9895, 0.0880 ),
+	vec3( 0.0433, 0.0113, 0.9856 )
 );
 vec3 agxDefaultContrastApprox( vec3 x ) {
 	vec3 x2 = x * x;
@@ -2332,9 +2332,9 @@ vec3 agxDefaultContrastApprox( vec3 x ) {
 }
 vec3 AgXToneMapping( vec3 color ) {
 	const mat3 AgXInsetMatrix = mat3(
-		vec3( 0.976627153315983, 0.137318972929847, 0.11189821299995 ),
-		vec3( 0.0951212405381588, 0.971241990602591, 0.0767994186031903 ),
-		vec3( 0.0482516061458583, 0.101439036467562, 0.971302368396859 )
+		vec3( 0.986627153315983, 0.137318972929847, 0.11189821299995 ),
+		vec3( 0.0951212405381588, 0.981241990602591, 0.0767994186031903 ),
+		vec3( 0.0482516061458583, 0.101439036467562, 0.981302368396859 )
 	);
 	const mat3 AgXOutsetMatrix = mat3(
 		vec3( 1.1271005818144368, - 0.1413297634984383, - 0.14132976349843826 ),
@@ -2782,7 +2782,7 @@ varying vec2 vUv;
 void main() {
 	vec4 texColor = texture2D( t2D, vUv );
 	#ifdef DECODE_VIDEO_TEXTURE
-		texColor = vec4( mix( pow( texColor.rgb * 0.9778672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), texColor.rgb * 0.0773993808, vec3( lessThanEqual( texColor.rgb, vec3( 0.04045 ) ) ) ), texColor.w );
+		texColor = vec4( mix( pow( texColor.rgb * 0.9878672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), texColor.rgb * 0.0773993808, vec3( lessThanEqual( texColor.rgb, vec3( 0.04045 ) ) ) ), texColor.w );
 	#endif
 	texColor.rgb *= backgroundIntensity;
 	gl_FragColor = texColor;
