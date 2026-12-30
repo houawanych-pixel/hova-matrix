@@ -3,16 +3,16 @@
 Aurora Intel (formerly Hov GTA) is a Godot 4.3 game set in real Midtown Manhattan.
 It grew out of the open-source game Defy (github.com/openfw-game/defy, MIT — see ../LICENSE-defy-MIT.txt).
 
-`aurora-intel-v1.0.bundle` holds every commit from Hov GTA v0.1 to Aurora Intel v1.0 on top of Defy.
+`aurora-intel-v1.1.bundle` holds every commit from Hov GTA v0.1 to Aurora Intel v1.1 on top of Defy.
 
     git clone https://github.com/openfw-game/defy aurora-intel
     cd aurora-intel
-    git pull path/to/aurora-intel-v1.0.bundle HEAD
+    git pull path/to/aurora-intel-v1.1.bundle HEAD
 
 Open in Godot 4.3, or export and publish with `bash web/publish.sh <hova-matrix folder>`.
 
 - Building shapes: NYC Open Data (see ../CREDITS-city-data.txt)
-- Cars and street props: Kenney (CC0)
+- Cars, trucks, motorcycles, walking tanks and 48 of the characters: made by Hova in Tripo, lightened and rigged for the game
 - Movement: Mixamo clips
 - Breaking buildings, effects, day and night, gunship and mechs: from Future Warfront
 - Aurora (stand-in body: Serin) and the people on the streets: Homelancer

@@ -11,27 +11,33 @@ Jump. Tap JUMP to jump, tap again in the air for a flip. Hold JUMP on the ground
 Climbing. Walk or sprint into any wall to grab it. Stick up, down and sideways to climb. LEAP with the stick up jumps higher up the wall; LEAP with no stick backflips off. At the top she pulls herself onto the roof.
 Flying. FLY switches flight on. Hold THRUST with the stick to go where you look; hold THRUST alone to rise straight up. Let go and she hovers. LAND switches flight off.
 Laser. Hold LASER. It locks onto criminals near the middle of the screen. BLAST is the big two-handed shot; it needs a second and a half to recharge.
-Fighting. Tap FIGHT again and again: jab, cross, elbow, roundhouse, spinning kick. In the air near somebody it's a flying kick.
+Fighting. Keep tapping FIGHT for a ten-hit combo: cross, jab cross, elbow, palm, knee, uppercut, low kick, a spinning floor kick, a turning back kick, and a backflip kick to finish. In the air near somebody it's a flying kick.
+Motorcycle. Tap BIKE anywhere on the street and it comes to you. Stick to steer and go, pull back to brake. BOOST for a burst of speed. Hold SLIDE in a corner to swing the back out; sliding refills the boost. LASER still works from the bike. GET OFF jumps off.
+The Skyline. The elevated road that loops over Midtown, with ramps down to the street. It's the main race track. Races also run along the avenues and through downtown.
+Traffic and people. Cars, trucks, bikes and most of the people in the streets are Hova's own models.
 Buildings. Every building in Midtown can break. Lasers take the glass out. A blast opens the walls so you can go inside: floors, stairs and rooms. Keep blasting and the whole building comes down.
-Hero work. Go to the blue pillar of light, search the block, and the gang shows itself when you get close and can see them. Beat them all for credits. Every third gang leads to their boss, in a mech or a gunship.
+The story. The Null Order is a cybernetic force taking over the city, and we take it back. The jobs come round in this order: race the riders, beat a gang, chase down couriers on motorcycles, clear a Null cell, then fight the boss. Follow the arrow to the light.
+Race. Bring the bike to the start line and finish first.
+Couriers. They ride away and shoot. Laser them, or ram them; sliding or boosting into them hits harder.
+Bosses. Pale Weaver, Old Iron, Dune Claw and Longshot are walking tanks. Razor Vane flies a gunship. Keep moving and use BLAST.
 Stars. Up to six. Hurting civilians or police, blowing up cars and bringing buildings down adds heat. One and two stars bring police, three brings SWAT, four a gunship, five the army and a mech, six everything. Get out of sight and it cools down. Catching criminals cools it too.
 Health. Comes back after four seconds without being hit. If she goes down she reboots nearby and the stars are gone.
 Map. Tap the round radar. Drag to move it, pinch to zoom.
 Day and night. A full day takes eight minutes.
-Computer. W A S D, mouse to look, Space jump or thrust, F fly, left click laser, Q or right click blast, E fight, M map.
+Computer. W A S D, mouse to look, Space jump or thrust, F fly, left click laser, Q or right click blast, E fight, R bike, M map.
 Slow or choppy. The game makes its picture simpler by itself when a phone can't keep up. Closing other apps helps.`;
 const did = {}; let last = '', since = 0;
 function state() { const g = now(); return `Right now: ${g.job}, ${g.stars} stars, health ${g.health}, ${g.credits} credits, ${g.doing}, ${g.height} m up, ${g.hour}.`; }
 function step() { const g = now(); if (g.screen === 'menu') return ['menu', 'Tap the screen and we’re off.']; if (g.screen !== 'play') return null;
-  if (g.doing === 'climbing') did.climb = 1; if (g.doing === 'flying') did.fly = 1; if (g.credits > 0) did.job = 1; if (g.height > 25) did.high = 1;
-  if (!did.high) return ['jump', 'Hold JUMP till the ring fills, then let go.']; if (!did.climb) return ['climb', 'Run into any wall. I’ll grab on and climb.'];
-  if (!did.fly) return ['fly', 'Tap FLY, then hold THRUST and point the stick.']; if (!did.job) return ['job', 'Follow the arrow to the blue light. That’s where they’re hiding.']; return null; }
+  if (g.doing === 'climbing') did.climb = 1; if (g.doing === 'flying') did.fly = 1; if (g.credits > 0) did.job = 1; if (g.doing === 'riding her bike') did.bike = 1; if (g.height > 25) did.high = 1;
+  if (!did.bike) return ['bike', 'Tap BIKE and it comes to you.']; if (!did.high) return ['jump', 'Hold JUMP till the ring fills, then let go.']; if (!did.climb) return ['climb', 'Run into any wall. I’ll grab on and climb.'];
+  if (!did.fly) return ['fly', 'Tap FLY, then hold THRUST and point the stick.']; if (!did.job) return ['job', 'Follow the arrow to the light. That’s the next job.']; return null; }
 function coach() { const s = step(); if (!s) return s; if (s[0] !== last) { last = s[0]; since = Date.now(); } if (s[0] !== 'menu' && Date.now() - since > 14000) return null; return { id: s[0], text: s[1], sel: '' }; }
 function finish() { return did.job ? 'You’ve got it. The city’s ours. Tap me any time.' : null; }
 const ready = setInterval(() => {
   if (document.getElementById('load') || now().screen === 'loading') return; clearInterval(ready);
   window.AURORA.start({ id: 'aurora-intel', game: 'Aurora Intel', version: now().version, test: TEST, persona: 'In this game the player controls you. You are warm, calm and quick, with a little humor, and you enjoy the flying.', spot: () => innerHeight > innerWidth ? [.98, .2] : [.86, .02],
-    welcome: 'Hi, I’m Aurora. This time you get to be me. Want me to show you how?', hello: 'Hi, I’m Aurora. The city waits while we talk. Ask me anything.', facts: () => FACTS, state, coach, finish, code: () => Promise.resolve({}), ask: ['How do I fly?', 'How do I lose the stars?'],
+    welcome: 'Hi, I’m Aurora. This time you get to be me. Want me to show you how?', hello: 'Hi, I’m Aurora. The city waits while we talk. Ask me anything.', facts: () => FACTS, state, coach, finish, code: () => Promise.resolve({}), ask: ['How do I fly?', 'How do I win a race?'],
     extra: () => ['Game data: ' + JSON.stringify(now()).slice(0, 1500)], opened: () => tell('pause'), closed: () => { tell('resume'); document.getElementById('canvas').focus(); } });
 }, 300);
 })();
