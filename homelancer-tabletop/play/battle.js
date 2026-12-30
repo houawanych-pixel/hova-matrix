@@ -14,7 +14,9 @@ const N = {
 const LOAD = () => ({ missiles: true, super: false, jam: false, nuke: false }), load = p => p.on = p.on || LOAD();
 // three builds of every ship (owner, Dec 29, 2026: a fast scout, a heavy gunship and a balanced one). What they do is a first pass. hull and boost are the campaign's
 const STYLES = { s: { n: 'Fast setup', t: 'Dodges on a 3 or more', hull: .9, dodge: 3, boost: 2, die: 0 }, f: { n: 'Balanced setup', t: 'Dodges on a 4 or more', hull: 1, dodge: 4, boost: 0, die: 0 }, g: { n: 'Heavy setup', t: 'One more die for the core cannon, but it dodges only on a 6', hull: 1.05, dodge: 6, boost: 0, die: 1 } };
-function build(p, k) { const s = STYLES[k] || STYLES.f; p.style = STYLES[k] ? k : 'f'; p.dodge = s.dodge; p.heavy = s.die; return p; }
+// the F-42 Raven (owner's own ship, Dec 30, 2026): no faction builds it, so it isn't one of the three free setups. What it does is a first pass
+const RAVEN = { n: 'F-42 Raven', t: 'One more die for the core cannon, and a little more hull. Dodges on a 5', hull: 1.05, dodge: 5, boost: 0, die: 1 };
+function build(p, k) { const s = k === 'r' ? RAVEN : STYLES[k] || STYLES.f; p.style = k === 'r' || STYLES[k] ? k : 'f'; p.dodge = s.dodge; p.heavy = s.die; return p; }
 // what a wing carries: a missile launcher or its own cannon. Lose the wing and it's gone, and the mech's arm on that side with it (owner)
 const arm = (p, i) => !(p.wings || [1, 1])[i] ? null : (p.use || [])[i] === 'gun' && (p.guns || [])[i] ? 'gun' : (p.racks || [1, 1])[i] ? 'rack' : null;
 const tubes = p => { const t = p.tubesTop || D.MARKS[p.mark].tubes, n = [t - (t >> 1), t >> 1]; return n.reduce((a, v, i) => a + (arm(p, i) === 'rack' ? v : 0), 0); };
@@ -48,6 +50,6 @@ function answer(s, a, b, last, rnd = Math.random) {                             
   return { mines: want, move: can.includes('dodge') ? 'dodge' : 'stay' };
 }
 function setup(p, q) { const o = load(p); o.missiles = true; o.jam = p.jams > 0 && q.boosts > 0; o.nuke = p.nukes > 1 && q.shield <= 15; o.super = !o.nuke && p.supers > 0 && q.shield <= 15 && q.mines < 3; }
-const api = { N, STYLES, build, KINDS, WINGS, load, arm, tubes, wingDice, mechGun, ready, volley, useful, moves, land, answer, setup, power };
+const api = { N, STYLES, RAVEN, build, KINDS, WINGS, load, arm, tubes, wingDice, mechGun, ready, volley, useful, moves, land, answer, setup, power };
 if (node) module.exports = api; else root.BATTLE = api;
 })(this);

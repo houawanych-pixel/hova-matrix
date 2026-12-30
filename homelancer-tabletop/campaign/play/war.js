@@ -11,7 +11,7 @@ const N = {                                                                     
   boss: { hull: [44, 115, 150], shield: [10, 30, 60], tubes: [2, 4, 5], mines: [1, 3, 4], gun: [2, 2, 2], mech: 1 }                       // tuned by playing thousands: pirates lose about 9 in 10, a bounty at your level about 2 in 3, a boss about half
 };
 // three builds of every ship (owner, Dec 29, 2026: a fast scout, a heavy gunship and a balanced one). What they do is a first pass
-const STYLES = { s: { ...BT.STYLES.s, t: 'Dodges on a 3, and two free boosts every battle. A little less hull' }, f: { ...BT.STYLES.f, t: 'Dodges on a 4. Good at everything' }, g: { ...BT.STYLES.g, t: 'One more die for the core cannon, and a little more hull. Dodges only on a 6' } };
+const STYLES = { s: { ...BT.STYLES.s, t: 'Dodges on a 3, and two free boosts every battle. A little less hull' }, f: { ...BT.STYLES.f, t: 'Dodges on a 4. Good at everything' }, g: { ...BT.STYLES.g, t: 'One more die for the core cannon, and a little more hull. Dodges only on a 6' }, r: BT.RAVEN };
 function style(p, k) { const s = STYLES[k] || STYLES.f; BT.build(p, k); p.top = { ...p.top, hull: Math.round(p.top.hull * s.hull) }; p.hull = Math.max(1, Math.round(p.hull * s.hull)); if (p.you) p.boosts += s.boost; return p; }
 const mark = l => l < 5 ? 0 : l < 9 ? 1 : 2;
 // your ship as it is right now. Hull goes with the life you have left, and the shield is always back up
