@@ -34,3 +34,6 @@
 #bt .call{position:absolute;z-index:3;bottom:8px;width:min(84%,400px);display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;border:2px solid var(--k);border-radius:12px;background:#030a16ee;box-shadow:0 6px 24px #000c;animation:cal .22s ease-out}#bt .call.lf_{left:8px}#bt .call.rt_{right:8px;flex-direction:row-reverse;padding:7px 7px 7px 12px}#bt .call img{width:84px;height:84px;flex:none;object-fit:cover;border-radius:8px}#bt .call p{margin:0;flex:1;font:600 18px/1.25 SR,HL,sans-serif;color:#fff}#bt .call b{display:block;font-size:14px;text-transform:uppercase;color:var(--k)}#bt .call.rt_ p{text-align:right}@keyframes cal{from{opacity:0;transform:translateY(24px)}}
 #bt .call{bottom:5px;width:min(80%,360px);padding:4px 10px 4px 4px}#bt .call.rt_{padding:4px 4px 4px 10px}#bt .call img{width:66px;height:66px}#bt .call p{font-size:17px}
 @media(orientation:portrait){#bt[open]:not(.solo){grid-template-rows:49dvh minmax(0,1fr)!important}#bt .epic .pic{padding-bottom:74px}#bt .rt_.epic:not(.mech) .pic{padding-bottom:120px}#bt .lf_.epic:not(.mech) .pic{padding-top:0;padding-bottom:62px}}
+
+/* names stay readable on a light picture */
+#bt .stage{isolation:isolate}#bt .stage::before{content:"";position:absolute;inset:0 0 auto;height:34%;background:linear-gradient(#050a18e0,#050a1800);pointer-events:none;z-index:-1}#bt .stage .stars{z-index:-2}

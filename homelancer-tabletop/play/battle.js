@@ -20,7 +20,7 @@ const arm = (p, i) => !(p.wings || [1, 1])[i] ? null : (p.use || [])[i] === 'gun
 const tubes = p => { const t = p.tubesTop || D.MARKS[p.mark].tubes, n = [t - (t >> 1), t >> 1]; return n.reduce((a, v, i) => a + (arm(p, i) === 'rack' ? v : 0), 0); };
 const wingDice = g => [g.tier + 1, H.GUNS[g.type].s], mechGun = p => N.mech[Math.min(2, p.mech || 0)];
 function ready(p) {                                                              // what goes out if you attack now
-  const o = load(p), c = []; if (p.form === 'mech') c.push({ w: 'mech', n: 'Mech cannon', type: 'laser', dice: mechGun(p) }); else c.push({ w: 'core', n: 'Core cannon', type: p.gun.type, dice: ((g, x) => [g[0] + x, g[1]])(H.gunDice(p.gun), p.heavy || 0) });
+  const o = load(p), c = []; if (p.form === 'mech') c.push({ w: 'mech', n: p.arm || 'Mech cannon', type: 'laser', dice: mechGun(p) }); else c.push({ w: 'core', n: 'Core cannon', type: p.gun.type, dice: ((g, x) => [g[0] + x, g[1]])(H.gunDice(p.gun), p.heavy || 0) });
   [0, 1].forEach(i => { if (arm(p, i) === 'gun') c.push({ w: WINGS[i], n: (i ? 'Right' : 'Left') + (p.form === 'mech' ? ' arm' : ' wing') + ' cannon', type: p.guns[i].type, dice: wingDice(p.guns[i]) }); });
   return { mech: p.form === 'mech', c, m: o.missiles ? Math.min(tubes(p), p.missiles) : 0, super: !!(o.super && p.supers), jam: !!(o.jam && p.jams), nuke: !!(o.nuke && p.nukes) };
 }
