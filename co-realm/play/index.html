@@ -791,11 +791,11 @@ Object.assign(DUEL_CARDS, {
   perfecthydradrive: M('Perfect Hydradrive Dragon', 8, 3000, 2800, { extra: true, tune: true, onSummonBreak: 1, limit: 1, text: 'Tune Summon (Level 8). When Tune Summoned: destroy the strongest enemy monster.' }),
   snowtalemaiden: M('Snow Tale Maiden', 4, 1850, 1000, { onSummonGust: true, limit: 1, text: 'When summoned: blow the strongest enemy monster back to its owner\'s hand.' }),
   gravevisage: M('Grave Visage', 3, 1200, 1800, { onSummonDraw: 1, onSummonPeel: 3, limit: 1, text: 'When summoned: draw 1, and banish the top 3 cards of every enemy deck.' }),
-  sealedtitan: M('The Sealed Titan', 3, 1000, 1000, { sealed: true, limit: 1, text: 'If you hold The Sealed Titan and all 4 of its limbs in your hand at once, you win the duel.' }),
-  titanrarm: M('Sealed Titan Right Arm', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand wins the duel.' }),
-  titanlarm: M('Sealed Titan Left Arm', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand wins the duel.' }),
-  titanrleg: M('Sealed Titan Right Leg', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand wins the duel.' }),
-  titanlleg: M('Sealed Titan Left Leg', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand wins the duel.' }),
+  sealedtitan: M('The Sealed Titan', 3, 1000, 1000, { sealed: true, limit: 1, text: 'If you hold The Sealed Titan and all 4 of its limbs in your hand at once: the Titan breaks free. Every enemy monster is destroyed and every enemy loses 3000 LP. The 5 pieces go to the graveyard.' }),
+  titanrarm: M('Sealed Titan Right Arm', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand unleash the Titan.' }),
+  titanlarm: M('Sealed Titan Left Arm', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand unleash the Titan.' }),
+  titanrleg: M('Sealed Titan Right Leg', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand unleash the Titan.' }),
+  titanlleg: M('Sealed Titan Left Leg', 1, 200, 300, { sealed: true, limit: 1, text: 'One of the 5 sealed pieces. All 5 in hand unleash the Titan.' }),
   // ---- Ashcoil: fire serpent mages. They tuck allies away in a burning shrine (set aside, safe from the board) and call them all back at once.
   acadept: M('Ashcoil Adept', 1, 600, 400, { coil: true, tuner: true, onSummonShrine: ['acwarden', 'acsage', 'acadept'], text: 'Tuner. When summoned: place an Ashcoil monster from your deck into your ember shrine.' }),
   acwarden: M('Ashcoil Warden', 4, 1800, 1200, { coil: true, onSummonShrine: ['acsage', 'acadept'], text: 'When summoned: place an Ashcoil monster from your deck into your ember shrine.' }),
@@ -1486,6 +1486,7 @@ function loseLP(h, amt, src, isBattle) {
     if (amt <= 0) { log(`${h.name}'s Guard absorbs the hit.`); return 0; }
   }
   if (isBattle && isTank(h)) { amt = Math.max(0, Math.round(amt * 0.75 / 50) * 50); if (amt <= 0) return 0; }
+  if (B && B.turnLp && !h.isKing && h.lp - amt <= 0 && (B.turnLp[h.id] || 0) >= h.maxLp) { amt = Math.max(0, h.lp - 100); log(`No one-turn kills: ${h.name} started this turn at full LP and hangs on at 100.`); fx(h.id, 'Hangs on!', '#ffd76a'); }
   h.lp = Math.max(0, h.lp - amt);
   fx(h.id, '-' + amt, '#ff6b78');
   log(`${h.name} loses ${amt} LP (${src}).`);
@@ -1749,8 +1750,9 @@ function skyGust(h, why) {
 const TITAN = ['sealedtitan', 'titanrarm', 'titanlarm', 'titanrleg', 'titanlleg'];
 function titanCheck(h) {
   if (!G.battle || !h.hand || !TITAN.every(id => h.hand.some(c => c.id === id))) return false;
-  log(`${h.name} holds all five pieces of The Sealed Titan! The Titan wakes and ends the duel!`); pop('The Sealed Titan', 1, h.team, 'All 5 pieces');
-  enemies(h.id).forEach(e => loseLP(e, e.lp, 'The Sealed Titan', false)); return true;
+  log(`${h.name} holds all five pieces of The Sealed Titan! The Titan breaks free!`); pop('The Sealed Titan', 1, h.team, 'All 5 pieces');
+  TITAN.forEach(id => { const i = h.hand.findIndex(c => c.id === id); if (i >= 0) sendToGy(h, h.hand.splice(i, 1)[0]); });
+  enemies(h.id).forEach(e => { fieldMons(e).forEach(({ ref }) => destroyMon(e, ref, false)); loseLP(e, 3000, 'The Sealed Titan', false); }); return true;
 }
 function stapleFx(h, fx) {
   const foes = enemies(h.id);
@@ -2094,6 +2096,7 @@ function startBattleTurn() {
   const h = hero(B.turnOwner); (B.hadTurn = B.hadTurn || {})[h.id] = true;
   if (sideKey(h.id) !== B.lastSide) { fighters().forEach(x => fieldMons(x).forEach(({ mon }) => { mon.attacked = false; mon.boost = 0; mon.veilUsed = false; })); B.protect = {}; B.noDmg = {}; }
   B.lastSide = sideKey(h.id);
+  B.turnLp = {}; fighters().forEach(x => { B.turnLp[x.id] = x.lp; });
   if (!h.isKing && h.st.some(c => c && CARDS[c.id].type === 'monster')) legionMarch(h, 'The Legion marches');
   B.normalSummoned = false; B.regrants = 0; B.sumCount = {}; B.attackedThisTurn = false; B.stepped = false; B.priority = null; B.ui = {}; B.phase = h.isKing ? 'main' : 'draw';
   turnBanner(h);
@@ -3106,7 +3109,7 @@ function render() { try { setTimeout(coachUI, 0); } catch (e) { }
   let html = '';
   const ct = controllerTeam();
   if (ct && ct !== G.viewerTeam) { G.sheet = null; app.innerHTML = coverHTML(ct); return; }
-  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v8</small></div><div class="spacer"></div>
+  if (!(G.mode === 'battle' && CONFIG.duelTable && CONFIG.mdLayout !== false)) html += `<div class="top"><div class="brand">CO REALM <small>v8.1</small></div><div class="spacer"></div>
     <button class="small" onclick="openSheet('menu')">Menu</button></div>`;
   if (G.caption) html += `<div class="caption">${G.caption}${G.demo ? ` <div style="margin-top:6px"><button class="small primary" onclick="demoNext()">Next ▸</button></div>` : ''}</div>`;
   if (G.mode === 'over') html += renderOver();
