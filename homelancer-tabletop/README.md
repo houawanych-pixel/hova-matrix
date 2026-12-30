@@ -116,6 +116,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.89 (Dec 30, 2026): The look-alike fighters are out: 24 are left, three a faction (Mark One slim, Mark Two winged, Mark Three with big guns). Fast, balanced and heavy are now free setups for the ship you fly, not more pictures
 - v0.90 (Dec 30, 2026): The new ending. Cybermorphs are gigantic robots that change from ship to robot, on the board and in the campaign. Prime Nexus is the right hand of Omicron, a living planet: break his mouth, drop in as a mech, blow up his heart and run for your ship. Then the Gadversee, the Prometheans who grow their weapons, and last the suns. 16 new story pictures. The Gongor story is in the files but switched off until the next version.
 - v0.91 (Dec 30, 2026): Gongor's story. From level 5, somebody at Tumbleweed in Ogden wants a pilot: a medicine run that isn't medicine, a baby kaiju in the fighting pit, a monster as big as a tower, the growers who come to take it back, and five floors down, the Hive. Leave it and come back when you like. Cybermorph robots now tower over your mech.
+- v0.92 (Dec 30, 2026): 18 more story pictures: 57 of 120 story moments now have their own picture. The Orion chapters are finished, and the Liberators are up to chapter 16.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
