@@ -88,7 +88,7 @@ function make(MAP, C, CARDS, MAPS, R) {
     if (!atJob(G) || G.job.kind === 'board' || step(G.job) === 'trail' || x && !G[x + 's']) return null; if (x) G[x + 's']--; if (beam) G.used.push('super-beam'); const e = toss(G, { plus: beam ? 2 : x === 'super' ? 1 : x === 'nuke' ? 2 : 0, need: jobNeed(G) }); e.hit = e.need > 0 && e.die + e.plus >= e.need; if (e.hit) { const w = beat(G); if (w.fled) e.fled = w.fled; } else if (!(e.saved = guard(G))) { e.lost = MISS; e.dead = hurt(G, MISS); } return e;
   }
   function board(G) {
-    if (!atJob(G) || G.job.kind !== 'board') return null; const j = G.job, t = Math.min(2, j.rank), id = j.id; G.run = R.game(CARDS, j.deck, id, Math.max(0, j.rank - rank(G)), G.rnd || Math.random, t, R.setmap(MAPS, j.deck, j.rank, id), { suit: G.suit, arm: G.arm, mech: G.mech ? mechOf(G.mech).k : 0 }); G.run.pay = j.pay; if (has(G, 'cutter')) G.run.items.push('charge'); if (has(G, 'run')) G.run.runner = true; if (has(G, 'titan-heart')) { G.run.life += 20; G.run.max += 20; } return G.run;
+    if (!atJob(G) || G.job.kind !== 'board') return null; const j = G.job, t = Math.min(2, j.rank), id = j.id; G.run = R.game(CARDS, j.deck, id, Math.max(0, j.rank - rank(G)), G.rnd || Math.random, t, R.setmap(MAPS, j.deck, j.rank, id), { suit: G.suit, arm: G.arm, mech: G.mech ? mechOf(G.mech).k : 0 }); G.run.pay = j.pay; if (has(G, 'cutter')) G.run.items.push('charge'); if (has(G, 'run')) G.run.runner = true; if (has(G, 'titan-heart')) { G.run.life += 2; G.run.max += 2; } return G.run;
   }
   function out(G) { const r = G.run; if (!r || !r.over) return null; G.run = null; if (r.over === 'lost') { const j = G.job; hurt(G, 1e6); return { dead: true, job: j }; } G.credits += r.credits; G.job.stage = 'back'; return { win: true, credits: r.credits }; }
   function shift(G, f, n) { G.rep[f] = Math.max(-10, Math.min(10, rep(G, f) + n)); }
@@ -136,7 +136,7 @@ function make(MAP, C, CARDS, MAPS, R) {
     const key = how === 'world' ? 'world' : j ? tag(G) : ''; return key && G.worn && G.worn.sys === G.sys && G.worn.tag === key && how !== 'end' ? WAR.worn(q, G.worn, G.day) : q;
   }
   const odds = (G, j, how, o = {}, n = 160) => { const g = { ...G, ...o }; return WAR.odds(() => { const p = WAR.you(g, api_, C), q = rival(G, j, how); if (q.energy) WAR.light(p); if (q.inside) WAR.mechOnly(p); return WAR.begin(p, q); }, n); };
-  const api_ = { has, mechOf };
+  const api_ = { has, mechOf, ready };
   // Auto play: the next button to press. It works its way up the ranks, buys what helps, and goes for the leaders and the enemy worlds at the end. It knows its chances, and when it loses it changes something before it tries that again (owner, Dec 30, 2026: "it needs to adapt")
   const MOST = G => G.level === 12 && G.plate >= WAR.PLATE.cost.length && G.mplate >= WAR.MECHP.cost.length;
   function plan(G) {                                                              // after a loss: which free setup beats this one best?

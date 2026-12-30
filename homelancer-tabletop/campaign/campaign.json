@@ -565,7 +565,7 @@
    "faction": "Liberator",
    "rank": "B",
    "how": "quest",
-   "does": "Throw it out and it comes back. Roll twice, and each hit counts. For mechs and pilots.",
+   "does": "Throw it out and it comes back. 50 damage, straight through shields, to up to three targets. Once a battle. For mechs and pilots.",
    "needs": "You need a mech first.",
    "slot": 1
   },
