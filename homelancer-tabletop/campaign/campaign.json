@@ -390,7 +390,7 @@
     }
    ],
    "abilities": [
-    "star-jump"
+    "song-blade"
    ]
   },
   {
@@ -452,8 +452,7 @@
     }
    ],
    "abilities": [
-    "power-shield",
-    "heat-shield"
+    "power-shield"
    ]
   },
   {
@@ -565,8 +564,8 @@
    "faction": "Liberator",
    "rank": "B",
    "how": "quest",
-   "does": "Throw it out and it comes back. 50 damage, straight through shields, to up to three targets. Once a battle. For mechs and pilots.",
-   "needs": "You need a mech first.",
+   "does": "50 damage, straight through shields, to up to three targets. Then it flies back. Once a battle.",
+   "needs": "For mechs and pilots. You need a mech first.",
    "slot": 1
   },
   {
@@ -885,5 +884,187 @@
   "Shroud",
   "Omega",
   "Nullpoint"
+ ],
+ "order": [
+  [
+   "Fly two escort jobs",
+   "Your station’s Mission Center"
+  ],
+  [
+   "Make your ship stronger",
+   "Weapons or the Shipyard"
+  ],
+  [
+   "Win a fight on the way",
+   "Neutral space"
+  ],
+  [
+   "Catch your first bounty",
+   "Mission Center"
+  ],
+  [
+   "Work for two other factions",
+   "Your allies’ stations"
+  ],
+  [
+   "Get your own mech",
+   "Level 4 ship, a mech dealer"
+  ],
+  [
+   "Stop a cargo ship for a rival",
+   "A rival’s station"
+  ],
+  [
+   "Board an enemy ship",
+   "Mission Center"
+  ],
+  [
+   "Finish a faction’s story",
+   "Chapter 20, its ability is yours"
+  ],
+  [
+   "Build your ship to level 8",
+   "The Shipyard"
+  ],
+  [
+   "Steal the Imperium’s nukes",
+   "You need the Cloak. Or be their friend, +4"
+  ],
+  [
+   "Get the Cold Shield",
+   "Perimeter, Nebulax, G1’s frozen moon"
+  ],
+  [
+   "Beat the Arctides",
+   "Kronos. You need the Cold Shield"
+  ],
+  [
+   "Beat the Solrath",
+   "Void System"
+  ],
+  [
+   "Beat the Kaijurai",
+   "Genesis"
+  ],
+  [
+   "Beat the Phenom, get Flash",
+   "Noctyra"
+  ],
+  [
+   "Get the Heat Shield",
+   "Ogden, then Ember Den"
+  ],
+  [
+   "Build your ship to level 12",
+   "The Shipyard"
+  ],
+  [
+   "Beat the Cybermorphs",
+   "Cybernet. Bring Flash"
+  ],
+  [
+   "Beat the Gadversee",
+   "Cynthara"
+  ],
+  [
+   "Beat the Prometheans",
+   "Ninefold Drift"
+  ],
+  [
+   "Save your sun",
+   "Your home system. You need the Heat Shield"
+  ]
+ ],
+ "quests": [
+  {
+   "code": "COLD",
+   "name": "The Cold Shield",
+   "pic": "cold-3",
+   "color": "#8fe3ff",
+   "when": "Level 7 ship or better",
+   "steps": [
+    "Perimeter: ask the trader about the ship lost in the ice.",
+    "Nebulax: search the wreck for its last log.",
+    "Arctides Space G1: beat the patrol, land on the frozen moon and take the shield."
+   ],
+   "get": "The Cold Shield. Without it, every jump into Arctides space costs 10 life, and you can’t attack Kronos."
+  },
+  {
+   "code": "HEAT",
+   "name": "The Heat Shield",
+   "pic": "heat-2",
+   "color": "#ff9a4a",
+   "when": "After the Arctides fall",
+   "steps": [
+    "Ogden: ask the smith.",
+    "Ember Den: beat the Zard patrol.",
+    "Hold your ship in the lava. Roll 3 or more, three times. A miss costs 10 life."
+   ],
+   "get": "The Heat Shield. Without it, you can’t get close to the Coronae."
+  },
+  {
+   "code": "NUKE",
+   "name": "The Nuke Plans",
+   "pic": "nuke-1",
+   "top": 5,
+   "color": "#ff5c56",
+   "when": "Level 8 ship, and the Cloak",
+   "steps": [
+    "A Covenant station: hear the plan.",
+    "An Imperium system: sneak aboard their capital ship with the Cloak.",
+    "Reach the target room, copy the plans, and get back to a Covenant station."
+   ],
+   "get": "60,000 credits, and any Supplies dealer who accepts you can sell you nukes."
+  }
+ ],
+ "blasts": [
+  [
+   "Azrath, Solrath",
+   "Void Door",
+   "18d10",
+   "A boost gets you away"
+  ],
+  [
+   "Vorstane, Arctides",
+   "Deep Freeze",
+   "18d10",
+   "A boost gets you away"
+  ],
+  [
+   "Vorrax, Kaijurai",
+   "Titan Slam",
+   "20d10",
+   "A boost gets you away"
+  ],
+  [
+   "Xerathion, Phenom",
+   "Thousand Cuts",
+   "18d10",
+   "A boost gets you away"
+  ],
+  [
+   "Omicron, Cybermorph",
+   "Core blast",
+   "34d10",
+   "Rounds 1 and 4. No boost"
+  ],
+  [
+   "The Mother, Gadversee",
+   "The Bloom",
+   "26d10",
+   "No boost"
+  ],
+  [
+   "Promethean leader",
+   "The Brood",
+   "28d10",
+   "No boost"
+  ],
+  [
+   "Queen of the Coronae",
+   "Solar Flare",
+   "14d10",
+   "A boost gets you away"
+  ]
  ]
 }
