@@ -118,6 +118,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.91 (Dec 30, 2026): Gongor's story. From level 5, somebody at Tumbleweed in Ogden wants a pilot: a medicine run that isn't medicine, a baby kaiju in the fighting pit, a monster as big as a tower, the growers who come to take it back, and five floors down, the Hive. Leave it and come back when you like. Cybermorph robots now tower over your mech.
 - v0.92 (Dec 30, 2026): 18 more story pictures: 57 of 120 story moments now have their own picture. The Orion chapters are finished, and the Liberators are up to chapter 16.
 - v0.93 (Dec 30, 2026): The new Tripo ships are in: nine new fighter pictures for Unity, Orion and Imperium, Mark One to Three. And the F-42 Raven, a gunship no faction built, is for sale at Tumbleweed Trading Post in Ogden for 14,000 credits, from level 5: one more die for the core cannon, a little more hull, and it dodges on a 5. Any shipyard tells you the way.
+- v0.94 (Dec 30, 2026): 43 more story pictures: 100 of 120 story moments now have their own picture. The Liberator, Savagers and Elyza chapters are finished, and the Covenant is up to chapter 16.
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
