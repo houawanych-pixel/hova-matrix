@@ -119,6 +119,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.92 (Dec 30, 2026): 18 more story pictures: 57 of 120 story moments now have their own picture. The Orion chapters are finished, and the Liberators are up to chapter 16.
 - v0.93 (Dec 30, 2026): The new Tripo ships are in: nine new fighter pictures for Unity, Orion and Imperium, Mark One to Three. And the F-42 Raven, a gunship no faction built, is for sale at Tumbleweed Trading Post in Ogden for 14,000 credits, from level 5: one more die for the core cannon, a little more hull, and it dodges on a 5. Any shipyard tells you the way.
 - v0.94 (Dec 30, 2026): 43 more story pictures: 100 of 120 story moments now have their own picture. The Liberator, Savagers and Elyza chapters are finished, and the Covenant is up to chapter 16.
+- v0.95 (Dec 30, 2026): Campaign: get stronger and a smarter Auto. Ship armor, mech armor, mech levels, shield repairs, boost batteries and disruptors; repairs in a battle; enemy strength and your chances before a fight; getting away costs a last shot and they stay hurt; Auto uses all of it and changes its plan after a loss
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
