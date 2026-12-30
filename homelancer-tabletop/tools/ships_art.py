@@ -1,3 +1,4 @@
+# v0.89: the look-alikes are out. Of the 72 only three a faction are left in battle/: 1 = the old 1s, 2 = the old 2, 3 = the old 2g. Do not run this again without doing that cut after it.
 # Dec 30, 2026: the new fighters (scout s, balanced, gunship g for Mark One, Two, Three) and the Coronae, cut out of the ChatGPT sheets into battle/, and their gun tips into battle/tips.js. Run from homelancer-tabletop
 import json, re, numpy as np
 from PIL import Image

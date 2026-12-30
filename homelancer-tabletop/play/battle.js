@@ -13,7 +13,7 @@ const N = {
 }, KINDS = ['pulse', 'laser', 'plasma'], WINGS = ['left', 'right'], sum = H.sum;
 const LOAD = () => ({ missiles: true, super: false, jam: false, nuke: false }), load = p => p.on = p.on || LOAD();
 // three builds of every ship (owner, Dec 29, 2026: a fast scout, a heavy gunship and a balanced one). What they do is a first pass. hull and boost are the campaign's
-const STYLES = { s: { n: 'Scout', t: 'Dodges on a 3 or more', hull: .9, dodge: 3, boost: 2, die: 0 }, f: { n: 'Balanced', t: 'Dodges on a 4 or more', hull: 1, dodge: 4, boost: 0, die: 0 }, g: { n: 'Gunship', t: 'One more die for the core cannon, but it dodges only on a 6', hull: 1.05, dodge: 6, boost: 0, die: 1 } };
+const STYLES = { s: { n: 'Fast setup', t: 'Dodges on a 3 or more', hull: .9, dodge: 3, boost: 2, die: 0 }, f: { n: 'Balanced setup', t: 'Dodges on a 4 or more', hull: 1, dodge: 4, boost: 0, die: 0 }, g: { n: 'Heavy setup', t: 'One more die for the core cannon, but it dodges only on a 6', hull: 1.05, dodge: 6, boost: 0, die: 1 } };
 function build(p, k) { const s = STYLES[k] || STYLES.f; p.style = STYLES[k] ? k : 'f'; p.dodge = s.dodge; p.heavy = s.die; return p; }
 // what a wing carries: a missile launcher or its own cannon. Lose the wing and it's gone, and the mech's arm on that side with it (owner)
 const arm = (p, i) => !(p.wings || [1, 1])[i] ? null : (p.use || [])[i] === 'gun' && (p.guns || [])[i] ? 'gun' : (p.racks || [1, 1])[i] ? 'rack' : null;

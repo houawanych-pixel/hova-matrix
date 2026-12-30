@@ -113,6 +113,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.86 (Dec 29, 2026): Bounties are now hunts: first the wing, then a hideout and the right hand on harder ones, then the target, and their crew ambushes you on the way home. Bigger payouts (5,000 to 200,000). The job mix stays even all game
 - v0.87 (Dec 29, 2026): 72 new fighters: every faction has a scout, a balanced fighter and a gunship for Mark One, Two and Three, drawn from its own destroyer, cruiser and capital ship. Pick yours free at the shipyard; enemies fly all three
 - v0.88 (Dec 29, 2026): A new ending in the owner's order: the Cybermorphs, then the Gadversee (who grow back), then the Coronae, the suns, who come for your own home sun. 39 of 120 story pictures. Fixed: attacks on enemy home worlds froze at the second fight since 0.86
+- v0.89 (Dec 30, 2026): The look-alike fighters are out: 24 are left, three a faction (Mark One slim, Mark Two winged, Mark Three with big guns). Fast, balanced and heavy are now free setups for the ship you fly, not more pictures
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
