@@ -1,7 +1,7 @@
 // The room cards on a canvas, with one pilot's buttons. Used by the Boarding page and by Play Solara.
 'use strict';
 window.BOARDING = (el, opt = {}) => {
-const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.98', base = opt.base || '';
+const R = window.ROOMS, $ = k => el[k], cv = el.board, cx = cv.getContext('2d'), V = '?v=0.99', base = opt.base || '';
 const KC = { Y: '#ffd400', O: '#ff7a00', R: '#ff2222', P: '#a03cff' }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(ok => setTimeout(ok, still ? Math.min(ms, 30) : ms * PACE()));
 const PACE = () => window.MAPVIEW && window.MAPVIEW.pace || 1, SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), song = m => window.SOUND && window.SOUND.song(m);
 let ev = null, say_ = null, fights = 0, foe0 = null, G = null, busy = false, watch = false, offer = null, tok = new Image(), W = 0, H = 0, dpr = 1, z = 12, ox = 0, oy = 0, raf = 0, at = [0, 0], run = 0, fl = 0; const pics = {};
@@ -64,7 +64,7 @@ function panel(msg, die) {
   if (!busy && !watch && !G.over) {
     if (G.fight) {
       const o = R.odds(G), f = G.fight, w = o.w === 'mech' ? 'your mech’s laser' : 'the ' + R.GUNS[o.w].n, big = o.need > 3; b('fire', 'Fire ' + w + ', ' + (o.need < 2 ? 'you can’t miss' : o.need > 6 ? 'chip away at it' : o.need === 6 ? 'a 6 drops it' : o.need + ' or more drops it'), !(big && (o.rocket || o.bomb)));
-      if (R.canSword(G)) b('sword', 'Throw the Boomerang Sword, 50 damage' + (f.n > 1 ? ' to ' + (f.n > 2 ? 'three' : 'both') + ' of them' : '') + '. It comes back', o.need > 1 || f.n > 1); if (R.canCloak(G)) b('cloak', 'Cloak, and walk right past. ' + G.cloak + ' left');
+      if (R.canSword(G)) b('sword', 'Throw the Boomerang Sword, ' + (G.sword > 1 ? G.sword : 50) + ' damage' + (f.n > 1 ? ' to ' + (f.n > 2 ? 'three' : 'both') + ' of them' : '') + '. It comes back', o.need > 1 || f.n > 1); if (R.canCloak(G)) b('cloak', 'Cloak, and walk right past. It can’t fail'); else if (G.cloak && G.dark > G.turns) b('x', 'Cloak recharging, ' + (G.dark - G.turns) + (G.dark - G.turns > 1 ? ' turns' : ' turn'), 0, 1);
       if (o.rocket) b('rocket', 'Fire a rocket, 50 damage. ' + R.count(G, 'rocket') + ' left', big); if (o.bomb) b('bomb', 'Throw a grenade, 30 damage. ' + R.count(G, 'grenade') + ' left', big && !o.rocket);
       if (R.canSneak(G)) b('sneak', 'Sneak past, ' + (R.SNEAK - (G.items.includes('stealth') ? 1 : 0)) + ' or more'); b('flee', o.cost ? 'Back out, lose ' + o.cost * 10 + ' HP' : 'Back out');
     }

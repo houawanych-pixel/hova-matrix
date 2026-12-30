@@ -210,13 +210,13 @@ function fire(G, how = 'laser') {                                               
   e.life = Math.max(0, e.life - r.dmg); r.left = e.life; if (!e.life) return Object.assign(r, { dead: true }, down(G));
   if (how === 'laser') { r.block = e.mech ? Math.min(e.hit, G.plate || 0) : 0; if (r.block) G.plate -= r.block; r.hurt = e.hit - r.block; G.life = Math.max(0, G.life - r.hurt); if (!G.life) { G.over = 'lost'; G.fight = null; } } return r;
 }
-// the pilot's own moves (owner, Dec 30, 2026): "it can work while you're inside the ship. As a pilot. And the pilot can use the sword too". The sword comes back, so it needs no ammo: 50 damage, up to three guards, once a fight. The Cloak walks you right past a guard, and you lift the key card on the way: not a boss, and not the Bio Weapon, it smells you. How often is a first pass
-const SWORD = 50, canSword = G => !!G.fight && !!G.sword && !G.fight.swung, canCloak = G => !!G.fight && (G.cloak || 0) > 0 && !G.fight.boss && !G.fight.e.beast;
+// the pilot's own moves (owner, Dec 30, 2026): "it can work while you're inside the ship. As a pilot. And the pilot can use the sword too". The sword comes back, so it needs no ammo: 50 damage, up to three guards, once a fight. The Cloak walks you right past a guard, and you lift the key card on the way: not a boss, and not the Bio Weapon, it smells you. It never fails, and then it takes four turns to recharge (his: "you can use it once, and then it'll say it's ready again", "maybe 4 turns")
+const SWORD = 50, canSword = G => !!G.fight && !!G.sword && !G.fight.swung, CHARGE = 4, canCloak = G => !!G.fight && !!G.cloak && (G.dark || 0) <= G.turns && !G.fight.boss && !G.fight.e.beast;
 function sword(G) {
-  if (!canSword(G)) return null; const f = G.fight, e = f.e, r = { t: 'fire', how: 'sword', w: 'sword', e, roll: 0, hurt: 0, dmg: SWORD, fell: 0 }; f.swung = 1; let d = null; for (let i = 0; i < 3; i++) { const q = G.fight.e; q.life = Math.max(0, q.life - SWORD); if (q.life) break; r.fell++; d = down(G); if (!d.more) break; }
+  if (!canSword(G)) return null; const f = G.fight, e = f.e, hit = G.sword > 1 ? G.sword : SWORD, r = { t: 'fire', how: 'sword', w: 'sword', e, roll: 0, hurt: 0, dmg: hit, fell: 0 }; f.swung = 1; let d = null; for (let i = 0; i < 3; i++) { const q = G.fight.e; q.life = Math.max(0, q.life - hit); if (q.life) break; r.fell++; d = down(G); if (!d.more) break; }
   r.left = e.life; return r.fell ? Object.assign(r, { dead: true }, d) : r;
 }
-function cloak(G) { if (!canCloak(G)) return null; const f = G.fight, e = f.e, n = G.state[f.id].guards; G.cloak--; let d = null; do d = down(G); while (d.more); return { t: 'cloak', e, n, ...d, left: G.cloak }; }
+function cloak(G) { if (!canCloak(G)) return null; const f = G.fight, e = f.e, n = G.state[f.id].guards; G.dark = G.turns + CHARGE; let d = null; do d = down(G); while (d.more); return { t: 'cloak', e, n, ...d, wait: CHARGE }; }
 const back = G => { if (G.fight.e.beast) { const h = loose(G, G.fight.id), e = G.fight.e; h.life = e.beast > 2 ? e.life : 0; } G.at = [...G.back]; G.fight = null; };
 const canSneak = G => !!G.fight && !G.fight.hunt && G.dice && G.soldiers.has(G.fight.id) && !G.fight.alarm && !G.state[G.fight.id].spotted;
 function sneak(G) {                                                              // roll to slip past a guard in a hall (owner): 4 or more and you're through; if not, they've seen you

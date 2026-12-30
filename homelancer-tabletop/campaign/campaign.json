@@ -580,13 +580,23 @@
    "slot": 1
   },
   {
+   "id": "cold-shield",
+   "name": "Cold Shield",
+   "faction": "Arctides",
+   "rank": "B",
+   "how": "quest",
+   "does": "Always on. The cold can’t drain you, and your shield is 10 stronger in every ship battle.",
+   "needs": "Salvaged from a ship stuck in the ice. A trader tells you where. You need it before you can reach the Arctides.",
+   "slot": 0
+  },
+  {
    "id": "heat-shield",
    "name": "Heat Shield",
    "faction": "Solarion",
    "rank": "B",
    "how": "quest",
-   "does": "Always on. Heat can’t hurt you, so you can fly into a star.",
-   "needs": "6,000 credits. It doesn’t take a slot.",
+   "does": "Always on. Heat can’t hurt you, so you can fly close to a sun.",
+   "needs": "Forged on a lava world. A trader tells you where. You need it before you can fight the Coronae.",
    "slot": 0
   },
   {
@@ -610,13 +620,23 @@
    "slot": 1
   },
   {
-   "id": "star-jump",
-   "name": "Star Jump",
+   "id": "song-blade",
+   "name": "Singing Blade",
    "faction": "Elyza",
    "rank": "A",
    "how": "quest",
-   "does": "Fly into a star and jump to any star you’ve unlocked. It takes your whole turn.",
-   "needs": "You need the Heat Shield, and you touch a system’s star crystal once to unlock its star.",
+   "does": "Ten more damage with any sword you use.",
+   "needs": "Finish Elyza’s story. You need another sword to use it with, like the Boomerang Sword.",
+   "slot": 0
+  },
+  {
+   "id": "star-jump",
+   "name": "Star Jump",
+   "faction": "Coronae",
+   "rank": "A",
+   "how": "world",
+   "does": "Fly into a star and jump to any star system you’ve been to. It takes your whole turn.",
+   "needs": "Save your sun from the Coronae, at the very end of the campaign. You need the Heat Shield.",
    "slot": 0
   },
   {

@@ -69,3 +69,16 @@ Giant Godzilla type creatures. They grow them and drop them on planets to destro
 
 ## Manga (his)
 Everything here is very manga like: a lot of action. But manga pictures can't sit in the game next to the story pictures, the look has to stay consistent. So the manga is its own thing, and it comes in for the loading: 16 by 9, landscape manga pictures as loading screens, like the manga clips that already do loading. No speech bubbles, just pictures.
+
+## The order of the campaign, shields and moves (his, Dec 30, afternoon call)
+- Order from the beginning: escort missions first (easy), then encounters, then bounty hunting once you make enough money, then travel out and meet the other factions: "you're not just always going to stay with the alliance", "you need a reputation with everybody". Then work with rivals: "you're not escorting anymore, but you're intercepting the cargo ship".
+- "There should be kind of a good chain order of what to do first", with hints like a real game: "you're gonna need this before you can go here or there". They tell you plainly where to go, with waypoints that take you there. Do that for everything, and the printed cards need all of it too.
+- The Arctides: their system had its sun drained. Then it became cold, and the Arctides came to establish it. Even the cold is deadly, it drains you. You need the ice shield (Cold Shield) first, before you can get to them, and it takes some damage too. You get it through clues: a trader, the ship's last log, a frozen moon.
+- The Heat Shield comes from a lava planet. With it you can get to the Coronae.
+- Star Jump is very powerful: it unlocks after the final arc. Elyza gives a special sword in its place: 10 more damage on any sword you use.
+- The Boomerang Sword: 50 damage straight through shields, hits each target once, up to three targets.
+- The Cloak on foot: a sure sneak, no roll. Use it once, then it's ready again after 4 turns.
+- The Cloak's own arc: sneak onto an Imperium capital ship for the nukes. You can only buy nukes from the Imperium, and you have to be in their alliance. Having stealth gets you the nuke technology.
+- With all these tools bosses can get harder, and make you use the abilities. It has to be a balance.
+- After this he may restart the campaign, to see how it all flows from the beginning.
+Mine, first pass: the names Singing Blade and Cold Shield, the systems (Perimeter, Nebulax, G1's frozen moon, Ogden, Ember Den), the prices and the numbers.

@@ -123,6 +123,7 @@ The tabletop version of Homelancer, separate from the digital game.
 - v0.96 (Dec 30, 2026): The moves you earn work in battle: the Boomerang Sword does 50 straight through shields, the Super Beam, Flash and Power Shield are buttons, and the Cloak gets you away with no damage. Omicron is tougher and fires a core blast that only Flash or the Power Shield stops
 - v0.97 (Dec 30, 2026): On foot your pilot can use the Boomerang Sword, 50 damage to up to three guards and no ammo, and the Cloak: sneak aboard past the first guards, then walk past anyone but a boss and lift their key card. Three more story pictures
 - v0.98 (Dec 30, 2026): Every story chapter has its pictures now, 120 of 120: the end of the Covenant's story and all of the Solarions'. The core blast's dice fit on the screen
+- v0.99 (Dec 30, 2026): What to do next, with waypoints from the first day to the last: escorts, a fight, bounties, the other factions, cargo ships for rivals, boarding, then the enemy worlds. You need a Cold Shield for the Arctides and a Heat Shield for the Coronae, and you earn them. Star Jump is for the very end, Elyza gives the Singing Blade. The Cloak on foot recharges in four turns, and nukes need the Imperium's friendship
 
 ## Rules (owner, Dec 24, 2026; code in `bounty/rules.js`, `duel/rules.js`, `play/game.js`)
 - **Missions**: roll 1D6 on the mission board, then 1D6 on the Solara destinations card. The mission board is the newest one ("draft payouts").
