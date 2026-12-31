@@ -135,10 +135,8 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 
 ## The big list from Hova's voice calls (Dec 31), one piece at a time
 ### Night
-- [ ] Day and night; village lamps come on
-- [ ] Skeletons climb out of the ground at night with glowing yellow eyes, crumble at sunrise
-- [ ] Doors that only open at night, ghosts that only show after dark, villagers asleep at home
-- [ ] Blood moon: mostly silver moonlight, every so often the moon turns red and it gets dangerous
+- [ ] Doors that only open at night, ghosts that only show after dark (villagers going home is done)
+- [ ] Blood moon in the dark world too (the red moon every fourth night is done)
 ### Castles, one at a time (Gloomroot Keep first, as the blueprint)
 - [ ] Room cards at 4 by 6 first (straight, corner, cross, dead end, rooms); lay them out, look it over, move things, only then build
 - [ ] Learn pacing and puzzles from A Link to the Past, draw our own rooms, never copy room for room
@@ -160,3 +158,9 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [ ] Spread the animals out evenly, each near where you need it
 ### Sound
 - [ ] Music from Mureka, sound effects from ElevenLabs into the shared library
+
+## Version 3.3 (Hova, Dec 31): day and night
+- [x] Day and night on one clock, with a dial under the map; lamps light up at dusk
+- [x] Skeletons climb out of the ground at night with glowing yellow eyes and crumble at sunrise
+- [x] Villagers go home at night; sleeping at night skips to morning
+- [x] Every fourth night is a blood moon: red light, twice the skeletons

@@ -31,7 +31,7 @@ export async function loadClips() {
   const fx = await glb('fox'); for (const a of fx.animations) { const c = new THREE.AnimationClip(a.name, a.duration, a.tracks.filter(t => /quaternion/.test(t.name)).map(t => { const q = t.clone(); q.name = t.name.replace(/_\d+\./, '.'); return q; })); c.loop = 1; qclips[a.name] = c; }
 }
 /* ---------- see-through for anything standing between the camera and the hero ---------- */
-export const fade = { uH: { value: new V3(0, 0, -10) }, uT: { value: 0 } };
+export const fade = { uH: { value: new V3(0, 0, -10) }, uT: { value: 0 }, uN: { value: new V3(1, 1, 1) } };
 export function seeThrough(m, wind = 0) {
   m.onBeforeCompile = s => { s.uniforms.uH = fade.uH; s.uniforms.uT = fade.uT;
     if (wind) s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
