@@ -120,7 +120,10 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [ ] Underwater level for the seahorse, needs more stamina
 - [ ] Falcon form: glide without grip, climb at a stamina cost, trial very high up near the end of the game
 - [ ] Wolf form that drains stamina
-- [ ] Stamina wheel by the hero with the animal inside, can grow to two rings
-- [ ] Rest at an inn or house to save; Aurora takes you back to it
 - [ ] Hookshot in mid-air, optional tricks; doors that open from the far side
 - [ ] Harder puzzle dungeons
+
+## Version 3.1 (Hova, Dec 31): stamina wheel and home beds
+- [x] Stamina wheel beside the hero with the animal inside; the fourth Foxfire adds a second ring
+- [x] Sleeping in any bed fills you up and becomes your save spot
+- [x] "Take me home": Aurora carries you back to that bed from anywhere, dungeons too; stuck outdoors goes there as well
