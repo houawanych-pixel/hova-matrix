@@ -105,6 +105,10 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] New fish form, fast through currents and unhurt
 - [x] Turtle can creep along while in its shell
 - [x] The bear trial becomes a mine you can go back to
-- [ ] Bow with an archery range, any direction, no auto-aim; silver bow later: faster, silver arrows pierce and knock enemy arrows down
 - [ ] Better shields along the way (idea)
 - [ ] World map with fog that clears as you explore
+
+## Version 2.9 (Hova, Dec 31): the bow
+- [x] Archery range south of Mistfen village: 14 points in 30 seconds wins the bow
+- [x] Hold to draw, turn any direction, let go. No auto-aim
+- [x] Silver bow from Bram at four foxtails: draws faster, all arrows silver, they cut enemy arrows down and keep going
