@@ -14,7 +14,7 @@ The helper from My Echo Vision, with her free brain, as one file any game page c
 | `state()` | One paragraph: what the player has and what's on screen. Leave out anything that should stay secret |
 | `coach()` | The next step: `{ id, text, sel }`. `sel` is the button to light up. `null` hides it, `undefined` waits. Also the tutorial |
 | `finish()` | Text when the tutorial is over, else `null` |
-| `places`, `show(id)` | Places she can point at, and how to show one |
+| `places`, `show(id)` | Places she can point at (or a function that gives them fresh), and how to show one |
 | `persona`, `hello`, `welcome`, `ask` | Who she is in this game, her first words, quick questions |
 | `say` | The element with the game's messages, for the event log |
 | `files` | The game's scripts, for code questions |
