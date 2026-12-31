@@ -68,3 +68,33 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] No more getting stuck behind a locked passage: the lane behind every locked gate is solid rock until the gate opens, and the walls are higher and set back (all nine maps)
 - [x] Aurora can really lift you out: tell her you are stuck, or tap "I am stuck", then "Get me out"
 - [x] Stray bridge height removed from the eight outer maps
+
+## Version 2.3 (Hova, Dec 30): tidy buttons
+- [x] Attack and Jump are the two big buttons, Guard, Roll, Fox and Item sit round them in an even ring
+- [x] One item button, like Zelda: tap to use, hold to switch
+- [x] Potion moved up by the hearts; Whistle sits next to Aurora
+
+## Version 2.4 (Hova, Dec 30): fox gaps
+- [x] One narrow gap in every land that only the fox fits through, with a Foxfire behind it (nine in all, each makes the animal light last longer)
+
+## Version 2.5 (Hova, Dec 30): animal forms and switchable buttons
+- [x] Tame an animal to learn its form: bear smashes ore rocks, tiger bites once to kill, turtle hides in its shell with GUARD, elephant knocks down big walls
+- [x] Four buttons hold any animal or item (guard and roll too, from the menu); Attack and Jump stay put
+- [x] You swim as yourself; animals only paddle in place, except the turtle at normal speed
+- [ ] A fast water animal (needs a model)
+- [ ] A flying animal (idea, needs a model)
+
+## Version 2.6 (Hova, Dec 30): one horse, no parade
+- [x] The horse is your main ride and waits where you left it until you whistle
+- [x] Other animals never follow: after you get off they stay calm for a while, then go wild again, usually once off screen
+
+## Version 2.7 (Hova, Dec 30): living off the land
+- [x] Fishing at any water's edge; raw fish must be cooked
+- [x] Apple trees: pick apples, they grow back
+- [x] Food ladder: apple 1 heart, cooked fish 2, cooked meat 3
+- [x] Wood and flint make a campfire anywhere; walk up and Cook. No crafting menu
+
+## Ideas from Hova, still to build
+- [ ] Real Zelda-style dungeons: puzzles built around each item and animal form, harder the farther out you go
+- [ ] An animal trial that teaches a form before you win it
+- [ ] Lands outside the 3 by 3 grid, harder than the first nine
