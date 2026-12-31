@@ -81,7 +81,7 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Tame an animal to learn its form: bear smashes ore rocks, tiger bites once to kill, turtle hides in its shell with GUARD, elephant knocks down big walls
 - [x] Four buttons hold any animal or item (guard and roll too, from the menu); Attack and Jump stay put
 - [x] You swim as yourself; animals only paddle in place, except the turtle at normal speed
-- [ ] A fast water animal (needs a model)
+- [x] A fast water animal (seahorse, v3.0)
 - [ ] A flying animal (idea, needs a model)
 
 ## Version 2.6 (Hova, Dec 30): one horse, no parade
@@ -112,3 +112,15 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Archery range south of Mistfen village: 14 points in 30 seconds wins the bow
 - [x] Hold to draw, turn any direction, let go. No auto-aim
 - [x] Silver bow from Bram at four foxtails: draws faster, all arrows silver, they cut enemy arrows down and keep going
+
+## Version 3.0 (Hova, Dec 31): his own seahorse and crab
+- [x] Seahorse (his 3D model) is now the water animal, in place of the koi: fast in currents, GUARD dives under
+- [x] Crab (his 3D model): shoots water on land, puts out fire and burning thorns, pushes enemies back
+- [x] Sixth trial, Sunken Ruins: slip through sweeping flames as a person, then put them out as the crab
+- [ ] Underwater level for the seahorse, needs more stamina
+- [ ] Falcon form: glide without grip, climb at a stamina cost, trial very high up near the end of the game
+- [ ] Wolf form that drains stamina
+- [ ] Stamina wheel by the hero with the animal inside, can grow to two rings
+- [ ] Rest at an inn or house to save; Aurora takes you back to it
+- [ ] Hookshot in mid-air, optional tricks; doors that open from the far side
+- [ ] Harder puzzle dungeons
