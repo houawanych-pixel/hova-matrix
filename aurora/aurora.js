@@ -8,7 +8,7 @@
    ===================================================================== */
 (() => {
 'use strict';
-const BRAIN = 'https://echo-brain.houawan-ych.workers.dev/v1/chat/completions', MODEL = 'openai/gpt-oss-120b', HOME = document.currentScript.src.replace(/aurora\.js.*$/, ''), V = '?v=1.8', T0 = performance.now(), LOG = [], ERR = [];
+const BRAIN = 'https://echo-brain.houawan-ych.workers.dev/v1/chat/completions', MODEL = 'openai/gpt-oss-120b', HOME = document.currentScript.src.replace(/aurora\.js.*$/, ''), V = '?v=1.9', T0 = performance.now(), LOG = [], ERR = [];
 const at = () => ((performance.now() - T0) / 1000).toFixed(0) + 's', $ = s => document.querySelector(s), mem = { get(k) { try { return localStorage.getItem('aurora-' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('aurora-' + k, v); } catch (e) { /* private window */ } } };
 let C = null, ui = null;
 /* ---------- what happened lately, and anything that broke ---------- */
