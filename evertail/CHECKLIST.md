@@ -68,3 +68,8 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] No more getting stuck behind a locked passage: the lane behind every locked gate is solid rock until the gate opens, and the walls are higher and set back (all nine maps)
 - [x] Aurora can really lift you out: tell her you are stuck, or tap "I am stuck", then "Get me out"
 - [x] Stray bridge height removed from the eight outer maps
+
+## Version 2.3 (Hova, Dec 30): tidy buttons
+- [x] Attack and Jump are the two big buttons, Guard, Roll, Fox and Item sit round them in an even ring
+- [x] One item button, like Zelda: tap to use, hold to switch
+- [x] Potion moved up by the hearts; Whistle sits next to Aurora
