@@ -1,7 +1,7 @@
 // The spoken lines: recorded with Hova's own cloned voices from My Echo Vision. One line at a time, and the music goes down while somebody talks.
 window.VOICE = (() => {
 'use strict';
-const at = document.currentScript.src.replace(/voice\.js.*$/, 'voice/'), V = '?v=1.00', a = new Audio(), log = []; let on = true, q = [], done = null, live = false, ear = null; try { on = localStorage.getItem('hl-tt-voice') !== '0'; } catch (e) { /* private window */ } a.preload = 'auto';
+const at = document.currentScript.src.replace(/voice\.js.*$/, 'voice/'), V = '?v=1.01', a = new Audio(), log = []; let on = true, q = [], done = null, live = false, ear = null; try { on = localStorage.getItem('hl-tt-voice') !== '0'; } catch (e) { /* private window */ } a.preload = 'auto';
 const duck = v => { if (window.SOUND) window.SOUND.duck(v); }, end = ok => { const f = done; done = null; if (!q.length) duck(false); if (f) f(ok); };
 function next() { const n = q.shift(); if (!n) { end(true); return; } log.push(n); a.src = at + n + '.mp3' + V; duck(true); const p = a.play(); if (p) p.catch(() => { if (a.src.includes('/' + n + '.')) { q = []; end(false); } }); }
 a.onended = next; a.onerror = () => { if (a.getAttribute('src') && !a.src.startsWith('data:')) next(); };

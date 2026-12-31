@@ -1,7 +1,7 @@
 // The widescreen picture above the buttons, and the place name on top of the map (owner, Dec 29, 2026)
 (() => {
 'use strict';
-const at = document.currentScript.src.replace(/ui\/shots\.js.*$/, ''), V = '?v=1.00', turn = {}, last = {};
+const at = document.currentScript.src.replace(/ui\/shots\.js.*$/, ''), V = '?v=1.01', turn = {}, last = {};
 const PICS = { shootout: ['shootout', 'clash'], mechs: ['mechs'], boss: ['boss'], beast: ['beast'], rescue: ['rescue'], capture: ['capture'], destroy: ['charge'], loot: ['loot'], sneak: ['sneak'], board: ['board'], walk: ['sneak', 'board'], dogfight: ['dogfight'], win: ['win'], down: ['down'] };
 const ALT = { shootout: 'A shootout in a ship corridor', clash: 'You and an enemy soldier fire at close range', mechs: 'Two mechs fight in a hangar', boss: 'You face the enemy leader', beast: 'The Bio Weapon leaps at you', rescue: 'You free the hostage', capture: 'The target is in cuffs', charge: 'You run from the explosion', loot: 'You open a weapon crate', sneak: 'You hide while two guards walk past', board: 'You step aboard', dogfight: 'Two ships fight above a planet', win: 'Pilots cheer for you', down: 'You are down, and they are closing in' };
 // q: { k: which picture, id: a new id picks the next picture of that kind, img: any other picture, ship: a ship flying across it, face, who, line: someone talking }. Nothing takes the picture away

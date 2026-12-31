@@ -82,3 +82,11 @@ Everything here is very manga like: a lot of action. But manga pictures can't si
 - With all these tools bosses can get harder, and make you use the abilities. It has to be a balance.
 - After this he may restart the campaign, to see how it all flows from the beginning.
 Mine, first pass: the names Singing Blade and Cold Shield, the systems (Perimeter, Nebulax, G1's frozen moon, Ogden, Ember Den), the prices and the numbers.
+
+## Nukes and heists (evening, Dec 30)
+- Heists are the only way to get nukes. Nobody sells them, and they never recharge. You carry two at most.
+- To get more, you do another heist. "It's going to be difficult every time", "not the same". You blow their ship and take the weapon.
+- Nukes are for bosses, and you need one to fight Omicron.
+- Steps should have a purpose and a reason in the story. Exploring like Metroid does, but without getting lost: Aurora is there to help, with her live brain. For now she also helps with problems and gives a code block for the builder.
+- Not his, a first pass: two nukes from the first heist and one after that; destroyer, cruiser, then the capital ship; 10 moves to get out, down to 9; bribes at 10,000 a heist; 60,000 pay; the Imperium doesn't know it was you, so no reputation is lost; 100 hull from a nuke on a boss without a shield; a go-between at a neutral station makes peace with the Covenant for 10,000.
+- Missing: the Imperium's own story gives no ability now that nukes come from heists. It needs one.

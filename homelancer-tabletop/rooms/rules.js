@@ -227,7 +227,7 @@ function flee(G) {                                                              
 }
 function enter(G) {                                                              // what happens in the room you just walked into
   const c = spot(G), s = G.state[c.id]; if (G.fixed && !s.seen && !c.tile && !G.peace) { if (G.runner && !G.ran) G.ran = true; else G.acted = true; }                       // Orion's Run (owner, Dec 29, 2026): two new rooms a turn
-  if (!s.seen) G.out = true; s.seen = true; if (G.hunt && G.hunt.id === c.id) return pounce(G); if (s.guards > 0) return face(G);
+  if (!s.seen) G.out = true; s.seen = true; if (G.hunt && G.hunt.id === c.id) return pounce(G); if (s.guards > 0) return face(G, s.hot);
   if (c.kind === 'start' && G.goal && key(G.at) === key(G.home)) { G.over = 'win'; return { t: 'win' }; } return null;
 }
 // ---- your pack and your ship
@@ -252,11 +252,20 @@ function use(G, i) {
 const MED = G => Math.ceil(G.max * .75);                                        // the medbay heals you up to 75%, one time (owner, Dec 29, 2026)
 const searchable = c => c.kind === 'room' && !c.kitroom && !!finds(c);
 function lootable(G) { const c = spot(G); if (!c || G.peace || G.fight || G.over) return null; const s = G.state[c.id]; if (c.kind === 'safe') return s.done ? null : { t: 'safe', ok: SHAPES.every(k => G.items.includes(k)), need: SHAPES.filter(k => !G.items.includes(k)) }; if (c.kind === 'loot') return s.done ? null : { t: 'armory' }; if (c.kind === G.job) return G.goal ? null : { t: 'goal' }; if (c.kitroom) return s.searched || s.guards ? null : { t: 'medbay', full: G.life >= MED(G) }; if (searchable(c) && !s.searched) return { t: 'search', what: finds(c)[1] }; return null; }
+// The heist's way out (owner, Dec 30, 2026): "you blow their ship and take it. Take the weapon", "it's going to be difficult every time", "not the same". The charge is ticking and the alarm is on: guards are back in some of the rooms between you and the door, and every move you make in a fight takes one off the clock. How many guards and how long is a first pass. G.heist is which heist this is
+function way(G) { const f = reach(G, G.at, 1e9, true), k = key(G.home); return f.has(k) ? path(f, k) : []; }
+function alarm(G) {
+  const me = here(G).id, L = [...new Set(way(G).map(c => cardAt(G, ...c).id))].filter(id => id !== me && G.cards[id].kind !== 'start' && G.state[id].seen && !G.state[id].guards), n = Math.min(L.length, 2 + G.heist, 6); for (let i = 0; i < n; i++) Object.assign(G.state[L[n > 1 ? Math.round(i * (L.length - 1) / (n - 1)) : 0]], { guards: G.heist > 2 && !i ? 2 : 1, foe: null, hot: 1, alarm: true }); G.fuse = FUSE(G.heist);
+  let m = n; const first = L[0]; for (let i = 0; i < 4 && n; i++) { const g = G.state[first]; g.guards = 0; const f = reach(G), k = key(G.home), p = f.has(k) ? [...new Set(path(f, k).map(c => cardAt(G, ...c).id))].filter(id => id !== me && id !== first && G.cards[id].kind !== 'start') : []; g.guards = G.heist > 2 ? 2 : 1; if (!p.length) break; Object.assign(G.state[p[p.length - 1]], { guards: 1, foe: null, hot: 1, alarm: true }); m++; }   // no way around: past the first room there is always one more
+  return m;
+}
+const FUSE = n => Math.max(9, 10 - Math.floor(n / 2));
+const tick = G => { if (!G.fuse || G.over) return; G.turns++; if (!--G.fuse) { G.over = 'lost'; G.blew = 1; G.fight = null; } }, ticks = f => (G, ...a) => { const r = f(G, ...a); if (r) tick(G); return r; };
 function loot(G) {
   const l = lootable(G); if (!l) return null; const c = spot(G), s = G.state[c.id]; if (l.t === 'safe' && !l.ok) return null;                                                      // everything in a room is free: a new room is your action
   if (l.t === 'medbay' && l.full) return null; if (l.t === 'safe') { SHAPES.forEach(k => spend(G, k)); s.done = true; const g = G.prizes.shift(); gain(G, g); if (g === 'belt') { G.max += 2; G.life += 2; } return { t: 'safe', got: g }; }
   if (l.t === 'armory') { s.done = true; ['launcher', 'rocket', 'rocket'].forEach(i => gain(G, i)); return { t: 'armory', got: 'launcher' }; }
-  if (l.t === 'goal') { G.goal = true; return { t: 'goal' }; }
+  if (l.t === 'goal') { G.goal = true; return { t: 'goal', out: G.heist ? alarm(G) : 0 }; }
   s.searched = true; if (l.t === 'medbay') { const n = MED(G) - G.life; G.life = MED(G); return { t: 'medbay', n }; }                    // the medbay patches you all the way up, once: it stays there until you need it
   const roll = die(G), g = roll === 1 ? 'alarm' : finds(c)[2][roll] || 'empty'; let full = false; if (g === 'credits') G.credits += CREDITS; else if (g === 'alarm') { s.guards = 1; face(G, true); } else if (g !== 'empty') full = !gain(G, g); return { t: 'search', got: g, full, roll };
 }
@@ -265,7 +274,7 @@ const locked = G => doors(G).filter(d => (d.to || !d.shut) && d.lock && !pass(G,
 // ---- the computer's plan, used by the tests and the "play it for me" button
 function plan(G) {
   if (G.over) return null; if (G.life < G.max && G.items.includes('care') && G.life <= 2) return { do: 'use', i: 'care' };
-  if (G.fight) { const o = odds(G), e = G.fight.e; if (canSneak(G)) return { do: 'sneak' }; if (canSword(G) && (o.need > 1 || G.fight.n > 1)) return { do: 'sword' }; if (canCloak(G) && (o.need > 3 || G.life <= 2)) return { do: 'cloak' }; if (o.need < 3) return { do: 'fire' }; if (o.rocket && (e.life > BOMB || !o.bomb)) return { do: 'rocket' }; if (o.bomb && (e.life <= BOMB || o.need > 4)) return { do: 'bomb' }; return { do: 'fire' }; }
+  if (G.fight) { const o = odds(G), e = G.fight.e; if (canSneak(G)) return { do: 'sneak' }; if (G.fuse && canCloak(G) && o.need > 1) return { do: 'cloak' }; if (canSword(G) && (o.need > 1 || G.fight.n > 1) && (!G.fuse || e.life <= (G.sword > 1 ? G.sword : SWORD))) return { do: 'sword' }; if (canCloak(G) && (o.need > (G.fuse ? 1 : 3) || G.life <= 2)) return { do: 'cloak' }; if (o.need < 3) return { do: 'fire' }; if (o.rocket && (e.life > BOMB || !o.bomb)) return { do: 'rocket' }; if (o.bomb && (e.life <= BOMB || o.need > 4)) return { do: 'bomb' }; return { do: 'fire' }; }
   const s0 = G.state[here(G).id]; for (const i of s0.floor) if (room(G, i) && !(i === 'rocket' && !G.items.includes('launcher')) && !(i === 'grenade' && s0.floor.includes('launcher')) && !(i === 'grenade' && G.items.includes('launcher') && s0.floor.includes('rocket'))) return { do: 'take', i }; for (const i of s0.floor) if (i === 'launcher' || i === 'rocket' && G.items.includes('launcher')) for (const x of ['grenade', ...(i === 'launcher' ? ['rocket'] : [])]) if (G.items.includes(x)) return { do: 'leave', i: x };
   if (canRest(G) && (G.life <= G.max / 2 || G.out && G.life < G.max)) return { do: 'rest' }; if (docked(G) && !G.stocked) return { do: 'stock' };
   const l = lootable(G); if (l && (l.t !== 'safe' || l.ok) && (l.t !== 'medbay' || G.life < MED(G) - 1 || G.life < 2)) return { do: 'loot' };
@@ -273,7 +282,7 @@ function plan(G) {
   if (!G.goal && !G.acted && noDoors(G)) return { do: 'lift' };
   const far = reach(G), D = doors(G), aims = [];
   const hurt = G.life <= 2 && !G.items.includes('care') && G.left && spot(G).kind !== 'start'; if (hurt) { for (const p of G.placed) if (G.cards[p.id].kitroom && G.state[p.id].seen && !G.state[p.id].searched) doors(G).filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, 0]))); if (G.life < G.max) aims.push([G.home, 0]); }
-  if (G.goal) aims.push([G.home, 0]); else if (!hurt || !aims.some(a => far.has(key(a[0])))) {
+  if (G.goal) { aims.push([G.home, 0]); if (!far.has(key(G.home))) { const k = way(G).find(c => { const s = G.state[cardAt(G, ...c).id]; return cardAt(G, ...c).id !== here(G).id && (s.guards || !s.seen); }); if (k) aims.push([k, 0]); } } else if (!hurt || !aims.some(a => far.has(key(a[0])))) {
     for (const d of D) { if (d.link) { for (const q of d.stops) if (can(G, q.lock) && (!G.state[q.e.id].seen || G.state[q.e.id].guards)) aims.push([sides(q.e)[0], G.state[q.e.id].guards ? 40 : 0]); continue; } if (!d.to && !d.shut && pass(G, d)) sides(d).forEach(s => aims.push([s, 6])); if (d.to && (!G.state[d.to].seen || G.state[d.to].guards) && can(G, d.lock)) { const e = D.find(q => q.id === d.to && q.x === d.x && q.y === d.y); sides(e).forEach(s => aims.push([s, G.fixed && G.state[d.to].guards && !G.state[d.to].boss && G.keys.length > 2 ? 40 : 0])); } }
     for (const p of G.placed) { const q = G.cards[p.id], s = G.state[p.id]; if (!s.guards && (q.kind === G.job || q.kind === 'loot' && !s.done || (q.kitroom ? !s.searched && G.life < MED(G) - 1 : searchable(q) && !s.searched) || q.kind === 'safe' && !s.done && SHAPES.every(k => G.items.includes(k)))) D.filter(e => e.id === p.id).forEach(e => sides(e).forEach(k => aims.push([k, q.kind === G.job ? -50 : 0]))); }
     for (const l of G.lifts) if (!G.state[cardAt(G, ...l[1]).id].seen) aims.push([l[1], 0]); for (const v of drops(G)) if (!G.state[v.to].seen || G.state[v.to].guards) aims.push([v.land, 4]);
@@ -283,6 +292,6 @@ function plan(G) {
   if (!best) return { do: G.acted ? 'end' : 'stuck' };
   return { do: 'go', k: best.k };
 }
-const api = { seal, setmap, hull, place, siteName, HULL, FAR, floorAt, floorOf, floors, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire, sword, canSword, cloak, canCloak, flee, docked, load, store, hands, leave, take, stock, rest, canRest, MED, trail, beast, foe, searchable, finds, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
+const api = { seal, setmap, hull, place, siteName, HULL, FAR, floorAt, floorOf, floors, LEADER, KEYS, NAME, ITEM, JOBS, BOARD, LIFE, PILE, PRIZES, SHAPES, game, dims, cellOf, doorsOf, doors, drops, sides, reach, path, fits, openable, draw, settle, lift, noDoors, enter, go, end, use, loot, FOES, SLOTS, SLOT, BOMB, ROCKET, MECH, SNEAK, GUNS, gun, count, used, room, boss, odds, fire: ticks(fire), sword: ticks(sword), canSword, cloak: ticks(cloak), canCloak, flee: ticks(flee), way, docked, load, store, hands, leave, take, stock, rest, canRest, MED, trail, beast, foe, searchable, finds, rankOf, canSneak, sneak, lootable, left, pass, blast, locked, plan, here, spot, cardAt, sq, key, can };
 if (typeof module !== 'undefined') module.exports = api; else root.ROOMS = api;
 })(typeof window === 'undefined' ? this : window);

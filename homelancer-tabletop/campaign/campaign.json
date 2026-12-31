@@ -115,9 +115,9 @@
    "shield": 30,
    "move": 12,
    "boosts": 2,
-   "nukes": 1,
+   "nukes": 2,
    "cost": 1500,
-   "new": "Carries a nuke"
+   "new": "Carries two nukes"
   },
   {
    "level": 9,
@@ -129,7 +129,7 @@
    "shield": 30,
    "move": 16,
    "boosts": 3,
-   "nukes": 1,
+   "nukes": 2,
    "cost": "ship",
    "new": "Mark Three: 16 squares, 3 boosts"
   },
@@ -143,7 +143,7 @@
    "shield": 35,
    "move": 16,
    "boosts": 3,
-   "nukes": 1,
+   "nukes": 2,
    "cost": 2500,
    "new": "One more core slot"
   },
@@ -157,7 +157,7 @@
    "shield": 35,
    "move": 16,
    "boosts": 3,
-   "nukes": 1,
+   "nukes": 2,
    "cost": 2500,
    "new": "Two more wing slots"
   },
@@ -173,7 +173,7 @@
    "boosts": 3,
    "nukes": 2,
    "cost": 2500,
-   "new": "Carries two nukes"
+   "new": "The last enemy worlds open up"
   }
  ],
  "ranks": {
@@ -524,8 +524,8 @@
    "faction": "Imperium",
    "rank": "S",
    "how": "quest",
-   "does": "Clear a whole wave, or get through a capital ship’s shield. Buy them only from the Imperium, 5,000 credits each.",
-   "needs": "Ship level 8 or more to carry one, two at level 12.",
+   "does": "Clear a whole wave, or take a boss’s shield down. The only thing that cracks Omicron’s shield. Nobody sells them: you steal them from the Imperium.",
+   "needs": "Ship level 8 or more, and the Cloak. You carry two at most.",
    "slot": 0
   },
   {
@@ -928,7 +928,7 @@
   ],
   [
    "Steal the Imperium’s nukes",
-   "You need the Cloak. Or be their friend, +4"
+   "You need the Cloak. One nuke is for Omicron"
   ],
   [
    "Get the Cold Shield",
@@ -1004,17 +1004,17 @@
   },
   {
    "code": "NUKE",
-   "name": "The Nuke Plans",
-   "pic": "nuke-1",
+   "name": "The Nuke Heist",
+   "pic": "nuke-4",
    "top": 5,
    "color": "#ff5c56",
    "when": "Level 8 ship, and the Cloak",
    "steps": [
-    "A Covenant station: hear the plan.",
-    "An Imperium system: sneak aboard their capital ship with the Cloak.",
-    "Reach the target room, copy the plans, and get back to a Covenant station."
+    "A Covenant station: hear which Imperium ship has them.",
+    "Sneak aboard: a destroyer, then a cruiser, then the capital ship.",
+    "Take the nukes, set the charge, and get out in 10 fight moves."
    ],
-   "get": "60,000 credits, and any Supplies dealer who accepts you can sell you nukes."
+   "get": "Two nukes the first time, one after that. You carry two at most. Each heist has tougher guards, and one more on the way out. 60,000 credits."
   }
  ],
  "blasts": [
