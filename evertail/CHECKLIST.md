@@ -87,3 +87,14 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 ## Version 2.6 (Hova, Dec 30): one horse, no parade
 - [x] The horse is your main ride and waits where you left it until you whistle
 - [x] Other animals never follow: after you get off they stay calm for a while, then go wild again, usually once off screen
+
+## Version 2.7 (Hova, Dec 30): living off the land
+- [x] Fishing at any water's edge; raw fish must be cooked
+- [x] Apple trees: pick apples, they grow back
+- [x] Food ladder: apple 1 heart, cooked fish 2, cooked meat 3
+- [x] Wood and flint make a campfire anywhere; walk up and Cook. No crafting menu
+
+## Ideas from Hova, still to build
+- [ ] Real Zelda-style dungeons: puzzles built around each item and animal form, harder the farther out you go
+- [ ] An animal trial that teaches a form before you win it
+- [ ] Lands outside the 3 by 3 grid, harder than the first nine

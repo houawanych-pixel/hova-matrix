@@ -1,4 +1,4 @@
-import { campfire } from './extra.js';
+import { campfire, itemGeo } from './extra.js';
 import { REG, W, D, exitsOf } from './regions.js';
 import { DECOR, decorGeo, castleFront, gateArch, blocker } from './decor.js';
 export { W, D };
@@ -161,6 +161,8 @@ export async function buildWorld() {
   if (RG.ring) crk(RG.ring[0], RG.ring[1] + RG.ring[2] + 1.5, 'ring');
   if (mist) { crk(90, 30.4, 'c1'); crk(61.4, 53.4, 'c2'); crk(30.8, 16.6, 'c3'); }
   const wmsh = wd.mesh(wood), smsh = sn.mesh(stone); g.add(wmsh, smsh);
+  // apple trees: every few leafy trees carry real fruit, set on the outside of the leaves
+  { const L = solids.filter(s => s.k === 'tree' && /^(normal_tree|maple_tree_1)/.test(s.o?.key || '')).filter((s, i) => /normal/.test(s.o.key) ? i % 3 === 0 : i % 6 === 0), K = 7, spots = {}; if (L.length) { const im = new THREE.InstancedMesh(itemGeo('apple'), new THREE.MeshLambertMaterial({ vertexColors: true, side: 2, emissive: 0x3a0806 }), L.length * K), v = new V3(); let n = 0; for (const s of L) { const nm = s.o.key.split('|')[0], P = spots[nm] ??= (() => { const o = []; let hi = 0, rad = 0; for (const [ge, ma, mw] of partOf(nat, nm)) { if (!(ma.alphaTest > 0)) continue; const p = ge.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(mw); o.push([v.x, v.y, v.z]); hi = Math.max(hi, v.y); rad = Math.max(rad, Math.hypot(v.x, v.z)); } } return o.filter(([x, y, z]) => y > hi * .38 && y < hi * .8 && Math.hypot(x, z) > rad * .55); })(); if (!P.length) continue; s.app = { im, i0: n, m: [], up: true, t: 0 }; const c = Math.cos(s.o.a), q = Math.sin(s.o.a), S = s.o.s, seen = []; for (let k = 0, t = 0; k < K && t < 400; t++) { const [x, y, z] = P[r() * P.length | 0], X = (x * c + z * q) * S, Z = (-x * q + z * c) * S, Y = y * S; if (Z < (t < 250 ? .1 : -9) || seen.some(e => Math.hypot(e[0] - X, e[1] - Y, e[2] - Z) < .45)) continue; seen.push([X, Y, Z]); m4.compose(new V3(s.x + X * 1.04, s.o.y + Y - .06, s.z + Z * 1.04), qq.setFromAxisAngle(up, r() * TAU), new V3(.85, .85, .85)); im.setMatrixAt(n, m4); s.app.m.push(m4.clone()); n++; k++; } } im.count = n; im.castShadow = true; im.frustumCulled = false; g.add(im); } }
   return { g, den, solids, cut, cracked, houses, camp, gates, doors, lamps, nat, wep, stone, wood, partOf, put };
 }
 /* ---- parchment map ---- */
