@@ -90,3 +90,12 @@ Mine, first pass: the names Singing Blade and Cold Shield, the systems (Perimete
 - Steps should have a purpose and a reason in the story. Exploring like Metroid does, but without getting lost: Aurora is there to help, with her live brain. For now she also helps with problems and gives a code block for the builder.
 - Not his, a first pass: two nukes from the first heist and one after that; destroyer, cruiser, then the capital ship; 10 moves to get out, down to 9; bribes at 10,000 a heist; 60,000 pay; the Imperium doesn't know it was you, so no reputation is lost; 100 hull from a nuke on a boss without a shield; a go-between at a neutral station makes peace with the Covenant for 10,000.
 - Missing: the Imperium's own story gives no ability now that nukes come from heists. It needs one.
+
+## Print Play (voice, late Dec 30). A plan, nothing built yet
+- Shared room cards instead of a custom card for every floor. Building the floors out is optional in the print game.
+- 4x6 cards for the main rooms, each in two shapes that make sense for it (dead end, straight, T), not every direction. The hangar gets three: a dead end to start from, a straight one, and a T that branches left and right.
+- 2x3 tiles, four cut from one 4x6, for halls, turns and gaps, so rooms nest and line up. An elevator is one small dead-end tile.
+- Facilities and space stations get layouts the same way.
+- New Terra is 3 by 3 on a 12 by 12 inch board: six landscape 4x6 cards, two across and three down.
+- Star systems: four on one 4x6, with a quarter-inch grid, dots for suns, planets and gates, lines for trade lanes. The galaxy map has one-inch systems, and some art.
+- A Print Play button right in the digital game: scroll through the pictures, print and play. Free to print and play. Nobody sells it without his written okay, and he sets his cut each time (he's thinking 25%, and it can change).

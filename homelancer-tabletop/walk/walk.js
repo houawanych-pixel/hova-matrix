@@ -2,7 +2,7 @@
 // One layout, three views: first person, 3D from above, and straight down like the board. Only the floor you're on is loaded.
 (() => {
 'use strict';
-const T = window.T3, SHIP = window.WALK_SHIP, $ = s => document.querySelector(s), V = '?v=1.01', SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), R = Math.random;
+const T = window.T3, SHIP = window.WALK_SHIP, $ = s => document.querySelector(s), V = '?v=1.02', SFX = (n, w) => window.SOUND && window.SOUND.play(n, w), R = Math.random;
 // ---- first-pass numbers
 const N = { life: 40, mech: 120, walk: 3.1, stride: 4.2, laser: 10, mechShot: 30, onMech: 3, guard: 30, foeMech: 150, hit: 4, mechHit: 12, aim: .32, sight: 15, eye: 1.12, mechEye: 3.1, kit: 20 };
 const CARD = { Y: '#ffc800', O: '#ff6000', R: '#ff0a0a', P: '#8c28ff' }, NAME = { Y: 'yellow', O: 'orange', R: 'red', P: 'purple' };

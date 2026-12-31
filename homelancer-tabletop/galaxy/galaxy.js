@@ -1,6 +1,6 @@
 // The galaxy: 121 star system boards, drawn from the digital game's own layout (data.js).
 (() => {
-const G = window.GALAXY, $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), V = '?v=1.01';
+const G = window.GALAXY, $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), V = '?v=1.02';
 const COL = { Unity: '#6fb8ff', Imperium: '#ff5c56', Liberator: '#50d2c8', Savagers: '#ff7832', Elyza: '#7d9cff', Covenant: '#b478ff', Solarion: '#ffbe46', Orion: '#4fc07a', Neutral: '#a9b4c0', Void: '#5a6472', Hidden: '#d8dee6', Heart: '#ffffff', Enemy: '#c0304a' };
 const RIVAL = { Unity: 'Imperium', Imperium: 'Unity', Liberator: 'Savagers', Savagers: 'Liberator', Elyza: 'Covenant', Covenant: 'Elyza', Solarion: 'Orion', Orion: 'Solarion' };
 const SIDE = [['Unity', 'Liberator', 'Elyza', 'Solarion'], ['Imperium', 'Orion', 'Covenant', 'Savagers']];

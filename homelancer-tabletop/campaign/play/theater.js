@@ -1,7 +1,7 @@
 // The story on the whole screen: a wide picture that pans from side to side, whoever is talking in front of their own place, and Aurora reading the rest.
 window.THEATER = (() => {
 'use strict';
-const V = '?v=1.01', S = window.STORY, still = matchMedia('(prefers-reduced-motion: reduce)').matches, R = '../../', art = (f, r) => 'art/' + f.toLowerCase() + '-' + r + '.webp', FOE = { azrath: 'solrath', xerathion: 'phenom', prime: 'cybermorph', vorrax: 'kaijurai', mother: 'gadversee', vorstane: 'arctides' }, CLIP = ['prime', 'selene', 'mira', 'caleb', 'garrik', 'syra', 'korvax', 'kai'], ROOM = ['mech_dealer', 'mission_center', 'mission_center', 'shipyard', 'shipyard'];
+const V = '?v=1.02', S = window.STORY, still = matchMedia('(prefers-reduced-motion: reduce)').matches, R = '../../', art = (f, r) => 'art/' + f.toLowerCase() + '-' + r + '.webp', FOE = { azrath: 'solrath', xerathion: 'phenom', prime: 'cybermorph', vorrax: 'kaijurai', mother: 'gadversee', vorstane: 'arctides' }, CLIP = ['prime', 'selene', 'mira', 'caleb', 'garrik', 'syra', 'korvax', 'kai'], ROOM = ['mech_dealer', 'mission_center', 'mission_center', 'shipyard', 'shipyard'];
 // a picture that fills its box and slides along whatever doesn't fit
 function pan(box, url, slow = 1) {
   if (box.dataset.u === url) return; box.dataset.u = url; const i = new Image(); i.alt = ''; i.className = 'slide'; i.onload = () => { if (box.dataset.u !== url) return; const old = [...box.querySelectorAll('.slide')]; box.prepend(i); lay(); i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: old.length ? 500 : 1 }); old.forEach(o => setTimeout(() => o.remove(), 520)); }; i.src = url + V;

@@ -1,6 +1,6 @@
 // The campaign cards, drawn from campaign.json. Homelancer Digital can read the same file.
 (async () => {
-const V = '?v=1.01', C = await (await fetch('campaign.json' + V)).json(), $ = s => document.querySelector(s), n = v => v.toLocaleString('en-US'), the = s => (/^(Imperium|Savagers)$/.test(s) ? 'the ' : '') + s, up = s => s[0].toUpperCase() + s.slice(1);
+const V = '?v=1.02', C = await (await fetch('campaign.json' + V)).json(), $ = s => document.querySelector(s), n = v => v.toLocaleString('en-US'), the = s => (/^(Imperium|Savagers)$/.test(s) ? 'the ' : '') + s, up = s => s[0].toUpperCase() + s.slice(1);
 const COL = { Unity: '#78beff', Imperium: '#ff5c56', Liberator: '#50d2c8', Savagers: '#ff7832', Elyza: '#7d9cff', Covenant: '#b478ff', Solarion: '#ffbe46', Orion: '#4fc07a', Cybermorph: '#ff6fd0', Phenom: '#b48cff', Solrath: '#a56bff', Arctides: '#8fe3ff', Kaijurai: '#ff8a5c', Gadversee: '#9be564', Coronae: '#ffd36b' }, MK = ['Mark One', 'Mark Two', 'Mark Three'];
 const card = (c, code, h) => `<div class="w"><article class="c" style="--c:${c}">${h}<div class="a m code">${code}</div><div class="a y hl"><b>HOMELANCER</b>homelancergame.com</div></article></div>`;
 const at = (l, t, z, s, x = '') => `<div class="a ${x}" style="left:${l}cqw;top:${t}cqw;font-size:${z}cqw;line-height:1.2">${s}</div>`;
