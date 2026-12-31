@@ -83,3 +83,7 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] You swim as yourself; animals only paddle in place, except the turtle at normal speed
 - [ ] A fast water animal (needs a model)
 - [ ] A flying animal (idea, needs a model)
+
+## Version 2.6 (Hova, Dec 30): one horse, no parade
+- [x] The horse is your main ride and waits where you left it until you whistle
+- [x] Other animals never follow: after you get off they stay calm for a while, then go wild again, usually once off screen
