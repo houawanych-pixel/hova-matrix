@@ -98,3 +98,13 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [ ] Real Zelda-style dungeons: puzzles built around each item and animal form, harder the farther out you go
 - [ ] An animal trial that teaches a form before you win it
 - [ ] Lands outside the 3 by 3 grid, harder than the first nine
+
+## Version 2.8 (Hova, Dec 30): the hidden animal shrines
+- [x] Fox gaps lead to a hidden cave with orbs; a crack at the top goes on to an animal statue; touch it, it shakes and falls away into a stairway
+- [x] Five trials: hard way in as a person, win the animal, race back with its ability. Bear boulders, turtle darts, elephant bombs, tiger fights, fish river
+- [x] New fish form, fast through currents and unhurt
+- [x] Turtle can creep along while in its shell
+- [x] The bear trial becomes a mine you can go back to
+- [ ] Bow with an archery range, any direction, no auto-aim; silver bow later: faster, silver arrows pierce and knock enemy arrows down
+- [ ] Better shields along the way (idea)
+- [ ] World map with fog that clears as you explore
