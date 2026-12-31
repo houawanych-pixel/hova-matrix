@@ -76,3 +76,10 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 
 ## Version 2.4 (Hova, Dec 30): fox gaps
 - [x] One narrow gap in every land that only the fox fits through, with a Foxfire behind it (nine in all, each makes the animal light last longer)
+
+## Version 2.5 (Hova, Dec 30): animal forms and switchable buttons
+- [x] Tame an animal to learn its form: bear smashes ore rocks, tiger bites once to kill, turtle hides in its shell with GUARD, elephant knocks down big walls
+- [x] Four buttons hold any animal or item (guard and roll too, from the menu); Attack and Jump stay put
+- [x] You swim as yourself; animals only paddle in place, except the turtle at normal speed
+- [ ] A fast water animal (needs a model)
+- [ ] A flying animal (idea, needs a model)
