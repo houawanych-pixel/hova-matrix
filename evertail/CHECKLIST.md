@@ -127,3 +127,36 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Stamina wheel beside the hero with the animal inside; the fourth Foxfire adds a second ring
 - [x] Sleeping in any bed fills you up and becomes your save spot
 - [x] "Take me home": Aurora carries you back to that bed from anywhere, dungeons too; stuck outdoors goes there as well
+
+## Version 3.2 (Hova, Dec 31): ice paths and three rings
+- [x] Ice rod freezes whatever it crosses: enemies, water, lava. The path melts, so you have to run
+- [x] Lava freezes to obsidian. Ember Boots only resist the heat; you cannot walk on molten lava any more
+- [x] Stamina rings: start with one, second at the fourth Foxfire, third and last at the eighth
+
+## The big list from Hova's voice calls (Dec 31), one piece at a time
+### Night
+- [ ] Day and night; village lamps come on
+- [ ] Skeletons climb out of the ground at night with glowing yellow eyes, crumble at sunrise
+- [ ] Doors that only open at night, ghosts that only show after dark, villagers asleep at home
+- [ ] Blood moon: mostly silver moonlight, every so often the moon turns red and it gets dangerous
+### Castles, one at a time (Gloomroot Keep first, as the blueprint)
+- [ ] Room cards at 4 by 6 first (straight, corner, cross, dead end, rooms); lay them out, look it over, move things, only then build
+- [ ] Learn pacing and puzzles from A Link to the Past, draw our own rooms, never copy room for room
+- [ ] First castle easy to learn; tougher the farther out. Each built round its item, needed for the back half and the boss
+- [ ] Two to four floors, holes that drop you a floor, coloured switches that raise and lower blocks
+- [ ] Warp tiles matched by colour, drawn on the dungeon map once used
+- [ ] Fox holes: a small hole only the fox fits. Bomb walls look cracked, a bomb leaves a big hole in the middle
+- [ ] Ice blocks to melt out of the way with fire in the snow castle
+- [ ] Animal and item puzzles; doors that open from the far side
+### Gear
+- [ ] Head, body and boots slots. Fur coat keeps you warm; snow boots only make you faster in snow
+- [ ] Heat helmet and body piece for the volcano
+### World
+- [ ] Top left: high mountains with many bridges, canyon jumps, hookshot points, little trees and clouds far below. No village. The bird trial is here
+- [ ] Bottom right: fishing island village on the coast. Bottom left: desert village
+- [ ] Far north: village the villain turned into his tower; beat him and it becomes a normal village again
+- [ ] Dark world: always night, twisted lands, its own castles with one big gimmick each, some animals won there
+- [ ] A volcano that erupts
+- [ ] Spread the animals out evenly, each near where you need it
+### Sound
+- [ ] Music from Mureka, sound effects from ElevenLabs into the shared library

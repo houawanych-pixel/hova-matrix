@@ -9,10 +9,10 @@ export const ITEMS = {
   gloves: { n: 'Power Gloves', t: 'Push into a heavy stone block to lift and throw it out of the way.' },
   bow: { n: 'Bow', t: 'Hold to draw, turn with the stick, let go to shoot. It goes exactly where you point it.', use: 1 },
   fire: { n: 'Fire Rod', t: 'Shoots flame. It melts ice, lights torches and burns enemies.', use: 1 },
-  ice: { n: 'Ice Rod', t: 'Shoots frost. It puts out fire jets and freezes enemies solid.', use: 1 },
+  ice: { n: 'Ice Rod', t: 'Freezes whatever it crosses: enemies, fire, water and lava. Run, the path melts fast.', use: 1 },
   hammer: { n: 'Storm Hammer', t: 'Slams the ground. It drives iron pegs down and flips armored enemies.', use: 1 },
   mirror: { n: 'Mirror Shield', t: 'Hold GUARD to bounce beams and magic back. Walk into a light beam while guarding to break it.' },
-  ember: { n: 'Ember Boots', t: 'You can walk on lava now.' },
+  ember: { n: 'Ember Boots', t: 'They resist the heat. Freeze lava with the Ice Rod and you can run over the black glass.' },
   nine: { n: 'Nine Flames', t: 'Your fox light never runs out, and your fox pounce burns.' }
 };
 export const CASTLES = {
