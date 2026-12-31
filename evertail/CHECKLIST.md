@@ -73,3 +73,6 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Attack and Jump are the two big buttons, Guard, Roll, Fox and Item sit round them in an even ring
 - [x] One item button, like Zelda: tap to use, hold to switch
 - [x] Potion moved up by the hearts; Whistle sits next to Aurora
+
+## Version 2.4 (Hova, Dec 30): fox gaps
+- [x] One narrow gap in every land that only the fox fits through, with a Foxfire behind it (nine in all, each makes the animal light last longer)
