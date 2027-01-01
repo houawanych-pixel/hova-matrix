@@ -175,3 +175,44 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] All eight castles pass the solver; lava rooms are crossed by freezing a path
 - [ ] Still to do: falcon, mid-air hookshot, gear slots, night doors and ghosts, wolf, map fog, new lands and villages, dark world
 - [ ] Castle polish after Hova plays them: more puzzle variety per castle, a gimmick each
+
+## THE BIG BUILD (Hova, Jan 1). One piece at a time, each its own version, tested before it is pushed
+Rules: one land at a time, one castle at a time. Lands first, so every dungeon has its place. Bosses and big enemies use Hova's Tripo models (stand-ins are fine, swap later). Castles follow the Link to the Past blueprint for flow and puzzles, with our own room layouts.
+
+### Part 1: the outer lands. The world grows from 3 by 3 to 5 by 5 (16 new lands around the nine)
+Themes marked (idea) are Claude's suggestion and wait for Hova's yes.
+- [ ] L0 World grid 5 by 5: passages, gates, world map, save data, Aurora's guide
+- [ ] L1 Top left: Skyreach Peaks. High mountains, many bridges, canyon jumps, hookshot points, clouds far below. No village. Falcon trial here
+- [ ] L2 Bottom right: fishing island village on the coast
+- [ ] L3 Bottom left: desert village
+- [ ] L4 Far north: the village the villain turned into his tower. Beat him and it is a village again
+- [ ] L5 North, between the peaks and the tower (idea: glacier shelf)
+- [ ] L6 North, east of the tower (idea: crater of fallen stars)
+- [ ] L7 Top right (idea: storm coast)
+- [ ] L8 West, beside Frostpine (idea: frozen pass)
+- [ ] L9 West, beside Gloomwood (idea: the deep old wood)
+- [ ] L10 West, beside Sunken Ruins (idea: waterfall marsh)
+- [ ] L11 East, beside the Underworld (idea: twilight caves)
+- [ ] L12 East, beside Sunscar Desert (idea: sea of dunes)
+- [ ] L13 East, beside Emberpeak (idea: ash shore, the volcano that erupts)
+- [ ] L14 South, below Sunken Ruins (idea: mangrove delta)
+- [ ] L15 South, below Tidehollow (idea: open reef, the underwater level for the seahorse)
+- [ ] L16 South, below Emberpeak (idea: black sand bay)
+- [ ] Spread the animals evenly across the 25 lands
+
+### Part 2: castles, bigger, one at a time
+Every castle gets: more floors with a floor name on screen (1F, 2F, B1), a map you page through floor by floor, loops between floors, holes you fall through on purpose to reach a sealed room below, a big key and a big chest, and one gimmick of its own.
+- [ ] C0 Floor system: any number of floors, floor names, map per floor
+- [ ] C1 Gloomroot Keep: 3 floors, about 20 rooms. Stays the simple one
+- [ ] C2 Windbreak Castle: a tower, 5 floors, about 24 rooms. Fall through holes to the floor below
+- [ ] C3 Sunscar Citadel: 4 floors, about 26 rooms. Wings you enter from different sides, torches
+- [ ] C4 Castle Frostmaw: goes DOWN, 6 floors, about 28 rooms. Ice floors, melt your way
+- [ ] C5 Tidehollow Fort: 5 floors, about 30 rooms. Water that rises and drains
+- [ ] C6 Sunken Cathedral: 5 floors, about 32 rooms. A big hub with many side rooms
+- [ ] C7 Crystal Underkeep: goes DOWN, 6 floors, about 34 rooms. Lava, light beams
+- [ ] C8 Throne of Embers: a tower, 8 floors, about 44 rooms. Old bosses come back on the way up
+- [ ] New dungeons for the outer lands, placed once each land is built
+
+### Part 3: bosses from Hova's Tripo models
+- [ ] List every model on the laptop (shark, gryphon, dragon, lion and the rest) and match each to a land or castle
+- [ ] Put them in one at a time: rig or bend, attack patterns, test
