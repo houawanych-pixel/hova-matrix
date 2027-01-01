@@ -164,3 +164,9 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Skeletons climb out of the ground at night with glowing yellow eyes and crumble at sunrise
 - [x] Villagers go home at night; sleeping at night skips to morning
 - [x] Every fourth night is a blood moon: red light, twice the skeletons
+
+## Version 3.4 (Hova, Jan 1): the first four castles rebuilt from room cards
+- [x] Castle parts: fox holes, cracked bomb walls, crystal switch with blue and orange blocks, stairs between floors, drop holes, one-way doors, blue warp, ice blocks, thorns, boulders, map chest
+- [x] Gloomroot Keep (14 rooms, 2 floors), Windbreak Castle (15, 2 floors), Sunscar Citadel (15, 2 floors), Castle Frostmaw (18, 3 floors)
+- [x] tools/solve.mjs proves each can always be finished; tools/cards.mjs prints the room cards
+- [ ] Castles 5 to 8 the same way: Tidehollow Fort, Sunken Cathedral, Crystal Underkeep, Throne of Embers
