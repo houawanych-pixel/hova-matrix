@@ -169,4 +169,9 @@ Name: Evertail, tail as in foxtail. Replaces the old Evertrail test. New build f
 - [x] Castle parts: fox holes, cracked bomb walls, crystal switch with blue and orange blocks, stairs between floors, drop holes, one-way doors, blue warp, ice blocks, thorns, boulders, map chest
 - [x] Gloomroot Keep (14 rooms, 2 floors), Windbreak Castle (15, 2 floors), Sunscar Citadel (15, 2 floors), Castle Frostmaw (18, 3 floors)
 - [x] tools/solve.mjs proves each can always be finished; tools/cards.mjs prints the room cards
-- [ ] Castles 5 to 8 the same way: Tidehollow Fort, Sunken Cathedral, Crystal Underkeep, Throne of Embers
+
+## Version 3.5 (Hova, Jan 1): castles 5 to 8 rebuilt from room cards
+- [x] Tidehollow Fort (18 rooms), Sunken Cathedral (19), Crystal Underkeep (19), Throne of Embers (21), each on three floors
+- [x] All eight castles pass the solver; lava rooms are crossed by freezing a path
+- [ ] Still to do: falcon, mid-air hookshot, gear slots, night doors and ghosts, wolf, map fog, new lands and villages, dark world
+- [ ] Castle polish after Hova plays them: more puzzle variety per castle, a gimmick each

@@ -22,6 +22,8 @@ export const ITEMS = {
 /* shared room cards */
 const SWITCH = ['###############', '#....n...u...o#', '#....n...u....#', '#....n...u....#', '#....n...u....#', '#....n.c.u..e.#', '#....n...u....#', '#....n...u....#', '#....n...u....#', '#o...n...u....#', '###############'];
 const BRIDGE = ['###############', '#..%%%...%%%..#', '#..%%%...%%%..#', '#h.%%%.h.%%%.h#', '#..%%%...%%%..#', '#..%%%%%%%%%..#', '#..%%%%%%%%%..#', '#..%%%%%%%%%..#', '#..%%%%%%%%%..#', '#..%%%%%%%%%..#', '###############'];
+const THORNS = chest => ['###############', chest ? '#......C......#' : '#.............#', '#.............#', '#####i###t#####', '#.............#', '#.............#', '#####t###i#####', '#.............#', '#.............#', '#.............#', '###############'];
+const PEGS = chest => ['###############', chest ? '#......C......#' : '#.............#', '#.............#', '#uuuuuuuuuuuuu#', '#.............#', '#......c......#', '#.............#', '###p#######p###', '#.............#', '#.............#', '###############'];
 const wall = (x, c, rows) => [...Array(RD)].map((_, z) => z === 0 || z === RD - 1 ? '#'.repeat(RW) : '#' + [...Array(RW - 2)].map((_, i) => i + 1 === x ? rows.includes(z) ? c : '#' : '.').join('') + '#');
 export const CASTLES = {
   gloom: { n: 'Gloomroot Keep', lv: 1, item: 'hook', boss: 'spiderqueen', foes: ['spider', 'vamp', 'raider'], mini: 'brute', warps: { 1: ['stairs', 'P', 'L'], 2: ['drop', 'K', 'Q'], 3: ['blue', 'Y', 'E'] },
@@ -49,18 +51,31 @@ export const CASTLES = {
       X: { at: [8, 1], e: 3, g: ['###############', '#.............#', '#.............#', '#####i###t#####', '#.............#', '#.............#', '#####t###i#####', '#.............#', '#.............#', '#.............#', '###############'], w: { 4: [12, 1] } },
       T: { at: [12, 1], t: 'hall', e: 2, w: { 4: [12, 1] } }, M: { at: [12, 0], t: 'cross', e: 4, c: '!K' }, Y: { at: [11, 1], t: 'hall', w: { 3: [2, 3] } }, Z: { at: [11, 0], t: 'boss' } },
     links: ['EHo', 'HAo', 'AVf', 'HBo', 'BCo', 'CNt', 'HDk', 'DFo', 'FRw', 'DGo', 'UXk', 'UWk', 'TMo', 'TYo', 'YZm'] },
-  tide: { n: 'Tidehollow Fort', lv: 5, item: 'hammer', boss: 'brine', foes: ['pirate', 'reefguard', 'scout'], mini: 'seaking',
-    rooms: { E: { at: [1, 3], t: 'pools', e: 2 }, S: { at: [2, 3], b: 'v%', c: 'k:e' }, H: { at: [1, 2], t: 'cross', e: 3 }, A: { at: [0, 2], b: 'v~', c: 'k:w' }, B: { at: [2, 2], b: 'vJ', e: 2 }, C: { at: [3, 2], t: 'ring', e: 5, c: '!k' }, D: { at: [1, 1], t: 'open', mini: 1, c: '!I' }, F: { at: [2, 1], b: 'vN', e: 2 }, G: { at: [3, 1], t: 'pots', e: 4, c: '!K' }, U: { at: [0, 1], b: 'vW', c: 'H:w' }, Z: { at: [1, 0], t: 'boss' } },
-    links: ['ESo', 'EHo', 'HAo', 'HBo', 'BCo', 'HDk', 'DFo', 'FGk', 'DUk', 'DZm'] },
-  ruins: { n: 'Sunken Cathedral', lv: 6, item: 'mirror', boss: 'shellback', foes: ['bogman', 'mushroom', 'spider'], mini: 'bogking',
-    rooms: { E: { at: [1, 3], t: 'pools', e: 3 }, a: { at: [0, 3], b: 'vN', c: 'k:w' }, b: { at: [2, 3], t: 'ring', e: 5 }, C: { at: [2, 2], b: 'hI', e: 2 }, G: { at: [2, 1], t: 'pots', e: 4, c: '!k' }, W: { at: [3, 1], t: 'pools', c: 'H' }, H: { at: [1, 2], t: 'torch', e: 4 }, A: { at: [0, 2], t: 'cross', e: 4, c: '!k' }, D: { at: [1, 1], t: 'open', mini: 1, c: '!I' }, F: { at: [0, 1], b: 'vR', e: 2, c: 'K:w' }, Z: { at: [1, 0], t: 'boss' } },
-    links: ['Eao', 'Ebo', 'bCc', 'CGo', 'GWk', 'EHk', 'HAt', 'HDk', 'DFo', 'DZm'] },
-  under: { n: 'Crystal Underkeep', lv: 7, item: 'ember', boss: 'nyx', foes: ['skeleton', 'hexer', 'spider'], mini: 'bonelord',
-    rooms: { E: { at: [1, 3], t: 'hall', e: 3 }, H: { at: [1, 2], t: 'ring', e: 4 }, A: { at: [0, 2], b: 'vR', c: 'k:w' }, B: { at: [2, 2], b: 'v%', e: 0 }, C: { at: [3, 2], t: 'pots', e: 5, c: '!k' }, U: { at: [3, 1], b: 'hN', e: 2 }, V: { at: [3, 0], t: 'cross', e: 4, c: '!k' }, D: { at: [1, 1], t: 'open', mini: 1, c: '!I' }, F: { at: [2, 1], b: 'v^', c: 'K:e' }, G: { at: [0, 1], b: 'vW', c: 'H:w' }, Z: { at: [1, 0], t: 'boss' } },
-    links: ['EHo', 'HAo', 'HBo', 'BCo', 'CUk', 'UVo', 'HDk', 'DFo', 'DGk', 'DZm'] },
-  ember: { n: 'Throne of Embers', lv: 8, item: 'nine', boss: 'guardian', foes: ['firebrand', 'warhorn', 'hexer', 'skeleton'], mini: 'sunlord',
-    rooms: { E: { at: [1, 4], t: 'hall', e: 3 }, S: { at: [2, 4], t: 'pots', c: 'H' }, H: { at: [1, 3], t: 'cross', e: 4 }, A: { at: [0, 3], b: 'v^', c: 'k:w' }, B: { at: [2, 3], b: 'v%', e: 0 }, C: { at: [3, 3], t: 'ring', e: 5, c: '!k' }, c: { at: [3, 2], b: 'hN', e: 2 }, d: { at: [3, 1], t: 'pots', e: 4, c: '!k' }, D: { at: [1, 2], t: 'open', mini: 1, c: '!I' }, F: { at: [0, 2], b: 'vJ', e: 2, c: 'k:w' }, G: { at: [2, 2], b: 'vR', c: 'S:e' }, M: { at: [1, 1], t: 'torch', e: 6 }, N: { at: [0, 1], t: 'ring', e: 5, c: '!K' }, O: { at: [2, 1], b: 'vI', c: 'O:e' }, Z: { at: [1, 0], t: 'boss' } },
-    links: ['EHo', 'ESk', 'HAo', 'HBo', 'BCo', 'Cck', 'cdo', 'HDk', 'DFo', 'DGo', 'DMk', 'MNt', 'MOo', 'MZm'] }
+  tide: { n: 'Tidehollow Fort', lv: 5, item: 'hammer', boss: 'brine', foes: ['pirate', 'reefguard', 'scout'], mini: 'seaking', warps: { 1: ['stairs', 'F', 'U'], 4: ['stairs', 'X', 'T'], 2: ['drop', 'W', 'R'], 3: ['blue', 'Y', 'E'] },
+    rooms: { E: { at: [2, 4], t: 'pools', e: 2, w: { 3: [7, 4] } }, H: { at: [2, 3], t: 'cross', e: 3 }, A: { at: [1, 3], e: 1, g: wall(7, 't', [3, 7]), c: 'k:w' }, V: { at: [0, 3], t: 'pots', c: 'M' }, B: { at: [3, 3], e: 2, g: SWITCH }, S: { at: [4, 3], e: 2, g: wall(7, 'i', [5]), c: 'k:e' },
+      D: { at: [2, 2], t: 'open', mini: 1, c: '!I' }, F: { at: [1, 2], e: 2, g: wall(7, 'p', [3, 7]), w: { 1: [2, 1] } }, R: { at: [0, 2], t: 'pots', c: 'H', w: { 2: [7, 6] } }, G: { at: [3, 2], g: BRIDGE, c: 'k:e' },
+      U: { at: [8, 2], t: 'hall', e: 2, w: { 1: [2, 1] } }, X: { at: [8, 1], e: 3, g: PEGS(0), w: { 4: [12, 1] } }, W: { at: [7, 2], e: 2, g: wall(7, 'g', [3, 7]), w: { 2: [3, 6] } }, N: { at: [9, 2], t: 'pots', e: 4, c: '!k' },
+      T: { at: [12, 1], t: 'hall', e: 2, w: { 4: [12, 1] } }, M: { at: [12, 0], t: 'ring', e: 5, c: '!K' }, Y: { at: [11, 1], t: 'hall', w: { 3: [2, 3] } }, Z: { at: [11, 0], t: 'boss' } },
+    links: ['EHo', 'HAo', 'AVf', 'HBo', 'BSo', 'HDk', 'DFo', 'FRw', 'DGo', 'UXk', 'UWk', 'UNo', 'TMk', 'TYo', 'YZm'] },
+  ruins: { n: 'Sunken Cathedral', lv: 6, item: 'mirror', boss: 'shellback', foes: ['bogman', 'mushroom', 'spider'], mini: 'bogking', warps: { 1: ['stairs', 'F', 'U'], 4: ['stairs', 'X', 'T'], 2: ['drop', 'W', 'R'], 3: ['blue', 'Y', 'E'] },
+    rooms: { E: { at: [2, 4], t: 'pools', e: 3, w: { 3: [7, 4] } }, H: { at: [2, 3], t: 'torch', e: 4 }, A: { at: [1, 3], e: 2, g: wall(7, 'p', [3, 7]), c: 'k:w' }, V: { at: [0, 3], t: 'pots', c: 'M' }, B: { at: [3, 3], g: BRIDGE }, C: { at: [4, 3], t: 'ring', e: 5, c: '!k' },
+      D: { at: [2, 2], t: 'open', mini: 1, c: '!I' }, F: { at: [1, 2], e: 2, g: wall(7, 'r', [5]), w: { 1: [2, 1] } }, R: { at: [0, 2], t: 'pots', c: 'H', w: { 2: [7, 6] } }, G: { at: [3, 2], e: 2, g: SWITCH }, N: { at: [4, 2], e: 2, g: THORNS(1), c: 'k' },
+      U: { at: [8, 2], t: 'hall', e: 3, w: { 1: [2, 1] } }, X: { at: [8, 1], e: 3, g: PEGS(0), w: { 4: [12, 1] } }, W: { at: [7, 2], e: 2, g: wall(7, 'g', [3, 7]), w: { 2: [3, 6] } }, O: { at: [9, 2], t: 'pots', e: 5, c: '!k' },
+      T: { at: [12, 1], t: 'hall', e: 3, w: { 4: [12, 1] } }, Y: { at: [11, 1], t: 'hall', w: { 3: [2, 3] } }, Z: { at: [11, 0], t: 'boss' },
+      M: { at: [12, 0], e: 3, g: ['###############', '#......C......#', '#.............#', '#.............#', '#######r#######', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '###############'], c: 'K' } },
+    links: ['EHo', 'HAo', 'AVf', 'HBo', 'BCo', 'HDt', 'DFo', 'FRw', 'DGk', 'GNo', 'UXk', 'UWk', 'UOo', 'TMo', 'TYk', 'YZm'] },
+  under: { n: 'Crystal Underkeep', lv: 7, item: 'ember', boss: 'nyx', foes: ['skeleton', 'hexer', 'spider'], mini: 'bonelord', warps: { 1: ['stairs', 'F', 'U'], 4: ['stairs', 'X', 'T'], 2: ['drop', 'W', 'R'], 3: ['blue', 'Y', 'E'] },
+    rooms: { E: { at: [2, 4], t: 'hall', e: 3, w: { 3: [12, 3] } }, H: { at: [2, 3], t: 'ring', e: 4 }, A: { at: [1, 3], e: 2, g: wall(7, 'r', [3, 7]), c: 'k:w' }, V: { at: [0, 3], t: 'pots', c: 'M' }, B: { at: [3, 3], g: BRIDGE }, C: { at: [4, 3], e: 3, g: wall(7, 'p', [5]), c: 'k:e' },
+      D: { at: [2, 2], t: 'open', mini: 1, c: '!I' }, F: { at: [1, 2], b: 'v^', w: { 1: [1, 1] } }, R: { at: [0, 2], t: 'pots', c: 'H', w: { 2: [7, 6] } }, G: { at: [3, 2], e: 3, g: SWITCH }, N: { at: [4, 2], t: 'torch', e: 3, c: '!k' },
+      U: { at: [8, 2], t: 'hall', e: 3, w: { 1: [2, 1] } }, X: { at: [8, 1], e: 4, g: PEGS(0), w: { 4: [12, 1] } }, W: { at: [7, 2], b: 'v^', w: { 2: [1, 6] } }, O: { at: [9, 2], t: 'cross', e: 5, c: '!k' },
+      T: { at: [12, 1], t: 'hall', e: 3, w: { 4: [12, 1] } }, M: { at: [12, 0], e: 4, g: THORNS(1), c: 'K' }, Y: { at: [11, 1], t: 'hall', w: { 3: [2, 3] } }, Z: { at: [11, 0], t: 'boss' } },
+    links: ['EHo', 'HAo', 'AVf', 'HBo', 'BCo', 'HDk', 'DFo', 'FRw', 'DGo', 'GNc', 'UXk', 'UWk', 'UOo', 'TMk', 'TYo', 'YZm'] },
+  ember: { n: 'Throne of Embers', lv: 8, item: 'nine', boss: 'guardian', foes: ['firebrand', 'warhorn', 'hexer', 'skeleton'], mini: 'sunlord', warps: { 1: ['stairs', 'F', 'U'], 4: ['stairs', 'X', 'T'], 2: ['drop', 'W', 'R'], 3: ['blue', 'Y', 'E'] },
+    rooms: { E: { at: [2, 4], t: 'hall', e: 3, w: { 3: [12, 3] } }, H: { at: [2, 3], t: 'cross', e: 4 }, A: { at: [1, 3], b: 'v^', c: 'k:w' }, V: { at: [0, 3], t: 'pots', c: 'M' }, B: { at: [3, 3], g: BRIDGE }, C: { at: [4, 3], e: 3, g: SWITCH }, J: { at: [4, 2], t: 'ring', e: 5, c: '!k' },
+      D: { at: [2, 2], t: 'open', mini: 1, c: '!I' }, F: { at: [1, 2], e: 2, g: wall(7, 'r', [3, 7]), w: { 1: [2, 1] } }, R: { at: [0, 2], t: 'pots', c: 'H', w: { 2: [7, 6] } }, G: { at: [3, 2], e: 2, g: wall(7, 'p', [3, 7]), c: 'k:e' },
+      U: { at: [8, 2], t: 'hall', e: 3, w: { 1: [2, 1] } }, X: { at: [8, 1], e: 4, g: THORNS(0), w: { 4: [12, 1] } }, W: { at: [7, 2], e: 2, g: wall(7, 'g', [3, 7]), w: { 2: [3, 6] } }, O: { at: [9, 2], t: 'torch', e: 4 }, P: { at: [9, 1], t: 'pots', e: 4, c: '!k' },
+      T: { at: [12, 1], t: 'hall', e: 3, w: { 4: [12, 1] } }, M: { at: [12, 0], e: 4, g: PEGS(1), c: 'K' }, N: { at: [13, 1], t: 'cross', e: 6, c: '!k' }, Y: { at: [11, 1], t: 'hall', w: { 3: [2, 3] } }, Z: { at: [11, 0], t: 'boss' } },
+    links: ['EHo', 'HAo', 'AVf', 'HBo', 'BCo', 'CJc', 'HDk', 'DFo', 'FRw', 'DGo', 'UXk', 'UWk', 'UOo', 'OPt', 'TMk', 'TNo', 'TYk', 'YZm'] }
 };
 /* small places: one or two rooms */
 export const NOOKS = {

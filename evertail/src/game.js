@@ -10,7 +10,7 @@ import { CASTLES } from './castlemap.js';
 import { boulder, dartMesh, campfire, rodMesh, bobMesh, EyeActor, tearMesh, itemMesh, stumpGeo, sailMesh, buildHouse, IW, IH, voice as talk } from './extra.js';
 import { aurora, log as alog } from './aurora.js';
 import { buildDungeon, chestMesh, potMesh, bombMesh, RW, RD, DW, DD } from './dungeon.js';
-const $ = s => document.querySelector(s), VER = '3.4'; const isT = matchMedia('(pointer:coarse)').matches;
+const $ = s => document.querySelector(s), VER = '3.5'; const isT = matchMedia('(pointer:coarse)').matches;
 /* ---------- renderer ---------- */
 const R3 = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: devicePixelRatio < 2, powerPreference: 'high-performance' }); R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap; R3.toneMapping = THREE.NoToneMapping;
 let pr = Math.min(devicePixelRatio || 1, isT ? 1.6 : 1.75); const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .5, 90);
