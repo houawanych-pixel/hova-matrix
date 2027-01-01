@@ -181,7 +181,7 @@ Rules: one land at a time, one castle at a time. Lands first, so every dungeon h
 
 ### Part 1: the outer lands. The world grows from 3 by 3 to 5 by 5 (16 new lands around the nine)
 Themes marked (idea) are Claude's suggestion and wait for Hova's yes.
-- [ ] L0 World grid 5 by 5: passages, gates, world map, save data, Aurora's guide
+- [x] L0 (v3.6) World grid 5 by 5: the nine lands sit in the middle, the world map shows the sixteen outer lands as unexplored, old passages unchanged
 - [ ] L1 Top left: Skyreach Peaks. High mountains, many bridges, canyon jumps, hookshot points, clouds far below. No village. Falcon trial here
 - [ ] L2 Bottom right: fishing island village on the coast
 - [ ] L3 Bottom left: desert village
