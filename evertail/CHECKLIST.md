@@ -182,11 +182,12 @@ Rules: one land at a time, one castle at a time. Lands first, so every dungeon h
 ### Part 1: the outer lands. The world grows from 3 by 3 to 5 by 5 (16 new lands around the nine)
 Themes marked (idea) are Claude's suggestion and wait for Hova's yes.
 - [x] L0 (v3.6) World grid 5 by 5: the nine lands sit in the middle, the world map shows the sixteen outer lands as unexplored, old passages unchanged
-- [ ] L1 Top left: Skyreach Peaks. High mountains, many bridges, canyon jumps, hookshot points, clouds far below. No village. Falcon trial here
+- [x] L1 (v3.7) Skyreach Peaks, north of Frostpine Ridge (second square of the top row, so it touches a land you can already reach; the corner square stays for L5). Rock towers over a sea of clouds, four rope bridges on three heights, five canyon jumps, two hookshot crossings, a drop-down shortcut, cave, mine and the shrine Falcon's Rest at the top. Gate needs the Ember Boots
+- [ ] L1b Falcon form and its trial at Falcon's Rest
 - [ ] L2 Bottom right: fishing island village on the coast
 - [ ] L3 Bottom left: desert village
 - [ ] L4 Far north: the village the villain turned into his tower. Beat him and it is a village again
-- [ ] L5 North, between the peaks and the tower (idea: glacier shelf)
+- [ ] L5 Top left corner, west of Skyreach (idea: glacier shelf)
 - [ ] L6 North, east of the tower (idea: crater of fallen stars)
 - [ ] L7 Top right (idea: storm coast)
 - [ ] L8 West, beside Frostpine (idea: frozen pass)
@@ -199,6 +200,9 @@ Themes marked (idea) are Claude's suggestion and wait for Hova's yes.
 - [ ] L15 South, below Tidehollow (idea: open reef, the underwater level for the seahorse)
 - [ ] L16 South, below Emberpeak (idea: black sand bay)
 - [ ] Spread the animals evenly across the 25 lands
+
+### Camera (Hova, Jan 1)
+- [ ] Pinch with two fingers to zoom in and out; drag the screen with one finger to look around, and it eases back behind the hero when you move
 
 ### Part 2: castles, bigger, one at a time
 Every castle gets: more floors with a floor name on screen (1F, 2F, B1), a map you page through floor by floor, loops between floors, holes you fall through on purpose to reach a sealed room below, a big key and a big chest, and one gimmick of its own.
