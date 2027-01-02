@@ -48,6 +48,7 @@
 <div id="end"><div class="box"><h2>AREA CLEAR</h2><p id="endTime"></p><p id="endBest"></p><button id="again">Run it again</button></div></div>
 <div id="rot">Turn your phone sideways to play.</div>
 
+<script src="../aurora/aurora.js?v=2.0"></script><script src="guide.js?v=1"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
@@ -813,6 +814,11 @@ function hintFor() {
   if (crate.x < 13.4) return 'Too high to jump. Push the crate to the ledge.';
   return 'Climb the crate, then jump onto the ledge. Point the stick to aim; hold FIRE to charge a blast.';
 }
+
+// what Aurora can see (guide.js)
+let heldStill = false;
+window.BIOZ = () => ({x: +player.x.toFixed(1), y: +player.y.toFixed(1), time: time.toFixed(1), done, weapon: WEAPONS[player.weapon || 0], boost: !!player.hasBoost, lock: player.lockN || 1, targets: targetsLeft(), best: getBest() ? getBest().toFixed(1) : 0,
+  pause(v) { if (v && running) { heldStill = true; running = false; } else if (!v && heldStill) { heldStill = false; running = true; } }});
 
 function finish() {
   done = true; running = false;
