@@ -182,6 +182,7 @@ Rules: one land at a time, one castle at a time. Lands first, so every dungeon h
 ### Part 1: the outer lands. The world grows from 3 by 3 to 5 by 5 (16 new lands around the nine)
 Themes marked (idea) are Claude's suggestion and wait for Hova's yes.
 - [x] L0 (v3.6) World grid 5 by 5: the nine lands sit in the middle, the world map shows the sixteen outer lands as unexplored, old passages unchanged
+- [x] (v3.8) Skyreach cliffs rebuilt after Hova's note that they looked like logs: broken rock slabs stepping down into the cloud, and the turf of the land hangs over the edge
 - [x] L1 (v3.7) Skyreach Peaks, north of Frostpine Ridge (second square of the top row, so it touches a land you can already reach; the corner square stays for L5). Rock towers over a sea of clouds, four rope bridges on three heights, five canyon jumps, two hookshot crossings, a drop-down shortcut, cave, mine and the shrine Falcon's Rest at the top. Gate needs the Ember Boots
 - [ ] L1b Falcon form and its trial at Falcon's Rest
 - [ ] L2 Bottom right: fishing island village on the coast
@@ -203,6 +204,18 @@ Themes marked (idea) are Claude's suggestion and wait for Hova's yes.
 
 ### Camera (Hova, Jan 1)
 - [ ] Pinch with two fingers to zoom in and out; drag the screen with one finger to look around, and it eases back behind the hero when you move
+- Decided by Hova: free camera outside, fixed high camera indoors, so no ceilings are built
+
+### Buttons (Hova, Jan 1)
+- [x] (v3.8) Eight buttons in an L: ATTACK in the corner, three item buttons up the side (empty until you own the item), JUMP, GUARD, ROLL and the animal along the bottom
+
+### The kingdom (Hova, Jan 1). Mistfen village grows into your kingdom and you become its leader
+- [ ] Wood and stone (and ore) have a use: upgrade your house, the blacksmith (better weapons) and the village
+- [ ] Villagers with jobs, like Sims: they chop wood, mine rock, forge and haul it home
+- [ ] Trees and rocks grow back after a few days
+- [ ] A steakhouse that takes your spare meat and fish, or sell them
+- [ ] The village visibly grows: huts to stone houses, walls, archer towers, a keep (like Clash of Clans)
+- [ ] The town can be attacked and damaged, and you rebuild it
 
 ### Part 2: castles, bigger, one at a time
 Every castle gets: more floors with a floor name on screen (1F, 2F, B1), a map you page through floor by floor, loops between floors, holes you fall through on purpose to reach a sealed room below, a big key and a big chest, and one gimmick of its own.
