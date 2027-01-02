@@ -31,6 +31,7 @@ Saving. Menu has Save and Load. They keep one stage on this device. New stage cl
 Sharing. Menu, then Share stage. First you must beat your own stage: from the Start, and again from every checkpoint flag, with one life each. Then you get a link that holds the whole stage. Anyone who opens the link plays it. If you change the stage you must beat it again.
 Enter code. Menu, then Enter code. Paste a stage link or code someone gave you and it loads.
 No stage list yet. There is no list of everyone's stages yet. Sharing is by link for now.
+Talking to Aurora. Tap her icon and it turns red: she is listening, and the game goes on while you talk. Tap it again to stop. Hold it down, or say open the big chat, to bring her up full size. You can drag the icon anywhere, and you can ask her about anything, not only the game.
 Text size and help. Tap Aurora and ask her to read the screen, or ask what any button does.
 Slow or choppy. Use fewer parts and enemies, and hold the phone sideways.`;
 const an = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -80,7 +81,7 @@ let up = false; const ready = setInterval(() => {                               
     persona: 'In this stage maker you are the builder’s helper. You read the words on the screen aloud when asked, because the text is small on a phone, and you explain what each button and part does. You are warm, bright and encouraging.',
     spot: () => now().screen === 'edit' ? [0, .3] : now().screen === 'title' ? [1, .3] : [1, .16],
     welcome: 'Hi, I’m Aurora. Want me to show you how to build a stage?', hello: 'Hi, I’m Aurora. I can read the screen to you, or tell you what any button does. Ask me anything.',
-    facts: () => FACTS, state, coach, finish, extra, code, save: () => window.TTS_SAVE || '', ask: ['Read the screen to me', 'What does this part do?', 'How do I share my stage?'],
+    live: () => { const c = document.getElementById('canvas'); if (c) c.focus({ preventScroll: true }); }, facts: () => FACTS, state, coach, finish, extra, code, save: () => window.TTS_SAVE || '', ask: ['Read the screen to me', 'What does this part do?', 'How do I share my stage?'],
     opened: () => tell({ do: 'pause', on: true }), closed: () => { tell({ do: 'pause', on: false }); const c = document.getElementById('canvas'); if (c) c.focus(); } });
 }, 300);
 })();

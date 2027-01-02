@@ -3,7 +3,7 @@
 The helper from My Echo Vision, with her free brain, as one file any game page can use. First used in the Homelancer Tabletop (`homelancer-tabletop/guide.js`).
 
 ## Add her to a game
-1. Load her before the game's own scripts, so she catches errors: `<script src="/aurora/aurora.js?v=1.4"></script>` (use the right path from your page).
+1. Load her before the game's own scripts, so she catches errors: `<script src="/aurora/aurora.js?v=2.0"></script>` (use the right path from your page).
 2. After the game's scripts, call `AURORA.start({...})`:
 
 | Setting | What it is |
@@ -20,6 +20,8 @@ The helper from My Echo Vision, with her free brain, as one file any game page c
 | `files` | The game's scripts, for code questions |
 | `code()` | Instead of `files`: hand over the code yourself, as `{ name: text }` (used for Godot games) |
 | `read(text)`, `hush()` | If the game has that line recorded, play it and return a promise, else `null` and the phone's voice reads it. `hush()` stops it |
+| `repo` | Where the code lives, for the first line of a problem report |
+| `live(on)` | Give this to let people talk while they play: a tap turns the icon red and she listens, nothing covers the screen. Holding the icon opens the big screen. Called when it goes on or off, for example to give the game its keys back. `true` is enough when the game needs nothing |
 | `opened()`, `closed()` | Called when her talk screen opens and closes, to pause the game |
 | `extra()`, `save()` | More lines for a report, and the saved game as text |
 
