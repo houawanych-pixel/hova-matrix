@@ -12,15 +12,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #turn{position:fixed;left:0;right:0;top:12%;z-index:4;text-align:center;pointer-events:none;display:none}
 @media(orientation:portrait) and (max-width:700px){#turn{display:block}}
 </style>
-<script>window.AURORA_QUIET=/^\s*((USER )?(ERROR|WARNING)|SHADER|at:|OpenGL|Godot|\[)/;</script><script src="../aurora/aurora.js?v=1.9"></script></head><body>
+<script>window.AURORA_QUIET=/^\s*((USER )?(ERROR|WARNING)|SHADER|at:|OpenGL|Godot|\[)/;</script><script src="../aurora/aurora.js?v=2.0"></script></head><body>
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="load"><h1>AURORA INTEL</h1><div class="bar"><i id="bar"></i></div><div id="msg">Loading Midtown</div></div>
 <div id="turn">Turn your phone sideways</div>
 <button id="full">Full screen</button>
-<script src="index.js?v=e9155e84"></script>
+<script src="index.js?v=a68b1ab7"></script>
 <script>{
-const real=window.fetch.bind(window),got={},total=74423347,$=i=>document.getElementById(i);
-const swap={'index.wasm':['engine.bin?v=e9155e84','application/wasm'],'index.pck':['game.bin?v=e9155e84','application/octet-stream']};
+const real=window.fetch.bind(window),got={},total=74425480,$=i=>document.getElementById(i);
+const swap={'index.wasm':['engine.bin?v=a68b1ab7','application/wasm'],'index.pck':['game.bin?v=a68b1ab7','application/octet-stream']};
 window.fetch=async(u,o)=>{
   const n=String(u.url||u).split('?')[0].split('/').pop(),s=swap[n];
   if(!s)return real(u,o);
@@ -35,12 +35,12 @@ window.fetch=async(u,o)=>{
   const raw=new ReadableStream({start(c){c.enqueue(first.value)},async pull(c){const q=await rd.read();if(q.done)c.close();else{count(q.value);c.enqueue(q.value)}}});
   return new Response(z?raw.pipeThrough(new DecompressionStream('gzip')):raw,{headers:{'Content-Type':s[1]}});
 };
-const engine=new Engine({args:[],canvasResizePolicy:2,executable:'index',focusCanvas:true,gdextensionLibs:[],experimentalVK:false,fileSizes:{'index.pck':69928784,'index.wasm':35376909}});
+const engine=new Engine({args:[],canvasResizePolicy:2,executable:'index',focusCanvas:true,gdextensionLibs:[],experimentalVK:false,fileSizes:{'index.pck':69930960,'index.wasm':35376909}});
 engine.startGame({canvas:$('canvas')}).then(()=>{const t=setInterval(()=>{if(window.INTEL&&window.INTEL.screen!=='loading'){clearInterval(t);$('load').remove()}},150)},e=>{$('msg').textContent='The game could not start: '+(e&&e.message||e)});
 const d=document.documentElement;if(!d.requestFullscreen)$('full').remove();else{
 $('full').onclick=async()=>{try{if(document.fullscreenElement)return document.exitFullscreen();await d.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){}$('canvas').focus()};
 document.addEventListener('fullscreenchange',()=>{$('full').style.display=document.fullscreenElement?'none':''})}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 }</script>
-<script src="guide.js?v=e9155e84"></script>
+<script src="guide.js?v=a68b1ab7"></script>
 </body></html>

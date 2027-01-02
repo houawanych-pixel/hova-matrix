@@ -4,13 +4,14 @@ Aurora Intel (formerly Hov GTA) is a Godot 4.3 game set in real Midtown Manhatta
 It grew out of the open-source game Defy (github.com/openfw-game/defy, MIT — see ../LICENSE-defy-MIT.txt).
 
 `aurora-intel-v1.2.bundle` holds every commit from Hov GTA v0.1 to Aurora Intel v1.2 on top of Defy.
-`aurora-intel-v1.3.bundle` and `aurora-intel-v1.4.bundle` hold only what changed after that. Pull them in order.
+`aurora-intel-v1.3.bundle`, `aurora-intel-v1.4.bundle` and `aurora-intel-v1.5.bundle` hold only what changed after that. Pull them in order.
 
     git clone https://github.com/openfw-game/defy aurora-intel
     cd aurora-intel
     git pull path/to/aurora-intel-v1.2.bundle HEAD
     git pull path/to/aurora-intel-v1.3.bundle HEAD
     git pull path/to/aurora-intel-v1.4.bundle HEAD
+    git pull path/to/aurora-intel-v1.5.bundle HEAD
 
 Open in Godot 4.3, or export and publish with `bash web/publish.sh <hova-matrix folder>`.
 
